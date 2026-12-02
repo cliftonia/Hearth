@@ -79,6 +79,9 @@ struct ChatView: View {
         .sheet(isPresented: Bindable(viewModel).isModelPickerPresented) {
             ModelPickerSheet(presenter: presenter)
         }
+        .sheet(isPresented: Bindable(viewModel).isUsagePresented) {
+            UsageSheet(presenter: presenter)
+        }
         .task { await presenter.loadAction() }
     }
 

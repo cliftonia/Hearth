@@ -2,7 +2,8 @@ import HearthDomain
 import SwiftUI
 
 /// The bar above the chat: the chat list at one end; at the other, the private switch until the chat begins, and
-/// from then on a new chat and the chat's own menu. Beneath it, for a chat in a project, the project's name, and for
+/// from then on a new chat and the chat's own menu, with, before either, a ring that shows how much of the cloud plan
+/// is used while a cloud model is chosen and a key for asking about the plan is saved. Beneath it, for a chat in a project, the project's name, and for
 /// a chat a scheduled task filed, a line saying so.
 ///
 /// The model is chosen from the composer, where the message it will answer is written.
@@ -18,6 +19,15 @@ struct ChatHeader: View {
             bar(isWide: isWide)
             projectMark
             taskMark
+        }
+        // The plan is asked about when the ring appears, and again after each reply. The store sees that it is not
+        // asked too often.
+        .task(id: presenter.showsCloudUsage) { await presenter.refreshUsageAction() }
+        .onChange(of: presenter.viewModel.isStreaming) { _, isStreaming in
+            guard !isStreaming else {
+                return
+            }
+            Task { await presenter.refreshUsageAction() }
         }
     }
 
@@ -35,16 +45,23 @@ struct ChatHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             privateMark
             // Before a chat has begun there is nothing to pin, share or start afresh, so the private switch stands
-            // here alone. Once it has begun, a new chat and the chat's menu take its place.
+            // here alone. Once it has begun, a new chat and the chat's menu take its place. The usage ring stands
+            // directly before whichever of the two is showing, so the two keep to the trailing edge.
             ZStack(alignment: .trailing) {
-                privateToggle
-                    .opacity(hasBegun ? 0 : 1)
-                    .allowsHitTesting(!hasBegun)
-                    .accessibilityHidden(hasBegun)
-                chatControls
-                    .opacity(hasBegun ? 1 : 0)
-                    .allowsHitTesting(hasBegun)
-                    .accessibilityHidden(!hasBegun)
+                HStack(spacing: 0) {
+                    usageRing
+                    privateToggle
+                }
+                .opacity(hasBegun ? 0 : 1)
+                .allowsHitTesting(!hasBegun)
+                .accessibilityHidden(hasBegun)
+                HStack(spacing: 0) {
+                    usageRing
+                    chatControls
+                }
+                .opacity(hasBegun ? 1 : 0)
+                .allowsHitTesting(hasBegun)
+                .accessibilityHidden(!hasBegun)
             }
             .animation(.snappy, value: hasBegun)
         }
@@ -55,6 +72,21 @@ struct ChatHeader: View {
     /// Whether the open chat has a message in it yet.
     private var hasBegun: Bool {
         !presenter.viewModel.conversation.messages.isEmpty
+    }
+
+    /// How much of the cloud plan is used, and the way to the usage sheet. It takes no room while no cloud model is
+    /// chosen or no key for asking is saved.
+    private var usageRing: some View {
+        let isShown = presenter.showsCloudUsage
+        return UsageRingButton(percent: presenter.cloudUsageStore.usage?.mostUsedPercent) {
+            Task { await presenter.usageAction() }
+        }
+        .frame(width: isShown ? nil : 0)
+        .padding(.trailing, isShown ? HearthSpacing.s8 : 0)
+        .opacity(isShown ? 1 : 0)
+        .allowsHitTesting(isShown)
+        .accessibilityHidden(!isShown)
+        .animation(.snappy, value: isShown)
     }
 
     /// Makes a chat that has not yet begun private, or ordinary again.

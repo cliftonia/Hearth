@@ -1,6 +1,6 @@
 // Stand-ins for taking the README's pictures in the simulator: a server that lists a few models and answers with a
-// fixed line, a hub that keeps whatever it is sent, and stores that start with tidy sample data. They are compiled into
-// debug builds for the simulator only, and never into a build that ships.
+// fixed line, a hub that keeps whatever it is sent, a cloud plan with a sample of its usage, and stores that start with
+// tidy sample data. They are compiled into debug builds for the simulator only, and never into a build that ships.
 #if DEBUG && targetEnvironment(simulator)
 import Foundation
 import HearthData
@@ -58,6 +58,28 @@ public extension SyncStoreProvider {
             saveJournal: { data in state.withLock { $0.journal = data } },
             readToken: { state.withLock { $0.token } },
             writeToken: { token in state.withLock { $0.token = token } }
+        )
+    }
+}
+
+public extension CloudUsageProvider {
+    /// A key for asking about the cloud plan that counts as saved, though none is, and a sample of the plan's usage:
+    /// the cloud service is not asked, and the Keychain is not touched.
+    static var screenshots: CloudUsageProvider {
+        let hour: TimeInterval = 3600
+        let key = OSAllocatedUnfairLock<String?>(initialState: "sample-key")
+        return CloudUsageProvider(
+            fetch: { _ in
+                let now = Date()
+                return CloudUsage(
+                    session: CloudUsage.Limit(usedPercent: 4, resetsAt: now.addingTimeInterval(3 * hour)),
+                    weekly: CloudUsage.Limit(usedPercent: 70, resetsAt: now.addingTimeInterval(3 * 24 * hour)),
+                    purchasedUsd: 0,
+                    week: CloudUsage.Week(requestCount: 412, tokenCount: 1_860_000)
+                )
+            },
+            readKey: { key.withLock { $0 } },
+            writeKey: { new in key.withLock { $0 = new } }
         )
     }
 }

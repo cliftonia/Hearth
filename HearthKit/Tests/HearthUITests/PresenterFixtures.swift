@@ -1,6 +1,7 @@
 import Foundation
 import HearthDomain
 @testable import HearthUI
+import os
 
 /// Stand-ins for what presenters are built from: stores that keep nothing on disk and servers that never answer.
 @MainActor
@@ -39,6 +40,11 @@ enum PresenterFixtures {
             readToken: { saved.token },
             writeToken: { saved.token = $0 }
         ))
+    }
+
+    /// A store of the cloud plan's usage with no key saved, whose service is never asked.
+    static func cloudUsageStore() -> CloudUsageStore {
+        CloudUsageStore(provider: CloudUsageProvider(fetch: { _ in throw Unreachable() }, readKey: { nil }, writeKey: { _ in }))
     }
 
     static func settingsStore(_ settings: ServerSettings = ServerSettings()) -> SettingsStore {
@@ -87,6 +93,7 @@ enum PresenterFixtures {
     /// A chat presenter over the given stores, with servers that never answer.
     static func chatPresenter(
         conversationStore: ConversationStore = conversationStore(),
+        cloudUsageStore: CloudUsageStore = cloudUsageStore(),
         isSyncOn: @escaping @MainActor () -> Bool = { false }
     ) -> ChatPresenter {
         ChatPresenter(dependencies: ChatPresenter.Dependencies(
@@ -102,6 +109,7 @@ enum PresenterFixtures {
             conversationStore: conversationStore,
             memoryStore: memoryStore(),
             projectStore: projectStore(),
+            cloudUsageStore: cloudUsageStore,
             isLocked: { false },
             isOnScreen: { true },
             announce: { _ in },
@@ -154,6 +162,56 @@ final class NotificationsFixture {
 
     private func record(_ notification: ReplyNotification) {
         posted.append(notification)
+    }
+}
+
+/// The cloud service and the Keychain as a test sees them: the key that is kept, how the service answers, and how
+/// often it was asked.
+final class CloudUsageFixture: Sendable {
+    /// What a Keychain that cannot be written to throws.
+    struct KeychainLocked: Error {}
+
+    struct State: Sendable {
+        var key: String?
+        /// Whether the Keychain refuses to keep or forget a key.
+        var failsKey = false
+        /// Why the service refuses to answer, if it does.
+        var failure: CloudUsageError?
+        var usage = CloudUsage(session: CloudUsage.Limit(usedPercent: 4))
+        var askedCount = 0
+    }
+
+    let state: OSAllocatedUnfairLock<State>
+
+    init(key: String? = nil, usage: CloudUsage = CloudUsage(session: CloudUsage.Limit(usedPercent: 4))) {
+        state = OSAllocatedUnfairLock(initialState: State(key: key, usage: usage))
+    }
+
+    var key: String? { state.withLock { $0.key } }
+    var askedCount: Int { state.withLock { $0.askedCount } }
+
+    var provider: CloudUsageProvider {
+        let state = state
+        return CloudUsageProvider(
+            fetch: { _ in
+                try state.withLock { state in
+                    state.askedCount += 1
+                    if let failure = state.failure {
+                        throw failure
+                    }
+                    return state.usage
+                }
+            },
+            readKey: { state.withLock { $0.key } },
+            writeKey: { key in
+                try state.withLock { state in
+                    if state.failsKey {
+                        throw KeychainLocked()
+                    }
+                    state.key = key
+                }
+            }
+        )
     }
 }
 

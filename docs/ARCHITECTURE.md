@@ -34,7 +34,7 @@ The pattern is MVVMP+C: Model, View, ViewModel, Presenter and Coordinator.
 | **ViewConfiguration** | An immutable `Hashable` struct of display-ready values for one component. | `ErrorViewConfiguration`, `SidebarRowViewConfiguration` |
 | **Presenter** | A `@MainActor` class that owns the ViewModel, handles the View's actions, catches errors, and asks the coordinator for navigation through a weak delegate. | `ChatPresenter` |
 | **Coordinator** | `AppCoordinator`. Builds every Presenter, conforms to their delegate protocols in extensions, and changes the `AppRouter`. | `AppCoordinator` |
-| **Store** | An `@Observable`, `@MainActor` class of state shared by more than one screen, with `private(set)` properties and methods that change them. | `SettingsStore`, `ConversationStore`, `ProjectStore`, `MemoryStore`, `TaskStore`, `ProfileStore`, `ModelStore` |
+| **Store** | An `@Observable`, `@MainActor` class of state shared by more than one screen, with `private(set)` properties and methods that change them. | `SettingsStore`, `ConversationStore`, `ProjectStore`, `MemoryStore`, `TaskStore`, `ProfileStore`, `ModelStore`, `CloudUsageStore` |
 | **Interactor** | A concrete `Sendable` class that carries out a piece of business logic through the providers it is given. | `ChatInteractor`, `ResearchInteractor`, `SpeechInteractor`, `ProjectInteractor`, `EraseInteractor` |
 | **DataProvider** | A struct of `@Sendable` closures, a "protocol witness", with a `.live()` version that calls the services. Tests pass their own closures. Conversations and projects share one generic `SavedItemDataProvider`, named for each by a typealias. | `ChatDataProvider`, `ProjectDataProvider`, `DictationProvider`, `CameraProvider`, `NotificationProvider` |
 | **Transformer** | Pure logic from one value to another, with no state beyond what it is fed. | `MarkdownTransformer`, `PromptBuilder`, `SentenceChunker`, `ReplyNotificationPlanner`, `ResearchSourceSelector`, `CanvasExtractor` |
@@ -94,16 +94,18 @@ HearthKit/Sources/HearthUI/
     Root/                       RootView, DrawerContainer, SettingsWindowRoot (the Mac's settings window and how the
                                 settings are presented)
     Chat/                       ChatView, ChatPresenter (+Replying, +Pictures, +Research, +Editing, +FollowUps, +Menu, +Greeting,
-                                +Notifications, +Sync, +Voice, +Canvas), ChatViewModel
-      Components/               The header, a message, the composer and the other sections of the chat
+                                +Notifications, +Sync, +Usage, +Voice, +Canvas), ChatViewModel
+      Components/               The header, a message, the composer and the other sections of the chat, and the cloud
+                                plan's usage: UsageRingButton, UsageSheet, UsageWording
       Attachments/              The camera, and loading photos and files
     Sidebar/                    SidebarView (+Projects, +Menu, +Search, +Folds), SidebarPresenter (+Projects), SidebarViewModel, SidebarFolds, its configurations, ConversationGrouper
     Project/                    ProjectView, ProjectPresenter, ProjectViewModel: the sheet that makes or edits a project
     ProjectPicker/              ProjectPickerView, ProjectPickerPresenter, ProjectPickerViewModel: the sheet that files a chat
     Settings/                   SettingsView (the list), SettingsSections, SettingsPresenter (+Servers, +Status, +Profile,
-                                +Notifications, +Sync), SettingsViewModel, SettingsPageKind (the pushed pages and the rows that
+                                +Notifications, +Sync, +CloudUsage), SettingsViewModel, SettingsPageKind (the pushed pages and the rows that
                                 open them), SettingsCard, and the pages: ProfileSection, MemoryPage, WebSearchPage, VoicePage,
-                                PicturesPage, NotificationsPage, ServersPage, SyncPage
+                                PicturesPage, NotificationsPage, ServersPage (with CloudKeyField, the key for asking about the
+                                cloud plan), SyncPage
     Tasks/                      ScheduledTasksView (the page), ScheduledTaskEditorView, TaskSheets (the editor and the
                                 needs-sync notice over the chat), ScheduledTasksPresenter, ScheduledTasksViewModel,
                                 TaskScheduleFormatter
@@ -183,6 +185,27 @@ A `Conversation` points at its project through `projectID`; the project knows no
   (`SidebarViewModel.selectedProjectID`); `ConversationGrouper` does the filtering and stays pure. The two
   sheets are presented from `AppRouter.projectSheet`, one value for both so that the picker can give way to the
   sheet that makes a project.
+
+## Cloud usage
+
+While a cloud model is chosen and a key for asking is saved, a ring in the chat's bar shows how much of the cloud
+plan is used, and opens a sheet with the rest.
+
+- **Asked of the service itself**, not through the user's own server: `CloudUsageService` sends
+  `GET /api/balance` and `GET /api/usage?range=7d` with the key in the `Authorization` header, and the flat
+  `CloudUsageDTOs` are the answers. A 401 or 403 means the key was refused, a 429 that the service was asked too
+  often (`CloudUsageError`).
+- **In the app's terms**, `CloudUsage` holds a session and a weekly `Limit`, an `Allowance` in money, credit bought and
+  the `Week`'s totals, each optional. The service says how much is left; the app shows how much is used, kept from 0
+  to 100. The ring shows the fullest of them (`mostUsedPercent`), in the danger colour from
+  `CloudUsage.nearlySpentPercent`.
+- **`CloudUsageStore`** is shared by the bar, the sheet and the settings. It asks no more than once a minute, or once
+  in fifteen seconds when the user asks, and not at all without a key. The chat asks as the ring appears, after each
+  reply, and as the sheet opens (`ChatPresenter+Usage`); the settings ask once a key is saved.
+- **The key** is typed on the servers page (`CloudKeyField`, `SettingsPresenter+CloudUsage`), kept in the Keychain
+  only (`CloudUsageProvider.live`), never read back into the page and never synced. Erasing everything forgets it.
+- **`UsageWording`** writes moments, shares, money and counts for the sheet, and is pure, so it is tested without a
+  screen.
 
 ## The chat's bars
 
@@ -555,7 +578,8 @@ the words end. No video is recorded or sent.
 - **Pictures for the README.** Launched in the simulator with `-HearthScreenshots YES`, a debug build takes its data
   from stand-ins instead (`AppSources.screenshots()`, `SimulatorStandIns+Screenshots.swift`, `ScreenshotSamples`):
   placeholder server addresses such as `https://my-server:11434`, a chat server that lists `gemma4` and two cloud
-  models and answers with one fixed line, a hub that keeps what it is sent, and stores that start, when empty, with
+  models and answers with one fixed line, a hub that keeps what it is sent, a key for the cloud plan that counts as
+  saved with a sample of its usage (`CloudUsageProvider.screenshots`; the cloud service is not asked), and stores that start, when empty, with
   the sample chats, project, memories and scheduled tasks of a made-up Sam. Install the app afresh before using it,
   and pass the argument on every launch. It is behind the same `#if` and in no build that ships.
 

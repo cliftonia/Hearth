@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Where the four servers are, a test of the chat server directly beneath them, and which of them is required.
 /// An address is kept, and its server asked afresh, once its field is left or the page closes; never per letter.
+/// Under them, the key that lets the app ask how much of the cloud plan is used.
 struct ServersPage: View {
     let presenter: SettingsPresenter
 
@@ -19,6 +20,9 @@ struct ServersPage: View {
                 divider
                 testButton
                 CheckResultLine(outcome: CheckResultLine.OutcomeKind(viewModel.connectionCheck))
+            }
+            SettingsCard(header: Strings.cloudKeyHeader, footer: Strings.cloudKeyFooter) {
+                CloudKeyField(presenter: presenter)
             }
         }
         .onDisappear { Task { await presenter.serverAddressesEditedAction() } }

@@ -22,7 +22,7 @@ protocol SettingsPresenterDelegate: AnyObject {
 /// the voices or what the picture server can do, only once it has been typed. Three things are kept their own way:
 /// the lock, which is only turned on once the owner has shown they can open it, the notification switches, which
 /// may ask the system for permission, and the sync page, which is in `+Sync`. The work is spread over `+Servers`,
-/// `+Status`, `+Profile`, `+Notifications` and `+Sync`.
+/// `+Status`, `+Profile`, `+Notifications`, `+Sync` and `+CloudUsage`.
 @MainActor
 final class SettingsPresenter {
     /// What the settings are built from.
@@ -32,6 +32,8 @@ final class SettingsPresenter {
         let profileStore: ProfileStore
         /// The models the chat server offers, and whether it was reached, for the Servers row.
         let modelStore: ModelStore
+        /// How much of the cloud plan is used, and the key that lets it be asked about.
+        let cloudUsageStore: CloudUsageStore
         let speech: SpeechInteractor
         let image: ImageInteractor
         let eraser: EraseInteractor
@@ -105,6 +107,7 @@ final class SettingsPresenter {
         viewModel.unlockWording = UnlockWording(biometry: dependencies.authentication.biometry())
         actedOnAddresses = ServerAddresses(settings)
         loadSyncAction()
+        loadCloudKeyAction()
     }
 
     // MARK: Keeping

@@ -135,6 +135,9 @@ Rounded rectangles are always drawn with `style: .continuous`. Pills and round b
 | `voiceButton` | 60 | The camera, mute and end in a voice conversation |
 | `minimumHitTarget` | 44 | The least a control may be touched across, through `.minimumHitTarget()` |
 | `statusDot` | 10 | The connection dot (filled when the server can be reached, an empty ring when not); the writing indicator |
+| `usageRing` | 30 | The ring in the chat's bar that shows how much of the cloud plan is used, inside its button |
+| `usageRingLine` | 3 | The width of that ring's line |
+| `usageBar` | 8 | The bar that shows how full one of the cloud plan's limits is |
 | `readingWidth` | 780 | The widest a line of chat grows |
 | `sidebarWidth` | 320 | The chat list beside the chat |
 | `drawerMaximumWidth` | 340 | The widest the drawer opens |

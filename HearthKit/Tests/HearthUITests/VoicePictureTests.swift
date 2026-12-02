@@ -52,6 +52,7 @@ struct VoicePictureTests {
                 conversationStore: conversationStore,
                 memoryStore: PresenterFixtures.memoryStore(),
                 projectStore: PresenterFixtures.projectStore(),
+                cloudUsageStore: PresenterFixtures.cloudUsageStore(),
                 isLocked: { false },
                 isOnScreen: { true },
                 announce: { _ in },

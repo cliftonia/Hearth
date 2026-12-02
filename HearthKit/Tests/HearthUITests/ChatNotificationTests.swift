@@ -36,6 +36,7 @@ struct ChatNotificationTests {
                 conversationStore: conversationStore,
                 memoryStore: PresenterFixtures.memoryStore(),
                 projectStore: PresenterFixtures.projectStore(),
+                cloudUsageStore: PresenterFixtures.cloudUsageStore(),
                 isLocked: { false },
                 isOnScreen: { self.isOnScreen },
                 announce: { self.announcements.append($0) },

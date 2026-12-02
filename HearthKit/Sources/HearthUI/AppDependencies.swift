@@ -34,6 +34,8 @@ public struct AppDependencies {
     let syncScheduler: SyncScheduler
     /// Filled in by the coordinator once the chat exists.
     let syncHooks: SyncHooks
+    /// How much of the cloud plan is used, as the service that hosts cloud models tells it.
+    let cloudUsageStore: CloudUsageStore
 
     /// The real thing, talking to the servers and the device. The defaults seed the settings on first launch.
     public static func live(defaults: AppDefaults) -> AppDependencies {
@@ -53,9 +55,12 @@ public struct AppDependencies {
         )
         let (sync, syncScheduler) = makeSync(stores: syncStores, provider: sources.sync, hooks: syncHooks)
         let siteIcons = makeSiteIcons(settingsStore: settingsStore)
+        let cloudUsageStore = CloudUsageStore(provider: sources.cloudUsage)
         let erased = EraseInteractor.Stores(
             conversations: conversationStore, projects: projectStore, memories: memoryStore, profile: profileStore, settings: settingsStore
         )
+        let leftovers = Leftovers(syncScheduler: syncScheduler, taskStore: taskStore, siteIcons: siteIcons, cloudUsageStore: cloudUsageStore)
+        let eraser = makeEraser(stores: erased, notifications: notifications, leftovers: leftovers)
         return AppDependencies(
             chat: ChatInteractor(chat: chatProvider, search: .live()),
             speech: makeSpeech(),
@@ -76,27 +81,40 @@ public struct AppDependencies {
             taskStore: taskStore,
             projects: ProjectInteractor(projectStore: projectStore, conversationStore: conversationStore),
             profileStore: profileStore,
-            eraser: makeEraser(stores: erased, notifications: notifications, syncScheduler: syncScheduler, taskStore: taskStore, siteIcons: siteIcons),
+            eraser: eraser,
             syncStore: syncStore,
             sync: sync,
             syncScheduler: syncScheduler,
-            syncHooks: syncHooks
+            syncHooks: syncHooks,
+            cloudUsageStore: cloudUsageStore
         )
     }
 
+    /// What is kept beside the stores an erasure empties, and goes with them.
+    private struct Leftovers {
+        let syncScheduler: SyncScheduler
+        let taskStore: TaskStore
+        let siteIcons: SiteIconProvider
+        let cloudUsageStore: CloudUsageStore
+    }
+
     /// Erases the stores and everything kept beside them: the notifications shown, the schedule of syncs, this
-    /// device's copy of the tasks, and the icons of sources' sites.
-    private static func makeEraser(
-        stores: EraseInteractor.Stores,
-        notifications: NotificationProvider,
-        syncScheduler: SyncScheduler,
-        taskStore: TaskStore,
-        siteIcons: SiteIconProvider
-    ) -> EraseInteractor {
+    /// device's copy of the tasks, the icons of sources' sites, and the key for asking about the cloud plan.
+    private static func makeEraser(stores: EraseInteractor.Stores, notifications: NotificationProvider, leftovers: Leftovers) -> EraseInteractor {
         EraseInteractor(stores: stores, removeNotifications: notifications.removeAll) {
-            await syncScheduler.stopAndReset()
-            await forgetTasks(taskStore)
-            await siteIcons.clear()
+            await leftovers.syncScheduler.stopAndReset()
+            await forgetTasks(leftovers.taskStore)
+            await leftovers.siteIcons.clear()
+            forgetCloudKey(leftovers.cloudUsageStore)
+        }
+    }
+
+    /// Forgets the key for asking about the cloud plan, as erasing does. A failure is logged, never the key.
+    private static func forgetCloudKey(_ store: CloudUsageStore) {
+        do {
+            try store.removeKey()
+        } catch {
+            Logger(for: AppDependencies.self).error("Forgetting the cloud usage key failed")
         }
     }
 

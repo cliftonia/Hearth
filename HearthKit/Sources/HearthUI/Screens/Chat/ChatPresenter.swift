@@ -22,7 +22,7 @@ protocol ChatPresenterDelegate: AnyObject {
 /// Runs the chat screen: sends messages, streams replies, and keeps the open conversation saved.
 ///
 /// The work is spread over extensions by subject: `+Replying`, `+Pictures`, `+Research`, `+Editing`, `+FollowUps`, `+Menu`, `+Greeting`, `+Canvas`,
-/// `+Notifications`, `+Sync` and `+Voice`.
+/// `+Notifications`, `+Sync`, `+Usage` and `+Voice`.
 @MainActor
 final class ChatPresenter {
     /// What the chat is built from: the interactors, the dictation provider and the stores it shares with other screens.
@@ -40,6 +40,8 @@ final class ChatPresenter {
         let conversationStore: ConversationStore
         let memoryStore: MemoryStore
         let projectStore: ProjectStore
+        /// How much of the cloud plan is used, for the ring in the bar.
+        let cloudUsageStore: CloudUsageStore
         /// Whether the app is locked, in which case nothing is read aloud.
         let isLocked: @MainActor () -> Bool
         /// Whether the app is in front of the user at this moment, in which case a finished reply needs no notification.

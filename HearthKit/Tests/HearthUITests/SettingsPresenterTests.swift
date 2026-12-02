@@ -14,6 +14,9 @@ struct SettingsPresenterTests {
         let profileStore = PresenterFixtures.profileStore()
         let memoryStore = PresenterFixtures.memoryStore()
         let syncStore = PresenterFixtures.syncStore()
+        /// The key for asking about the cloud plan as the device keeps it, and how the cloud service answers with it.
+        let cloud = CloudUsageFixture()
+        private(set) lazy var cloudUsageStore = CloudUsageStore(provider: cloud.provider)
         let modelStore: ModelStore
         let notifications: NotificationsFixture
         private(set) var syncNowCount = 0
@@ -54,6 +57,7 @@ struct SettingsPresenterTests {
                 memoryStore: memoryStore,
                 profileStore: profileStore,
                 modelStore: modelStore,
+                cloudUsageStore: cloudUsageStore,
                 speech: PresenterFixtures.speech,
                 image: PresenterFixtures.image,
                 eraser: EraseInteractor(stores: stores),

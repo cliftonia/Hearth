@@ -30,6 +30,12 @@ enum HearthSize {
     static let voiceButton: CGFloat = 60
     /// A dot that reports a state: the server's reach, or a reply being written.
     static let statusDot: CGFloat = 10
+    /// The ring in the chat's bar that shows how much of the cloud plan is used, inside its button.
+    static let usageRing: CGFloat = 30
+    /// The width of that ring's line.
+    static let usageRingLine: CGFloat = 3
+    /// The bar that shows how full one of the cloud plan's limits is.
+    static let usageBar: CGFloat = 8
 
     // MARK: Layout
 

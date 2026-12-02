@@ -35,6 +35,7 @@ struct ChatLoadingTests {
             conversationStore: conversations,
             memoryStore: memories,
             projectStore: projects,
+            cloudUsageStore: PresenterFixtures.cloudUsageStore(),
             isLocked: { false },
             isOnScreen: { true },
             announce: { _ in },

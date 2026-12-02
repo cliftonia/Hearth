@@ -92,6 +92,14 @@ final class SettingsViewModel {
     var isSyncEnabled = false
     var syncCheck: SyncCheckKind = .idle
 
+    // MARK: Cloud usage
+
+    /// A new key for asking about the cloud plan, being typed. It is never filled from the Keychain, and is emptied
+    /// once saved.
+    var cloudKeyDraft = ""
+    /// That the key could not be kept or forgotten when that was last tried, said beneath it.
+    var cloudKeyError: String?
+
     /// The names as they stand on screen.
     var profile: UserProfile { UserProfile(fullName: fullName, nickname: nickname) }
 }
