@@ -14,7 +14,7 @@ public enum HTTPError: Error, Sendable, Equatable {
 
     /// A failure status, keeping the first bytes of the body as text.
     static func failedStatus(_ code: Int, body: Data) -> HTTPError {
-        .status(code: code, body: String(bytes: body.prefix(bodyClueLength), encoding: .utf8) ?? "")
+        .status(code: code, body: String(decoding: body.prefix(bodyClueLength), as: UTF8.self))
     }
 
     /// A failure status, keeping the first characters of a body already read as text.

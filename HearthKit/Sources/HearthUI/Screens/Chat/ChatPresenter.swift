@@ -133,6 +133,11 @@ final class ChatPresenter {
         guard viewModel.canSend, !viewModel.isStreaming else {
             return
         }
+        // Checked before anything is cleared, so that what was written is still there once a model can be chosen.
+        guard viewModel.isPictureMode || viewModel.selectedModel != nil else {
+            showError(ErrorViewConfiguration(from: ChatError.noModelSelected))
+            return
+        }
         let text = viewModel.draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let message = Message(role: .user, text: text, imagesJPEG: viewModel.pendingImagesJPEG, documents: viewModel.pendingDocuments)
         discardEditedMessages()
@@ -170,7 +175,10 @@ final class ChatPresenter {
             messages: conversation.messages + [message]
         )
         await reply(model: model, style: style, onDelta: onDelta)
-        if isFirstMessage {
+        if isFirstMessage, style == .voice {
+            // A spoken reply is only finished being said once this returns, so the name is not waited for.
+            Task { await nameConversation(conversation.id, from: text, model: model) }
+        } else if isFirstMessage {
             await nameConversation(conversation.id, from: text, model: model)
         }
         if style == .chat {
@@ -224,6 +232,7 @@ final class ChatPresenter {
         if previous?.isPicture == true || (previous == nil && viewModel.isPictureMode) {
             viewModel.conversation = viewModel.conversation.updating(messages: Array(messages.dropLast()))
             await submitPicture(asked)
+            await restore(previous)
             return
         }
         viewModel.conversation = viewModel.conversation.updating(messages: messages)

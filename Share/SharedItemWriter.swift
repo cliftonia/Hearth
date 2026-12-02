@@ -28,10 +28,9 @@ enum SharedItemWriter {
             }
         }
         let text = lines.joined(separator: "\n")
-        if !text.isEmpty {
-            try? Data(text.utf8).write(to: folder.appendingPathComponent(textFileName))
-        }
-        guard !text.isEmpty || fileCount > 0 else {
+        // Text counts as handed over only once it is written, so that nothing is said to be added that was lost.
+        let isTextWritten = !text.isEmpty && (try? Data(text.utf8).write(to: folder.appendingPathComponent(textFileName))) != nil
+        guard isTextWritten || fileCount > 0 else {
             try? FileManager.default.removeItem(at: folder)
             return false
         }

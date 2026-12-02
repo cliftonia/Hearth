@@ -7,6 +7,9 @@ public struct SentenceChunker: Sendable {
 
     /// Text that has arrived but does not yet end a sentence.
     private var buffer = ""
+    /// Whether the text handed on so far ends inside a block of code, which is not read out however many pieces
+    /// it arrives in.
+    private var isInCode = false
 
     public init() {}
 
@@ -21,14 +24,14 @@ public struct SentenceChunker: Sendable {
             return []
         }
         buffer = String(buffer[boundary...])
-        return Self.sentences(in: complete)
+        return sentences(in: complete)
     }
 
     /// Returns whatever is left once no more text will arrive.
     public mutating func finish() -> [String] {
         let rest = buffer
         buffer = ""
-        return Self.sentences(in: rest)
+        return sentences(in: rest)
     }
 
     /// Text with the markup a voice should not read removed.
@@ -65,9 +68,19 @@ public struct SentenceChunker: Sendable {
         return boundary
     }
 
-    /// The text made speakable, as one piece; nothing when it holds no letter or digit to say.
-    private static func sentences(in text: String) -> [String] {
-        let spoken = speakable(text)
+    /// The text made speakable, as one piece; nothing when it holds no letter or digit to say. Code between fences
+    /// is left out, and a block still open at the end of the text stays open for the text that follows.
+    private mutating func sentences(in text: String) -> [String] {
+        var prose = ""
+        for (index, piece) in text.components(separatedBy: "```").enumerated() {
+            if index > 0 {
+                isInCode.toggle()
+            }
+            if !isInCode {
+                prose += piece + " "
+            }
+        }
+        let spoken = Self.speakable(prose)
         return spoken.contains(where: \.isLetter) || spoken.contains(where: \.isNumber) ? [spoken] : []
     }
 }

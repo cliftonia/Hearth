@@ -19,13 +19,14 @@ public struct FileStoreService: Sendable {
         try data.write(to: directoryURL.appending(path: name), options: .atomic)
     }
 
-    /// Every blob in the directory, in no particular order; none when the directory does not exist yet.
+    /// Every blob in the directory, in no particular order; none when the directory does not exist yet. Hidden
+    /// files, such as the one a Mac's Finder leaves in a folder it has shown, are not blobs and are passed over.
     public func loadAll() async throws -> [Data] {
         let manager = FileManager.default
         guard manager.fileExists(atPath: directoryURL.path(percentEncoded: false)) else {
             return []
         }
-        return try manager.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil)
+        return try manager.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
             .map { try Data(contentsOf: $0) }
     }
 

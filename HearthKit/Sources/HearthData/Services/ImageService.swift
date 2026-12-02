@@ -94,9 +94,12 @@ public struct ImageService: Sendable {
         do {
             let picture = try await waitForPicture(promptID: promptID, baseURL: baseURL, onProgress: onProgress)
             return try await session.validatedData(for: URLRequest(url: viewURL(for: picture, baseURL: baseURL)))
-        } catch is CancellationError {
-            await cancelDetached(promptID: promptID, baseURL: baseURL)
-            throw CancellationError()
+        } catch {
+            // A cancelled wait throws one error and a cancelled request another; either way the job is taken off.
+            if Task.isCancelled {
+                await cancelDetached(promptID: promptID, baseURL: baseURL)
+            }
+            throw error
         }
     }
 

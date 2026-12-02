@@ -44,6 +44,17 @@ struct ChatLoadingTests {
         ))
     }
 
+    @Test func `sending with no model chosen keeps what was written`() async {
+        let subject = PresenterFixtures.chatPresenter()
+        subject.viewModel.draft = "A long question"
+
+        await subject.sendAction()
+
+        #expect(subject.viewModel.draft == "A long question")
+        #expect(subject.viewModel.conversation.messages.isEmpty)
+        #expect(subject.viewModel.error != nil)
+    }
+
     @Test func `saved data that cannot be read stops nothing else being read`() async {
         let subject = makeTestSubject()
 

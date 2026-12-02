@@ -75,8 +75,7 @@ public final class MemoryStore {
             id: handle, text: memory.text, isFromUser: memory.isFromUser, createdAt: memory.createdAt, updatedAt: memory.updatedAt, syncID: memory.syncID
         )
         let after = existing == nil ? memories + [kept] : memories.map { $0.syncID == memory.syncID ? kept : $0 }
-        try await provider.save(after)
-        memories = after
+        try await keep(after)
     }
 
     /// Forgets a memory another device deleted. One not held is no change.
@@ -84,9 +83,20 @@ public final class MemoryStore {
         guard memories.contains(where: { $0.syncID == syncID }) else {
             return
         }
-        let after = memories.filter { $0.syncID != syncID }
-        try await provider.save(after)
+        try await keep(memories.filter { $0.syncID != syncID })
+    }
+
+    /// Takes the list as it now is and writes it, undoing the change if it cannot be written. The list changes
+    /// before the write is waited for, so that a memory saved on this device meanwhile is added to it, not lost.
+    private func keep(_ after: [Memory]) async throws {
+        let before = memories
         memories = after
+        do {
+            try await provider.save(after)
+        } catch {
+            memories = before
+            throw error
+        }
     }
 
     // MARK: Sync stamps

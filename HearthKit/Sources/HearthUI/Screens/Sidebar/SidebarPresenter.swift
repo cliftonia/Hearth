@@ -7,6 +7,9 @@ import os
 @MainActor
 protocol SidebarPresenterDelegate: AnyObject {
     func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID)
+    /// A chat is about to be deleted; whatever is still writing to it must stop first, or its last save would
+    /// bring it back.
+    func sidebarPresenter(_ presenter: SidebarPresenter, willDelete id: Conversation.ID) async
     func sidebarPresenter(_ presenter: SidebarPresenter, didDelete id: Conversation.ID)
     func sidebarPresenter(_ presenter: SidebarPresenter, didRename id: Conversation.ID, to title: String)
     /// A new chat is wanted: in the given project, or in none.
@@ -176,6 +179,7 @@ final class SidebarPresenter {
     }
 
     func deleteAction(_ id: Conversation.ID) async {
+        await delegate?.sidebarPresenter(self, willDelete: id)
         do {
             try await conversationStore.delete(id)
             delegate?.sidebarPresenter(self, didDelete: id)

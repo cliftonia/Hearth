@@ -53,6 +53,14 @@ extension AppCoordinator: SidebarPresenterDelegate {
         Task { await chatPresenter.selectConversationAction(id) }
     }
 
+    /// A reply still being written to the open chat is stopped before the chat is deleted, as its last act is to
+    /// save the chat.
+    func sidebarPresenter(_ presenter: SidebarPresenter, willDelete id: Conversation.ID) async {
+        if chatPresenter.viewModel.conversation.id == id {
+            await chatPresenter.stopAction()
+        }
+    }
+
     /// Deleting the open chat leaves nothing to show, so a new one takes its place.
     func sidebarPresenter(_ presenter: SidebarPresenter, didDelete id: Conversation.ID) {
         guard chatPresenter.viewModel.conversation.id == id else {

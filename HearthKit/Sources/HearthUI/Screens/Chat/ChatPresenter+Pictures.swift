@@ -41,6 +41,18 @@ extension ChatPresenter {
         }
     }
 
+    /// Puts back the picture that another attempt was to replace, if that attempt failed or was stopped and left
+    /// nothing in its place.
+    func restore(_ previous: Message?) async {
+        let conversation = viewModel.conversation
+        guard let previous, conversation.messages.last?.role == .user else {
+            return
+        }
+        let restored = conversation.updating(messages: conversation.messages + [previous])
+        viewModel.conversation = restored
+        await save(restored)
+    }
+
     /// Adds the user's message and answers it with a picture: a new one from its words, or its photo changed or enlarged.
     func submitPicture(_ message: Message) async {
         await stopDictation()

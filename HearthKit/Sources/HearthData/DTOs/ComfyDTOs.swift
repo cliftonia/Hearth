@@ -68,11 +68,6 @@ struct ComfyQueueDTO: Decodable, Sendable {
         case pending = "queue_pending"
     }
 
-    init(runningIDs: [String], pendingIDs: [String]) {
-        self.runningIDs = runningIDs
-        self.pendingIDs = pendingIDs
-    }
-
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         runningIDs = try container.decode([ComfyQueueItemDTO].self, forKey: .running).map(\.promptID)

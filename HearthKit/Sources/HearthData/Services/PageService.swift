@@ -133,6 +133,8 @@ extension URLSession {
         configuration.timeoutIntervalForResource = 8
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
+        // A page answered from a cache reached no address at all, and would be refused as one that cannot be vouched for.
+        configuration.urlCache = nil
         return URLSession(configuration: configuration)
     }()
 }

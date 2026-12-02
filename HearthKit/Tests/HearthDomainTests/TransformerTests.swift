@@ -43,6 +43,15 @@ struct SentenceChunkerTests {
     func `markup is removed before text is spoken`(markdown: String, spoken: String) {
         #expect(SentenceChunker.speakable(markdown) == spoken)
     }
+
+    @Test func `code that arrives in pieces is not read out, and what follows it is`() {
+        var chunker = SentenceChunker()
+        let pieces = ["Here is the function you asked for:\n", "```swift\nfunc add() {\n", "    return a + b\n}\n```\nCall it with two numbers.\n"]
+
+        let spoken = pieces.flatMap { chunker.append($0) } + chunker.finish()
+
+        #expect(spoken == ["Here is the function you asked for:", "Call it with two numbers."])
+    }
 }
 
 /// How a reply's Markdown is split into blocks.
