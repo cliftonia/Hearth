@@ -27,12 +27,13 @@ jobs:
       - name: SwiftLint
         run: swiftlint lint --strict --quiet
       - name: Strings catalog is in step with Strings.swift
-        run: python3 Tools/sync_strings.py && git diff --exit-code -- HearthKit/Sources/HearthUI/Resources/Localizable.xcstrings
+        run: python3 Tools/sync_strings.py && git diff --exit-code -- HearthKit/Sources/HearthUI/Resources/Localizable.xcstrings Watch/Localizable.xcstrings
       - name: Layers only import downwards
         run: |
           ! grep -rnE "^import (SwiftUI|UIKit|HearthUI)" HearthKit/Sources/HearthDomain HearthKit/Sources/HearthData HearthKit/Sources/HearthCore
           ! grep -rnE "^import (HearthDomain|HearthUI)" HearthKit/Sources/HearthData HearthKit/Sources/HearthCore
           ! grep -rnE "^import HearthData" HearthKit/Sources/HearthUI
+          ! grep -rnE "^import (SwiftUI|UIKit|Hearth)" HearthKit/Sources/HearthWatchLink
 
   test:
     runs-on: xcode-27

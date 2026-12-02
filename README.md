@@ -56,6 +56,8 @@ and run scheduled tasks. Nothing goes through anyone else's service unless you p
 - **Dictation** into the message, and **hold to talk**: press and hold the composer, speak, let go
 - **Read aloud** one reply, or every reply as it is written
 - **Siri and Shortcuts**: "Start Voice Conversation"; **widgets** that open a new chat or a voice conversation
+- **On Apple Watch**: start a voice conversation or carry on a recent chat from the wrist, and hear the answer in
+  the same Kokoro voice. The watch talks through your iPhone, which must be nearby
 
 ### Across your devices
 
@@ -90,6 +92,8 @@ and run scheduled tasks. Nothing goes through anyone else's service unless you p
 | <img src="docs/screenshots/servers.png" width="240" alt="Server addresses with a successful connection test"><br>Servers | <img src="docs/screenshots/sync.png" width="240" alt="Sync with a hub address, a saved access key and sync on"><br>Sync with your hub | <img src="docs/screenshots/tasks.png" width="240" alt="Two scheduled tasks with their schedules and last runs"><br>Scheduled tasks |
 | <img src="docs/screenshots/task-editor.png" width="240" alt="Editing a daily task with the Automatic model and web search"><br>Editing a task | <img src="docs/screenshots/lock.png" width="240" alt="The lock screen with Unlock with Face ID"><br>Locked | <img src="docs/screenshots/sources.png" width="240" alt="A reply about packing for Tasmania, with its sources listed as links and a button for all four"><br>A reply with its sources |
 | <img src="docs/screenshots/picture.png" width="240" alt="A cat drawn in the style of a 90s anime, made on your own picture server in 24 seconds"><br>A picture made on your server | | |
+
+| <img src="docs/screenshots/watch-home.png" width="200" alt="Hearth on Apple Watch: a New session button above the recent conversations"><br>On Apple Watch | <img src="docs/screenshots/watch-voice.png" width="200" alt="A voice conversation on Apple Watch, listening, with buttons to mute and to end"><br>Talking from the wrist | <img src="docs/screenshots/watch-settings.png" width="200" alt="The watch's settings: model, voice and speed"><br>The watch's settings |
 
 <p align="center">
   <img src="docs/screenshots/ipad.png" alt="Hearth on iPad with the chat list beside a chat" width="48%">
@@ -172,6 +176,9 @@ HearthData    Services and DTOs: Ollama, SearXNG, Kokoro, ComfyUI, web pages, th
               files, Keychain, audio, dictation, camera, notifications   (Sendable)
 HearthCore    Tagged identifiers, logging
 ```
+
+`Watch/` is the Apple Watch app. It is built from one small target of the package, `HearthWatchLink`, which holds
+what watch and phone say to each other; the phone's end of that conversation is `WatchRelay` in `HearthUI`.
 
 Each screen has a View, an observable ViewModel and a Presenter (MVVMP+C); dependencies are structs of closures with
 a `.live` version. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the layers, how a screen is wired, sync,

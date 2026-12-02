@@ -79,6 +79,7 @@ App/
   StartVoiceIntent.swift        "Start Voice Conversation" for Siri, Shortcuts and the Action button
 
 Widgets/                        The widget extension: shortcuts that open `hearth://new` and `hearth://voice`
+Watch/                          The Apple Watch app: a spoken conversation carried to the models by the phone
 Share/                          The share extension: writes what is shared into the app group's inbox and says it is waiting
                                 in the composer; the app takes the inbox in each time it comes to the front
 
@@ -582,6 +583,41 @@ the words end. No video is recorded or sent.
   saved with a sample of its usage (`CloudUsageProvider.screenshots`; the cloud service is not asked), and stores that start, when empty, with
   the sample chats, project, memories and scheduled tasks of a made-up Sam. Install the app afresh before using it,
   and pass the argument on every launch. It is behind the same `#if` and in no build that ships.
+
+## The watch
+
+The watch app (`Watch/`) is a voice conversation and a list of recent chats. It cannot do the two things a
+conversation needs: watchOS has no speech recogniser, and the user's servers are reached over a private network that
+only the phone is on. So the phone lends it both, over WatchConnectivity, and the iPhone has to be within reach.
+
+```
+Watch                                         iPhone
+WatchRecorder: records until a pause   ──▶    WatchRelay: RecordingTranscriptionService turns the sound into words,
+WatchSpeaker: plays each sentence      ◀──    ChatPresenter.submit(style: .voice) asks the model, SpeechInteractor
+                                              voices each sentence as it is written
+```
+
+- **What they say to each other** is `HearthWatchLink`, a target of the package with no dependencies, which is all
+  the watch app is built from: `WatchRequest` (status, start or resume a session, say, stop, choose a model) and
+  `WatchEvent` (status, heard, sentence, clip, finished, failed), carried as binary property lists so that sound is
+  not swollen into text. A sentence's sound that is too long for one message goes as several `clip`s in order.
+- **When to stop recording** is decided by `SpeechPauseDetector` from the microphone's loudness: the room is
+  measured for the first moments, a voice is whatever rises well above it, and 1.4 seconds of quiet after a voice
+  ends the recording, as on the phone. A recording is capped so that it fits in one message.
+- **The conversation is the chat screen's own.** `WatchRelay` has no chat of its own: it drives `ChatPresenter`
+  through closures (`AppCoordinator+Watch`), so what is said on the wrist is there to read on the phone, is named,
+  remembered and synced like any other chat, and uses the model chosen there. Starting a session on the watch
+  therefore changes which chat the phone shows.
+- **The voice** is the phone's: each sentence is synthesised by the speech server and sent as MP3. Without a speech
+  server, or if it fails, the sentence goes as text and the watch speaks it in a system voice, which its settings
+  then offer to choose.
+- **Woken in the background**, the app builds its coordinator in `HearthApp.init`, so that the relay exists before
+  any window does; the relay reads the saved chats and the models itself, and holds background time for each turn.
+- **The lock** does not cover the watch: a watch on the wrist is unlocked by its own passcode, so it may list and
+  carry on chats while the phone's copy of Hearth is locked.
+- **In a simulator**, `-HearthWatchSample home|voice|settings` runs the watch app against stand-ins (debug builds
+  only), which is how its screenshots are made. Two paired simulators do not reliably see each other's app, so the
+  link itself is tried on real devices.
 
 ## Notifications
 

@@ -2,6 +2,7 @@ included:
   - App
   - Widgets
   - Share
+  - Watch
   - HearthKit/Sources
   - HearthKit/Tests
 

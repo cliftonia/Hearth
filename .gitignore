@@ -7,6 +7,7 @@ xcuserdata/
 App/Info.plist
 Widgets/Info.plist
 Share/Info.plist
+Watch/Info.plist
 
 # SwiftPM
 .build/

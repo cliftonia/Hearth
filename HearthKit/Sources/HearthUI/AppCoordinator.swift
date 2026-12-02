@@ -23,6 +23,8 @@ public final class AppCoordinator {
     let lockPresenter: LockPresenter
     let canvasPresenter: CanvasPresenter
     let tasksPresenter: ScheduledTasksPresenter
+    /// Answers the watch, which talks to the models through this phone.
+    let watchRelay: WatchRelay
     /// Decides when to sync with the hub.
     let syncScheduler: SyncScheduler
     let taskStore: TaskStore
@@ -73,6 +75,7 @@ public final class AppCoordinator {
             stopTurn: { await chatPresenter.stopAction() }
         ))
         self.tasksPresenter = Self.makeTasksPresenter(dependencies: dependencies)
+        self.watchRelay = Self.makeWatchRelay(dependencies: dependencies, chatPresenter: chatPresenter)
         (syncScheduler, taskStore, notifications) = (dependencies.syncScheduler, dependencies.taskStore, dependencies.notifications)
         siteIcons = dependencies.siteIcons
         self.conversationStore = dependencies.conversationStore
@@ -84,6 +87,7 @@ public final class AppCoordinator {
         connectDelegates()
         connectSync(dependencies)
         listenForNotificationTaps(dependencies.notifications)
+        watchRelay.start()
     }
 
     /// Lets sync ask the chat whether a chat is being written to, tells the chat of chats another device changed,

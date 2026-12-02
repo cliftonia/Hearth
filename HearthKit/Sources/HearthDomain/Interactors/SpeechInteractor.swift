@@ -55,6 +55,14 @@ public final class SpeechInteractor: Sendable {
         }, settings: settings)
     }
 
+    /// The sound of a sentence in the chosen voice, for something other than this device to play, as the watch does.
+    public func synthesize(sentence: String, settings: ServerSettings) async throws -> Data {
+        guard let baseURL = settings.speechURL else {
+            throw SpeechError.serverNotConfigured
+        }
+        return try await speech.synthesize(baseURL, sentence, settings.voice)
+    }
+
     public func stop() async {
         await playback.stop()
     }

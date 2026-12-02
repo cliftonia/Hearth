@@ -36,6 +36,9 @@ public struct AppDependencies {
     let syncHooks: SyncHooks
     /// How much of the cloud plan is used, as the service that hosts cloud models tells it.
     let cloudUsageStore: CloudUsageStore
+    /// The line to the watch, and the recogniser that turns what its wearer said into words.
+    let watchLink: WatchLinkProvider
+    let recordingTranscription: RecordingTranscriptionProvider
 
     /// The real thing, talking to the servers and the device. The defaults seed the settings on first launch.
     public static func live(defaults: AppDefaults) -> AppDependencies {
@@ -86,7 +89,8 @@ public struct AppDependencies {
             sync: sync,
             syncScheduler: syncScheduler,
             syncHooks: syncHooks,
-            cloudUsageStore: cloudUsageStore
+            cloudUsageStore: cloudUsageStore,
+            watchLink: .live(), recordingTranscription: .live()
         )
     }
 

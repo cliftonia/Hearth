@@ -9,6 +9,12 @@ struct HearthApp: App {
 
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Builds the coordinator as the app starts, window or none: the watch may wake the app in the background, and
+    /// finds nobody to answer it otherwise.
+    init() {
+        _ = Self.coordinator
+    }
+
     var body: some Scene {
         WindowGroup {
             Self.coordinator.start()
