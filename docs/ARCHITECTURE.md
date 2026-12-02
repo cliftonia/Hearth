@@ -431,6 +431,18 @@ written down in the hub's `docs/WIRE_FORMAT.md`; this section says how this app 
 - **Erasing** stops any sync, turns sync off and forgets the address, the token and the journal
   (`SyncScheduler.stopAndReset`) before anything is deleted, and deletes nothing on the hub.
 
+### Guards added after an audit
+
+- **Each change is weighed as its turn comes.** A page of up to 200 changes is planned at once for its cursor, but
+  applying takes time, so `pull` asks `SyncPlanner.decide` again for each item just before carrying it out. A chat
+  renamed, or begun to be written to, while earlier items were applied is then kept or put off, not overwritten.
+- **The same memory from two devices is kept once.** Devices used apart may each have remembered the same fact
+  under its own identifier. `MemoryStore.applyRemote` keeps the one whose identifier sorts first, which every
+  device works out alike: the other is passed over when it arrives, or forgotten as a deletion when it is held.
+- **An item too large for the hub** is remembered at that version (`SyncStore.tooLarge`, for as long as the app
+  runs) and not built again until it changes.
+- **The journal is written every 25 uploads** and at the end of a sync, not after each item.
+
 ## Scheduled tasks
 
 A task is a question the hub puts to a cloud model on a schedule; the hub files each answer as a new chat in the

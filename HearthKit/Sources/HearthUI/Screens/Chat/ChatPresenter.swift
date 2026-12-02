@@ -68,6 +68,8 @@ final class ChatPresenter {
     var turnTask: Task<Void, Never>?
     /// Told once the saved chats, projects and memories have been read, which is when sync may begin.
     var onStoresLoaded: (@MainActor () -> Void)?
+    /// The last fetch of the models failed, so the banner's retry fetches them again.
+    var isModelRefreshOwed = false
     /// What was being written in each chat that was left, kept until it is opened again. Held only while the app runs.
     var composerDrafts: [Conversation.ID: ComposerDraft] = [:]
 
@@ -117,10 +119,12 @@ final class ChatPresenter {
         do {
             try await dependencies.modelStore.refresh(settings: settings)
             viewModel.error = nil
+            isModelRefreshOwed = false
         } catch ChatError.serverNotConfigured {
             // The empty state invites the user to add a server; no error is shown for it.
         } catch {
             logger.error("Refreshing models failed: \(error.localizedDescription, privacy: .public)")
+            isModelRefreshOwed = true
             showError(ErrorViewConfiguration(from: error))
         }
         selectAvailableModel()
@@ -205,10 +209,10 @@ final class ChatPresenter {
         viewModel.conversation = viewModel.conversation.updating(isPrivate: !viewModel.conversation.isPrivate)
     }
 
-    /// Repeats what failed: fetching the models if there are none, otherwise the last reply.
+    /// Repeats what failed: fetching the models if that is what failed or there are none, otherwise the last reply.
     func retryAction() async {
         viewModel.error = nil
-        guard !models.isEmpty else {
+        guard !models.isEmpty, !isModelRefreshOwed else {
             await refreshModelsAction()
             return
         }

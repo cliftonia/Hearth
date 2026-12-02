@@ -114,6 +114,54 @@ struct MemoryStoreTests {
 
         #expect(saved.values.isEmpty)
     }
+
+    /// A store holding one memory, and the deletions it tells sync of.
+    private func storeHolding(_ memory: Memory) async throws -> (store: MemoryStore, deleted: Recorder<SyncItemKey>) {
+        let store = MemoryStore(provider: MemoryDataProvider(load: { [memory] }, save: { _ in }))
+        try await store.load()
+        let deleted = Recorder<SyncItemKey>()
+        store.onLocalChange = { change in
+            if case .deleted(let key, _) = change {
+                deleted.record(key)
+            }
+        }
+        return (store, deleted)
+    }
+
+    private func memory(_ text: String, syncID: String) -> Memory {
+        Memory(id: Memory.ID("m1"), text: text, isFromUser: false, createdAt: .distantPast, updatedAt: .distantPast, syncID: UUID(uuidString: syncID) ?? UUID())
+    }
+
+    @Test func `the same fact from another device is passed over when the one held sorts first`() async throws {
+        let held = memory("Lives in Brisbane.", syncID: "00000000-0000-0000-0000-000000000001")
+        let (store, deleted) = try await storeHolding(held)
+
+        try await store.applyRemote(memory("lives in brisbane.", syncID: "00000000-0000-0000-0000-000000000002"))
+
+        #expect(store.memories == [held])
+        #expect(deleted.values.isEmpty)
+    }
+
+    @Test func `the same fact from another device replaces the one held when it sorts first, and sync hears of the loss`() async throws {
+        let held = memory("Lives in Brisbane.", syncID: "00000000-0000-0000-0000-000000000002")
+        let arriving = memory("Lives in Brisbane.", syncID: "00000000-0000-0000-0000-000000000001")
+        let (store, deleted) = try await storeHolding(held)
+
+        try await store.applyRemote(arriving)
+
+        #expect(store.memories.map(\.syncID) == [arriving.syncID])
+        #expect(store.memories.map(\.id) == [held.id])
+        #expect(deleted.values == [.memory(held.syncID)])
+    }
+
+    @Test func `a different fact from another device is kept beside the one held`() async throws {
+        let (store, _) = try await storeHolding(memory("Lives in Brisbane.", syncID: "00000000-0000-0000-0000-000000000002"))
+
+        try await store.applyRemote(memory("Drinks tea.", syncID: "00000000-0000-0000-0000-000000000001"))
+
+        #expect(store.memories.map(\.text) == ["Lives in Brisbane.", "Drinks tea."])
+        #expect(store.memories.map(\.id) == [Memory.ID("m1"), Memory.ID("m2")])
+    }
 }
 
 /// What the model is told about its memories and the tools that change them.

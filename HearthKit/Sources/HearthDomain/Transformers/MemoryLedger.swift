@@ -56,8 +56,12 @@ public struct MemoryLedger: Sendable {
         if fact.isEmpty {
             return .empty
         }
-        let isKnown = memories.contains { $0.text.compare(fact, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
-        return isKnown ? .alreadySaved : nil
+        return memories.contains { isSameFact($0.text, fact) } ? .alreadySaved : nil
+    }
+
+    /// Whether two memories say the same thing, whatever their case or accents.
+    func isSameFact(_ first: String, _ second: String) -> Bool {
+        first.compare(second, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     /// Handles count upwards and are never reused, so a stale handle cannot point at a newer memory.

@@ -28,10 +28,16 @@ enum SharedInbox {
         let ordered = folders.sorted { created($0) < created($1) }
         var content = SharedContent()
         for folder in ordered {
-            let files = ((try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            // Each folder is claimed by moving it away before it is read. The inbox may be read twice at once, as
+            // when a link opens the app, and only one of the two can move a folder.
+            let claimed = manager.temporaryDirectory.appending(path: "shared-\(UUID().uuidString)")
+            guard (try? manager.moveItem(at: folder, to: claimed)) != nil else {
+                continue
+            }
+            let files = ((try? manager.contentsOfDirectory(at: claimed, includingPropertiesForKeys: nil)) ?? [])
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
             await read(files, into: &content)
-            try? manager.removeItem(at: folder)
+            try? manager.removeItem(at: claimed)
         }
         return content
     }

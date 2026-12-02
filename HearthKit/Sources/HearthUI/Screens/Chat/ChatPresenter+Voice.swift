@@ -145,7 +145,8 @@ extension ChatPresenter {
                 // Stopped by the user.
             } catch {
                 self.logger.error("Reading aloud failed: \(error.localizedDescription, privacy: .public)")
-                self.showError(ErrorViewConfiguration(from: error))
+                // The banner's retry asks for the reply again, which is not what failed here.
+                self.showError(ErrorViewConfiguration(from: error).withoutRetry)
             }
         }
         speakTask = task
@@ -172,7 +173,8 @@ extension ChatPresenter {
                 // Stopped by the user.
             } catch {
                 self.logger.error("Reading aloud failed: \(error.localizedDescription, privacy: .public)")
-                self.showError(ErrorViewConfiguration(from: error))
+                // The banner's retry asks for the reply again, which is not what failed here.
+                self.showError(ErrorViewConfiguration(from: error).withoutRetry)
             }
             if self.viewModel.speakingMessageID == replyID {
                 self.viewModel.speakingMessageID = nil

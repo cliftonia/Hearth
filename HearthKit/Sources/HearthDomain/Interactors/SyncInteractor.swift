@@ -122,7 +122,14 @@ public final class SyncInteractor: Sendable {
             stores.sync.updateJournal { $0.hubID = page.hubId }
             let plan = planner.plan(page: page, cursor: cursor) { self.localState(for: $0) }
             var changed = Set<SyncItemKey>()
-            for (envelope, decision) in zip(page.items, plan.decisions) {
+            var heldAt: Int?
+            for envelope in page.items {
+                // The page was weighed before any of it was applied, and applying takes time: a copy changed, or
+                // begun to be written, since then is weighed again as its turn comes.
+                let decision = decide(for: envelope)
+                if decision == .later, heldAt == nil {
+                    heldAt = envelope.seq - 1
+                }
                 let wasHeld = isHeldHere(envelope)
                 if let key = try await carryOut(decision, for: envelope) {
                     changed.insert(key)
@@ -132,10 +139,11 @@ public final class SyncInteractor: Sendable {
                 }
             }
             applied += changed.count
-            stores.sync.updateJournal { $0.cursor = plan.cursor }
+            let next = heldAt.map { min(plan.cursor, max($0, cursor)) } ?? plan.cursor
+            stores.sync.updateJournal { $0.cursor = next }
             stores.sync.persistJournal()
             didApplyRemote(changed)
-            guard page.hasMore, !plan.isHeldBack else {
+            guard page.hasMore, !plan.isHeldBack, heldAt == nil else {
                 break
             }
         }
@@ -143,6 +151,16 @@ public final class SyncInteractor: Sendable {
         if !taskResults.isEmpty {
             didReceiveTaskResults(taskResults)
         }
+    }
+
+    /// What to do with a received version, given what is held here at this moment. A kind this app does not sync
+    /// is passed over.
+    @MainActor
+    private func decide(for envelope: SyncEnvelopeDTO) -> SyncPlanner.PullDecisionKind {
+        guard let local = localState(for: envelope) else {
+            return .nothing
+        }
+        return planner.decide(remote: SyncStamp(date: envelope.updatedAt, writer: envelope.updatedBy), isDeleted: envelope.deleted, local: local)
     }
 
     /// Whether this device already holds the conversation an envelope is about. Only conversations matter here.

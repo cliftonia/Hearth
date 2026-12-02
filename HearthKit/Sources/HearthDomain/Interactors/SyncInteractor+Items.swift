@@ -3,6 +3,9 @@ import HearthData
 
 // Reading items from the stores, applying received ones to them, and pushing what changed here.
 extension SyncInteractor {
+    /// How many uploads pass between writes of the journal.
+    private static let journalInterval = 25
+
     // MARK: Push
 
     /// Sends every local change the hub does not yet hold. Returns how many were too large to send.
@@ -12,8 +15,13 @@ extension SyncInteractor {
         let entries = planner.pushes(local: localItems(), journal: stores.sync.journal, busy: busy)
         var tooLarge = 0
         var adopted = Set<SyncItemKey>()
-        for entry in entries {
+        for (index, entry) in entries.enumerated() {
             try Task.checkCancellation()
+            // Found too large at this very version before: it is not built and weighed again until it changes.
+            guard stores.sync.tooLarge[entry.key] != entry.stamp else {
+                tooLarge += 1
+                continue
+            }
             guard let change = try await change(for: entry) else {
                 continue
             }
@@ -35,8 +43,13 @@ extension SyncInteractor {
                 }
             case .tooLarge:
                 tooLarge += 1
+                stores.sync.tooLarge[entry.key] = entry.stamp
             }
-            stores.sync.persistJournal()
+            // Progress is written now and then, and by `sync()` at the end, whether it ends well or not: writing the
+            // whole journal after every item made a first sync of thousands of chats slow.
+            if (index + 1).isMultiple(of: Self.journalInterval) {
+                stores.sync.persistJournal()
+            }
         }
         didApplyRemote(adopted)
         logger.info("Pushed \(entries.count, privacy: .public); adopted \(adopted.count, privacy: .public); too large \(tooLarge, privacy: .public)")

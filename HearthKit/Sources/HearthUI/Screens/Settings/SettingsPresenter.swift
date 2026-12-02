@@ -59,6 +59,9 @@ final class SettingsPresenter {
     var previewTask: Task<Void, Never>?
     /// The server addresses as last acted on, so that a change is noticed once, whenever it is kept.
     var actedOnAddresses = ServerAddresses()
+    /// Reading aloud and the picture model as the settings last showed or kept them. The chat changes both too,
+    /// and on a Mac it can do so while the settings are open in a window of their own.
+    private var shown: (isAutoReadEnabled: Bool, imageModel: ImageModelKind?) = (false, nil)
 
     var settingsStore: SettingsStore { dependencies.settingsStore }
     private var memoryStore: MemoryStore { dependencies.memoryStore }
@@ -97,6 +100,7 @@ final class SettingsPresenter {
         viewModel.appearance = settings.appearance
         viewModel.customInstructions = settings.customInstructions
         viewModel.isAutoReadEnabled = settings.isAutoReadEnabled
+        shown = (settings.isAutoReadEnabled, settings.imageModel)
         viewModel.isLockEnabled = settings.isLockEnabled
         viewModel.isFollowUpsEnabled = settings.isFollowUpsEnabled
         viewModel.isPageReadingEnabled = settings.isPageReadingEnabled
@@ -138,6 +142,10 @@ final class SettingsPresenter {
         }
         do {
             try settingsStore.update(settings)
+            // What was kept is what the screen now shows, the chat's own changes among it.
+            shown = (settings.isAutoReadEnabled, settings.imageModel)
+            viewModel.isAutoReadEnabled = settings.isAutoReadEnabled
+            viewModel.imageModel = settings.imageModel
         } catch {
             logger.error("Saving settings failed: \(error.localizedDescription, privacy: .public)")
             viewModel.connectionCheck = .failed(message: error.localizedDescription)
@@ -206,14 +214,16 @@ final class SettingsPresenter {
             searchAddress: viewModel.searchAddress.trimmingCharacters(in: .whitespaces),
             speechAddress: viewModel.speechAddress.trimmingCharacters(in: .whitespaces),
             imageAddress: viewModel.imageAddress.trimmingCharacters(in: .whitespaces),
-            imageModel: viewModel.imageModel,
+            // Changed on this screen, it is what the screen says; otherwise it is whatever is saved, which the chat
+            // may have changed since the screen was filled.
+            imageModel: viewModel.imageModel == shown.imageModel ? saved.imageModel : viewModel.imageModel,
             fullName: viewModel.profile.fullName,
             nickname: viewModel.profile.nickname,
             voice: viewModel.voice.trimmingCharacters(in: .whitespaces),
             defaultModelID: saved.defaultModelID,
             appearance: viewModel.appearance,
             customInstructions: viewModel.customInstructions.trimmingCharacters(in: .whitespacesAndNewlines),
-            isAutoReadEnabled: viewModel.isAutoReadEnabled,
+            isAutoReadEnabled: viewModel.isAutoReadEnabled == shown.isAutoReadEnabled ? saved.isAutoReadEnabled : viewModel.isAutoReadEnabled,
             isLockEnabled: isLockEnabled,
             isFollowUpsEnabled: viewModel.isFollowUpsEnabled,
             thinkingLevel: saved.thinkingLevel,

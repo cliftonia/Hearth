@@ -14,6 +14,11 @@ struct ErrorViewConfiguration: Hashable {
         self.retryActionLabel = retryActionLabel
     }
 
+    /// The same words with no retry offered, for a failure the banner's retry would not repeat.
+    var withoutRetry: ErrorViewConfiguration {
+        ErrorViewConfiguration(title: title, message: message, retryActionLabel: nil)
+    }
+
     /// Words the user can act on for an error from any layer. An error that only a change of settings can fix offers no retry.
     init(from error: any Error) {
         switch error {

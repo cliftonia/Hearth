@@ -110,6 +110,10 @@ public final class SyncStore {
 
     // MARK: Running a sync
 
+    /// The items found too large for the hub, each at the version that was. Kept only while the app runs: after a
+    /// restart each is weighed once more.
+    @ObservationIgnored public var tooLarge: [SyncItemKey: SyncStamp] = [:]
+
     /// Changes the journal in memory; `persistJournal()` writes it.
     public func updateJournal(_ change: (inout SyncJournal) -> Void) {
         change(&journal)

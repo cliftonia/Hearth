@@ -68,14 +68,26 @@ public final class MemoryStore {
 
     /// Keeps a memory from another device, written as it came, stamp included. A memory already held keeps its
     /// handle; a new one is given the next free handle on this device.
+    ///
+    /// Two devices used apart may each have remembered the same fact. Then only one is kept, the one whose
+    /// identifier sorts first, which every device works out alike: the other is passed over if it is the one
+    /// arriving, and forgotten as a deletion sync hears of if it is the one held.
     public func applyRemote(_ memory: Memory) async throws {
         let existing = memories.first { $0.syncID == memory.syncID }
-        let handle = existing?.id ?? ledger.nextID(after: memories)
+        let twin = existing == nil ? memories.first { ledger.isSameFact($0.text, memory.text) } : nil
+        if let twin, twin.syncID.uuidString < memory.syncID.uuidString {
+            return
+        }
+        let memories = memories.filter { $0.syncID != twin?.syncID }
+        let handle = existing?.id ?? twin?.id ?? ledger.nextID(after: memories)
         let kept = Memory(
             id: handle, text: memory.text, isFromUser: memory.isFromUser, createdAt: memory.createdAt, updatedAt: memory.updatedAt, syncID: memory.syncID
         )
         let after = existing == nil ? memories + [kept] : memories.map { $0.syncID == memory.syncID ? kept : $0 }
         try await keep(after)
+        if let twin {
+            onLocalChange?(.deleted(.memory(twin.syncID), at: SyncClock.stamp(now: clock(), after: twin.updatedAt)))
+        }
     }
 
     /// Forgets a memory another device deleted. One not held is no change.

@@ -45,6 +45,8 @@ public enum ImageServiceError: Error, Sendable, Equatable {
 public struct ImageService: Sendable {
     /// How often the server is asked whether the work is done.
     private static let pollInterval: Duration = .seconds(1)
+    /// How many looks in a row may find a job nowhere before it is taken to be lost.
+    private static let missingLimit = 3
     /// The longest a picture is worked on once its turn has come, a cold start and a large model included.
     private static let patience: Duration = .seconds(420)
     /// The longest a picture waits for its turn behind other work.
@@ -159,6 +161,7 @@ private extension ImageService {
     ) async throws -> ComfyPictureDTO {
         let queuedAt = ContinuousClock.now
         var startedAt: ContinuousClock.Instant?
+        var timesMissing = 0
         while true {
             try await Task.sleep(for: Self.pollInterval)
             let request = URLRequest(url: baseURL.appending(path: "history/\(promptID)"))
@@ -174,9 +177,18 @@ private extension ImageService {
             if let queue = try? await queueState(baseURL: baseURL) {
                 if queue.runningIDs.contains(promptID) {
                     startedAt = startedAt ?? ContinuousClock.now
+                    timesMissing = 0
                     onProgress(.working)
                 } else if let ahead = queue.jobsAhead(of: promptID) {
+                    timesMissing = 0
                     onProgress(.waiting(ahead: ahead))
+                } else {
+                    // Neither done, running nor waiting: a server that restarted has forgotten the job. A few
+                    // looks are allowed, for the moment between finishing and being written into the history.
+                    timesMissing += 1
+                    if timesMissing >= Self.missingLimit {
+                        throw ImageServiceError.noPicture
+                    }
                 }
             }
             let isOverdue = startedAt.map { ContinuousClock.now - $0 > Self.patience } ?? (ContinuousClock.now - queuedAt > Self.waitingPatience)
