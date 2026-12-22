@@ -1,6 +1,6 @@
 // Tidy sample data for the README's pictures: a few chats, a project, memories and scheduled tasks for a made-up
 // person called Sam. Compiled into debug builds for the simulator only, and never into a build that ships.
-#if DEBUG && targetEnvironment(simulator)
+#if DEBUG && (targetEnvironment(simulator) || targetEnvironment(macCatalyst))
 import Foundation
 
 /// What the app holds when the simulator launches it to take the README's pictures.

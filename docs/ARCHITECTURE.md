@@ -242,6 +242,8 @@ A Mac's window is arranged as desktop chat apps are, and an iPhone or iPad never
   Mac's menus show neither symbols nor ticks. `ChatViewModel.openDropdown` says which is open, `RootView` draws it
   over the whole window, and it drops beneath its control wherever there is room, opening upwards only beneath a
   composer at the foot of the window.
+- **Its screenshot** is taken from a debug build launched with `-HearthScreenshots YES`, which on a Mac as in the
+  simulator shows the README's sample data in place of what is saved.
 - **The model picker** is `ModelDropdown`, hung from `ModelChip`, not a sheet: the server's models with a tick on
   the one chosen, then the effort and the cloud's models, each a row that turns the menu to its own list.
 

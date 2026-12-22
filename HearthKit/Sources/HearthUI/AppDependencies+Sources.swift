@@ -1,8 +1,8 @@
 import Foundation
 import HearthDomain
 
-/// Where the app's data comes from: the servers and files on the device, or, when the simulator launches a debug
-/// build with `-HearthScreenshots YES`, stand-ins holding the README's sample data.
+/// Where the app's data comes from: the servers and files on the device, or, when the simulator or a Mac launches a
+/// debug build with `-HearthScreenshots YES`, stand-ins holding the README's sample data.
 struct AppSources {
     /// The settings of a first launch.
     let settings: ServerSettings
@@ -18,9 +18,9 @@ struct AppSources {
     /// The cloud service's word on the plan, and the key for asking it.
     let cloudUsage: CloudUsageProvider
 
-    /// The real thing, unless the simulator asked for the screenshot stand-ins.
+    /// The real thing, unless a debug build in the simulator or on a Mac asked for the screenshot stand-ins.
     static func make(defaults: AppDefaults) -> AppSources {
-        #if DEBUG && targetEnvironment(simulator)
+        #if DEBUG && (targetEnvironment(simulator) || targetEnvironment(macCatalyst))
         if UserDefaults.standard.bool(forKey: "HearthScreenshots") {
             return screenshots()
         }
@@ -46,7 +46,7 @@ struct AppSources {
     }
 }
 
-#if DEBUG && targetEnvironment(simulator)
+#if DEBUG && (targetEnvironment(simulator) || targetEnvironment(macCatalyst))
 extension AppSources {
     /// Placeholder addresses that name no real machine, a server listing sample models, a hub that keeps what it is
     /// sent, a cloud plan whose key counts as saved and whose usage is a sample, and stores that start with the sample

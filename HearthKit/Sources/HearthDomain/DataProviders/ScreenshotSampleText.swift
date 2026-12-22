@@ -1,6 +1,6 @@
 // The longer replies of the README's sample chats. Compiled into debug builds for the simulator only, and never
 // into a build that ships.
-#if DEBUG && targetEnvironment(simulator)
+#if DEBUG && (targetEnvironment(simulator) || targetEnvironment(macCatalyst))
 import Foundation
 
 // swiftlint:disable line_length

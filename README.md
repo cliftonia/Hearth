@@ -99,6 +99,10 @@ and run scheduled tasks. Nothing goes through anyone else's service unless you p
   <img src="docs/screenshots/ipad-canvas.png" alt="Hearth on iPad with a page open in the canvas beside the chat" width="48%">
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/mac.png" alt="Hearth on a Mac: New chat, search, projects and scheduled tasks above the chat list, and a new chat's greeting over its message box, with the project and the model beneath it" width="80%">
+</p>
+
 The pictures use sample data (a made-up Sam, placeholder server addresses); see "Pictures for the README" in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

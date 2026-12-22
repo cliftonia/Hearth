@@ -1,7 +1,7 @@
 // Stand-ins for taking the README's pictures in the simulator: a server that lists a few models and answers with a
 // fixed line, a hub that keeps whatever it is sent, a cloud plan with a sample of its usage, and stores that start with
 // tidy sample data. They are compiled into debug builds for the simulator only, and never into a build that ships.
-#if DEBUG && targetEnvironment(simulator)
+#if DEBUG && (targetEnvironment(simulator) || targetEnvironment(macCatalyst))
 import Foundation
 import HearthData
 import os
