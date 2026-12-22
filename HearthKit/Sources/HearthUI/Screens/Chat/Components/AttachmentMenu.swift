@@ -63,7 +63,7 @@ enum AttachmentChoiceKind: Identifiable, Hashable {
 /// the switches that have the next message researched and have replies read aloud, picture mode, a scheduled task asking
 /// what is being written, and a new project.
 ///
-/// On a phone or a tablet it opens a sheet from the foot of the screen; on a Mac, a menu at the pointer.
+/// On a phone or a tablet it opens a sheet from the foot of the screen; on a Mac, a menu that drops from the button.
 struct AttachmentMenu: View {
     let presenter: ChatPresenter
 
@@ -173,24 +173,28 @@ struct AttachmentMenu: View {
 
     #if targetEnvironment(macCatalyst)
     private var opener: some View {
-        Menu {
-            ForEach([AttachmentChoiceKind.file, .photoLibrary]) { menuButton($0) }
-            Divider()
-            ForEach(switches + makers) { menuButton($0) }
-        } label: {
-            plus
-        }
-        // Read top to bottom as written, with New project last, rather than turned around when the menu opens upwards.
-        .menuOrder(.fixed)
+        let viewModel = presenter.viewModel
+        return Button(action: { viewModel.openDropdown = viewModel.openDropdown == .attachments ? nil : .attachments }, label: { plus })
+            .buttonStyle(.plain)
+            // What can be added, then what can be made, then the switches, each with its symbol and a tick when on.
+            .dropdown(isOpen: viewModel.openDropdown == .attachments) {
+                DropdownPanel {
+                    ForEach([AttachmentChoiceKind.file, .photoLibrary]) { menuRow($0) }
+                    DropdownDivider()
+                    ForEach(makers) { menuRow($0) }
+                    DropdownDivider()
+                        .folded(switches.isEmpty)
+                    ForEach(switches) { menuRow($0) }
+                }
+            }
     }
 
-    private func menuButton(_ choice: AttachmentChoiceKind) -> some View {
-        Button(action: { perform(choice) }, label: {
-            Label(choice.title, systemImage: isOn(choice) ? "checkmark" : choice.systemImage)
-        })
+    private func menuRow(_ choice: AttachmentChoiceKind) -> some View {
+        DropdownRow(title: choice.title, systemImage: choice.systemImage, mark: isOn(choice) ? .tick : .none) {
+            presenter.viewModel.openDropdown = nil
+            perform(choice)
+        }
         .disabled(!isEnabled(choice))
-        .accessibilityLabel(choice.title)
-        .accessibilityAddTraits(isOn(choice) ? .isSelected : [])
     }
     #else
     private var opener: some View {

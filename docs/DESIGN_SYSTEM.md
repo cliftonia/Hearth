@@ -163,6 +163,7 @@ Apply one with `.hearthShadow(.composer)`.
 | `IconButton(systemImage:label:action:)` | A round, borderless, 40-point button with one symbol | Buttons in a sheet's or a panel's header. The label is what VoiceOver reads |
 | `GlassCircleButton(systemImage:label:isSelected:action:)` | A 44-point round button in its own bubble of glass, tinted pine when what it switches is on | The lone buttons at the top of the chat: the chat list and the private switch |
 | `OptionChip(systemImage:isOn:)` | An icon-only capsule, filled when on and outlined when off | The label of a `Button` or `Menu` that switches something |
+| `DropdownPanel`, `DropdownRow`, `DropdownDivider` | A menu the app draws itself: a symbol at the head of each row, a tick or a chevron at its end, hairlines between groups | A Mac's menus, hung from a control with `dropdown(isOpen:)` and drawn by `dropdownHost(closeAction:)`, since a Mac's own menus show neither symbols nor ticks |
 | `Hairline(axis:)` | A one-point line in the line colour | Dividers, horizontal by default |
 | `Avatar(photoJPEG:initials:diameter:)` | A round picture of a person: a photo, else initials, else a person symbol | The profile row and the profile page |
 | `PermissionNotice(systemImage:message:actionTitle:action:)` | A card saying the system is holding something back, with a button to where that is changed | Notifications refused; the camera refused |
@@ -228,6 +229,11 @@ of work is, so it lives with the chat's components; it is a `cardSurface()` hold
 `IconButton`, `Hairline`, the system's segmented picker and the code block's own styling (`HearthFont.code` on
 `card`). The widths that share a wide screen between the columns are `CanvasLayout`'s, beside the one view that
 uses them.
+
+The Mac window added no token and no design-system component either. Its rows of navigation are built to the chat
+rows' own measurements (`SidebarView.rowVerticalPadding`, the `row` radius, `bubble` for the filled one) with
+`.hoverHighlight`; the badge at the foot of the chat list is a `pineSoft` circle whose diameter stays with that view;
+and the model picker's popover is as wide as its own constant says.
 
 ## Adding to it
 

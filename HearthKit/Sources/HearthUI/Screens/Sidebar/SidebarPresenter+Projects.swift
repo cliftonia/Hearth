@@ -8,6 +8,11 @@ extension SidebarPresenter {
         ConversationGrouper().projects(from: projectStore.projects, query: viewModel.query)
     }
 
+    /// Whether there is any project at all, whatever is being searched for.
+    var hasProjects: Bool {
+        !projectStore.projects.isEmpty
+    }
+
     /// The project whose chats alone are listed. `nil` when every chat is listed, and when the project that was
     /// being looked at has since been deleted.
     var selectedProject: ProjectRowViewConfiguration? {
@@ -30,6 +35,11 @@ extension SidebarPresenter {
         if viewModel.selectedProjectID == id {
             viewModel.selectedProjectID = nil
         }
+    }
+
+    /// Asks for a new project, as the Projects row of a Mac's chat list does while there is none to show.
+    func newProjectAction() {
+        delegate?.sidebarPresenterDidRequestNewProject(self)
     }
 
     /// Opens the settings of the project being looked at.

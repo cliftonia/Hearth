@@ -1,7 +1,14 @@
 import SwiftUI
 
 /// What an empty chat shows: an invitation to talk, or, with no server set, the way to Settings.
+///
+/// On a Mac the mark and the words share one line.
 struct EmptyChatSection: View {
+    /// The mark's side above the words.
+    private static let markSide: CGFloat = 40
+    /// The mark's side on the words' own line, as a Mac sets it.
+    private static let inlineMarkSide: CGFloat = 36
+
     let isServerConfigured: Bool
     /// The short line that invites a message, chosen afresh for each new chat.
     let greeting: String
@@ -19,14 +26,20 @@ struct EmptyChatSection: View {
     }
 
     private func content(hasMark: Bool, hasDetail: Bool, padding: CGFloat) -> some View {
-        VStack(spacing: HearthSpacing.s16) {
-            if hasMark {
-                HearthMark(sideLength: 40)
+        // On a Mac the mark stands before the words, on their line; elsewhere above them.
+        let line = MacWindow.isUsed
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: HearthSpacing.s14))
+            : AnyLayout(VStackLayout(spacing: HearthSpacing.s16))
+        return VStack(spacing: HearthSpacing.s16) {
+            line {
+                if hasMark {
+                    HearthMark(sideLength: MacWindow.isUsed ? Self.inlineMarkSide : Self.markSide)
+                }
+                Text(isServerConfigured ? greeting : Strings.connectTitle)
+                    .font(HearthFont.display)
+                    .foregroundStyle(HearthColor.ink)
+                    .multilineTextAlignment(MacWindow.isUsed ? .leading : .center)
             }
-            Text(isServerConfigured ? greeting : Strings.connectTitle)
-                .font(HearthFont.display)
-                .foregroundStyle(HearthColor.ink)
-                .multilineTextAlignment(.center)
             // The note keeps its place when hidden, so the title does not jump as a chat is made private.
             if isServerConfigured, hasDetail {
                 Text(Strings.privateChatNote)

@@ -75,9 +75,10 @@ struct ChatHeader: View {
     }
 
     /// How much of the cloud plan is used, and the way to the usage sheet. It takes no room while no cloud model is
-    /// chosen or no key for asking is saved.
+    /// chosen or no key for asking is saved, nor on a Mac.
     private var usageRing: some View {
-        let isShown = presenter.showsCloudUsage
+        // A Mac shows the ring beneath its composer, beside the model it speaks of.
+        let isShown = presenter.showsCloudUsage && !MacWindow.isUsed
         return UsageRingButton(percent: presenter.cloudUsageStore.usage?.mostUsedPercent) {
             Task { await presenter.usageAction() }
         }

@@ -25,7 +25,7 @@ struct ChatView: View {
     var body: some View {
         let viewModel = presenter.viewModel
         // With nothing said yet, a Mac's composer rises to the middle, the greeting resting on it.
-        let isCentred = Self.centersNewChat && viewModel.conversation.messages.isEmpty && presenter.isServerConfigured
+        let isCentred = Self.centersNewChat && presenter.isNewChat
         VStack(spacing: 0) {
             // Both stay in the tree with one of them hidden, rather than being swapped, so neither is rebuilt as a chat begins.
             ZStack(alignment: isCentred ? .bottom : .center) {
@@ -76,7 +76,8 @@ struct ChatView: View {
         } message: {
             Text(presenter.deleteChatDetail)
         }
-        .sheet(isPresented: Bindable(viewModel).isModelPickerPresented) {
+        // On a Mac the model picker is a popover that hangs from the model chip, so no sheet is presented for it.
+        .sheet(isPresented: MacWindow.isUsed ? .constant(false) : Bindable(viewModel).isModelPickerPresented) {
             ModelPickerSheet(presenter: presenter)
         }
         .sheet(isPresented: Bindable(viewModel).isUsagePresented) {
@@ -178,7 +179,8 @@ struct ChatView: View {
     }
 }
 
-/// What stands at the foot of the chat: any error, and under it the composer.
+/// What stands at the foot of the chat: any error, and under it the composer. Beneath a Mac's new chat card, the row
+/// that chooses the chat's project and its model.
 private struct ChatFooter: View {
     let presenter: ChatPresenter
 
@@ -196,6 +198,10 @@ private struct ChatFooter: View {
             }
             ComposerFooter(presenter: presenter)
                 .frame(maxWidth: HearthSize.readingWidth)
+            if MacWindow.isUsed {
+                ChatOptionsRow(presenter: presenter)
+                    .frame(maxWidth: HearthSize.readingWidth)
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -208,8 +214,11 @@ private struct ChatBarsPlacement: ViewModifier {
     /// Whether the composer rests in the middle of the window, as a new chat's does on a Mac.
     let isCentred: Bool
 
-    @State private var height: CGFloat = 0
+    /// How much of the window's height lies beneath the top of a new chat's composer.
+    private static let roomBeneathNewChat = 0.56
+
     @State private var footerHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
@@ -219,13 +228,15 @@ private struct ChatBarsPlacement: ViewModifier {
                 Rectangle()
                     .padding(.vertical, -HearthSize.scrollUnderReach)
             }
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             .floatingBottomBar {
                 ChatFooter(presenter: presenter)
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { footerHeight = $0 }
-                    // In the middle, the composer has as much room beneath it as above it.
-                    .padding(.bottom, isCentred ? max(0, (height - footerHeight) / 2) : 0)
+                    // A new chat's composer begins a little above the middle, the greeting resting on it, which leaves
+                    // the room beneath it that its menus drop into.
+                    .padding(.bottom, isCentred ? max(0, fullHeight * Self.roomBeneathNewChat - footerHeight) : 0)
             }
             .floatingTopBar { ChatHeader(presenter: presenter) }
+            // Measured with the bars on, so that it is the chat's whole height whatever the bars take of it.
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { fullHeight = $0 }
     }
 }

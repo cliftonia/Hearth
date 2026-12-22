@@ -34,6 +34,8 @@ final class ChatViewModel {
     var focusRequestCount = 0
     /// Whether the sheet for choosing a model, and how hard it thinks, is showing.
     var isModelPickerPresented = false
+    /// The menu open in a Mac's chat, if one is.
+    var openDropdown: ChatDropdownKind?
     /// Whether the alert for renaming the open chat is showing, and the title being typed into it.
     var isRenamingChat = false
     var chatTitleDraft = ""

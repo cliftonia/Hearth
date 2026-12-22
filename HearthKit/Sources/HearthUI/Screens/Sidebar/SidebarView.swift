@@ -5,7 +5,8 @@ import SwiftUI
 /// chat floating at the foot.
 ///
 /// The projects, and the heading of a project whose chats are being looked at, are drawn in `SidebarView+Projects`;
-/// the search field and its button in `SidebarView+Search`.
+/// the brand, the search field and its button in `SidebarView+Search`. A Mac's window has rows of navigation in place
+/// of the brand and the user's own row in place of the floating buttons, drawn in `SidebarView+Mac`.
 struct SidebarView: View {
     /// The gap beneath the settings and new chat buttons, the same as beneath the composer.
     #if targetEnvironment(macCatalyst)
@@ -40,22 +41,15 @@ struct SidebarView: View {
         @Bindable var viewModel = presenter.viewModel
         let groups = presenter.groups
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: HearthSpacing.s10) {
-                HearthMark(sideLength: 26)
-                Text(Strings.brand)
-                    .font(HearthFont.brand)
-                    .foregroundStyle(HearthColor.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                searchButton
-            }
-            .padding(.leading, HearthSpacing.s18)
-            .padding(.trailing, HearthSpacing.s14)
-            .padding(.top, HearthSpacing.s4)
-            .padding(.bottom, HearthSpacing.s8)
-            searchField(text: $viewModel.query)
+            head(query: $viewModel.query)
             conversationList(groups: groups)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottom) { floatingControls }
+                .overlay(alignment: .bottom) {
+                    if !MacWindow.isUsed {
+                        floatingControls
+                    }
+                }
+            macFoot
         }
         .background(HearthColor.paper.ignoresSafeArea())
         // Find on the keyboard, or Search Chats in the menu bar, puts the cursor in the search field.
@@ -97,6 +91,7 @@ struct SidebarView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: HearthSpacing.s2) {
                 projectsSection
+                macTasksRow
                 ForEach(groups) { group in
                     if let fold = group.id.foldKind {
                         foldingHeading(group.title, kind: fold, count: group.rows.count)
@@ -121,7 +116,8 @@ struct SidebarView: View {
                     .padding(.top, HearthSpacing.s32)
                     .folded(!groups.isEmpty)
             }
-            .padding(.bottom, listBottomClearance + Self.footerBottomGap)
+            // A Mac's list ends above the user's row, which stands beneath it, so it needs only a little room.
+            .padding(.bottom, MacWindow.isUsed ? HearthSpacing.s12 : listBottomClearance + Self.footerBottomGap)
         }
         .scrollDismissesKeyboard(.immediately)
     }

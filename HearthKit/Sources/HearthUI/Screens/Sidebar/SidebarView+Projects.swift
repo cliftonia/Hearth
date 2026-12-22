@@ -14,10 +14,13 @@ extension SidebarView {
     }
 
     /// The projects under their own heading, which is left out while there are none to list. While searching, only
-    /// the projects whose names match are listed. New projects are made from the composer's plus menu.
+    /// the projects whose names match are listed. New projects are made from the composer's plus menu. On a Mac the
+    /// heading is a row like those above it, and is there whether or not there are projects.
     @ViewBuilder private var projectList: some View {
         let projects = presenter.projects
-        if !projects.isEmpty {
+        if MacWindow.isUsed {
+            macProjectsRow(count: projects.count)
+        } else if !projects.isEmpty {
             foldingHeading(Strings.projects, kind: .projects, count: projects.count)
         }
         if !isFolded(.projects) {

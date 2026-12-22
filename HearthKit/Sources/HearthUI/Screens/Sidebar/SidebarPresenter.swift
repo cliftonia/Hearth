@@ -18,6 +18,10 @@ protocol SidebarPresenterDelegate: AnyObject {
     func sidebarPresenter(_ presenter: SidebarPresenter, didRequestEditing projectID: Project.ID)
     /// A project is to be chosen for the chat.
     func sidebarPresenter(_ presenter: SidebarPresenter, didRequestProjectFor id: Conversation.ID)
+    /// The page of scheduled tasks is to be opened.
+    func sidebarPresenterDidRequestTasks(_ presenter: SidebarPresenter)
+    /// A new project is to be made.
+    func sidebarPresenterDidRequestNewProject(_ presenter: SidebarPresenter)
 }
 
 /// Lists the projects and the saved chats, searches them, and pins, renames, files, shares and deletes chats.
@@ -97,6 +101,16 @@ final class SidebarPresenter {
 
     func settingsAction() {
         delegate?.sidebarPresenterDidRequestSettings(self)
+    }
+
+    /// Opens the page that lists the scheduled tasks.
+    func tasksAction() {
+        delegate?.sidebarPresenterDidRequestTasks(self)
+    }
+
+    /// The user as the row at the foot of a Mac's chat list shows them.
+    var account: AccountRowViewConfiguration {
+        AccountRowViewConfiguration(profile: settingsStore.settings.profile)
     }
 
     /// Puts the cursor in the search field, as Find on the keyboard asks.

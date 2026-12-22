@@ -41,7 +41,7 @@ extension SidebarView {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func toggleFold(_ kind: SidebarFoldKind) {
+    func toggleFold(_ kind: SidebarFoldKind) {
         var folds = SidebarFolds(storedValue: foldedSections)
         folds.toggle(kind)
         Haptics.play(.light)

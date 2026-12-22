@@ -115,6 +115,8 @@ struct RootView: View {
             }
         }
         .background(HearthColor.paper.ignoresSafeArea())
+        // A menu open in the chat is drawn over the whole window, and a click anywhere outside it closes it.
+        .dropdownHost { coordinator.chatPresenter.viewModel.openDropdown = nil }
         .animation(.snappy(duration: 0.28), value: columns)
     }
 

@@ -216,6 +216,35 @@ ends. iOS 26 softens what passes beneath with the system's scroll edge; earlier 
 chat opens at its latest reply, and when the keyboard rises or the composer grows a line the end of the conversation
 rises with it. On a Mac a new chat's composer rests in the middle of the window, lifted there by padding beneath it.
 
+## The Mac window
+
+A Mac's window is arranged as desktop chat apps are, and an iPhone or iPad never sees it: every difference hangs on
+`MacWindow.isUsed`, or on `#if targetEnvironment(macCatalyst)` where a modifier must not exist elsewhere.
+
+- **The chat list** (`SidebarView+Mac`) has rows in place of the brand. New chat, filled as the chosen chat is, and
+  Search, with the search field beneath it, stay above the list. Projects and Scheduled tasks head the list and scroll
+  with it, so that the projects open directly beneath their own row: that row is the projects' heading, folds them as
+  the heading does elsewhere (`SidebarFolds`), and makes the first project while there is none. Scheduled tasks asks the
+  coordinator (`sidebarPresenterDidRequestTasks`), which opens the settings on their tasks page, bringing the settings
+  window forward if it is already open.
+- **Its foot** is the user's own row under a hairline, in place of the floating buttons: a badge with the first letter of
+  the nickname, or else of the full name (`AccountRowViewConfiguration`), the name, and the server's dot. It opens the
+  settings and is read as the settings button is. The list ends above it, so nothing is hidden beneath it.
+- **A new chat** (`ChatPresenter.isNewChat`) shows the mark and the greeting on one line over a composer that is always
+  opened out, with a field two lines high. Beneath that card `ChatOptionsRow` chooses the project the chat begins in
+  (`ChatPresenter.chooseProjectAction`, which files the open chat without clearing what is written in it), and holds the
+  model chip and the cloud usage ring, which on a Mac never stand in the composer or the header. Holding the field
+  to talk is for a composer at rest, so a new chat on a Mac dictates by its microphone button.
+- **A chat that has begun** keeps its composer one row high whether or not it is being written in: it reads "Reply",
+  and only the cursor shows that it holds the keyboard. The same row beneath it holds the model chip and the ring,
+  with nothing at its leading end.
+- **The menus** of the plus button, the model chip and the project chooser are the app's own (`Dropdown`), since a
+  Mac's menus show neither symbols nor ticks. `ChatViewModel.openDropdown` says which is open, `RootView` draws it
+  over the whole window, and it drops beneath its control wherever there is room, opening upwards only beneath a
+  composer at the foot of the window.
+- **The model picker** is `ModelDropdown`, hung from `ModelChip`, not a sheet: the server's models with a tick on
+  the one chosen, then the effort and the cloud's models, each a row that turns the menu to its own list.
+
 ## Deep research
 
 Research answers one question with a report written from pages the app searched for and read. It is a turn like

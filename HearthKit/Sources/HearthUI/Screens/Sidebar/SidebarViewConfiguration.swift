@@ -44,3 +44,16 @@ struct ServerStatusViewConfiguration: Hashable {
     let detail: String
     let isOnline: Bool
 }
+
+/// The user, as the row at the foot of a Mac's chat list shows them: a letter in a round badge, and their name.
+struct AccountRowViewConfiguration: Hashable {
+    /// The first letter of the name, in capitals; empty when no name has been given, and a symbol stands in for it.
+    let initial: String
+    /// What the user likes to be called, or failing that their name in full; `nil` when neither has been given.
+    let name: String?
+
+    init(profile: UserProfile) {
+        name = [profile.nickname, profile.fullName].first { !$0.isEmpty }
+        initial = name?.first.map { String($0).uppercased() } ?? ""
+    }
+}

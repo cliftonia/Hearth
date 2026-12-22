@@ -980,6 +980,17 @@
         }
       }
     },
+    "composer.newChatPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How can I help you today?"
+          }
+        }
+      }
+    },
     "composer.photoLibrary": {
       "extractionState": "manual",
       "localizations": {
@@ -1020,6 +1031,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reply or hold to talk"
+          }
+        }
+      }
+    },
+    "composer.placeholder.replyOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply"
           }
         }
       }
@@ -2058,6 +2080,17 @@
         }
       }
     },
+    "menu.close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close menu"
+          }
+        }
+      }
+    },
     "message.attachedFile": {
       "extractionState": "manual",
       "localizations": {
@@ -2267,6 +2300,17 @@
         }
       }
     },
+    "model.cloudRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud models"
+          }
+        }
+      }
+    },
     "model.effort": {
       "extractionState": "manual",
       "localizations": {
@@ -2300,6 +2344,17 @@
         }
       }
     },
+    "model.searchesShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searches"
+          }
+        }
+      }
+    },
     "model.sees": {
       "extractionState": "manual",
       "localizations": {
@@ -2329,6 +2384,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thinks before replying"
+          }
+        }
+      }
+    },
+    "model.thinksShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinks"
           }
         }
       }
@@ -3103,6 +3169,17 @@
         }
       }
     },
+    "project.chooser": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project for this chat"
+          }
+        }
+      }
+    },
     "project.delete": {
       "extractionState": "manual",
       "localizations": {
@@ -3297,6 +3374,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No files yet"
+          }
+        }
+      }
+    },
+    "project.noProject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No project"
           }
         }
       }

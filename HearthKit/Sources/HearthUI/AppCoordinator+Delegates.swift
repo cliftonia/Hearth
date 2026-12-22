@@ -90,6 +90,21 @@ extension AppCoordinator: SidebarPresenterDelegate {
     func sidebarPresenterDidRequestSettings(_ presenter: SidebarPresenter) {
         router.isSettingsPresented = true
     }
+
+    /// The settings open on the page of scheduled tasks; a settings window already open comes forward and turns to it.
+    func sidebarPresenterDidRequestTasks(_ presenter: SidebarPresenter) {
+        router.isSidebarOpen = false
+        settingsPresenter.showPage(.tasks)
+        if router.usesSettingsWindow, router.isSettingsWindowShown {
+            SettingsWindow.bringToFront()
+        }
+        router.isSettingsPresented = true
+    }
+
+    func sidebarPresenterDidRequestNewProject(_ presenter: SidebarPresenter) {
+        projectPresenter.begin()
+        router.projectSheet = .editor
+    }
 }
 
 // MARK: - SettingsPresenterDelegate

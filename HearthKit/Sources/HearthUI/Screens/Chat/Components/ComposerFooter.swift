@@ -4,16 +4,15 @@ import SwiftUI
 /// Where a message is written: text, attachments, the reply's options, dictation and send.
 ///
 /// At rest it is a single row. It opens out, showing the model and web search, while a message is being written.
-/// Reading replies aloud is switched in the plus menu.
+/// Reading replies aloud is switched in the plus menu. On a Mac a new chat's composer is a card that is always opened
+/// out, with a taller field, and the model is chosen from the row beneath it (`ChatOptionsRow`).
 struct ComposerFooter: View {
     private static let pendingPhotoSide: CGFloat = 64
     private static let cancelEditSize = CGSize(width: 28, height: 24)
-    /// Rounds the model chip into a capsule while it is one line high.
-    private static let chipRadius = HearthSize.optionChip.height / 2
-    /// How strongly the effort is drawn beside the model's name on the chip.
-    private static let chipEffortOpacity = 0.78
     /// How much larger the composer stands while a finger rests on it.
     private static let heldScale: CGFloat = 1.06
+    /// How many lines high the field of a Mac's new chat card stands while empty.
+    private static let cardRestingLines = 2
     /// The gap beneath the composer.
     #if targetEnvironment(macCatalyst)
     private static let bottomGap = HearthSpacing.macBottomEdge
@@ -49,7 +48,7 @@ struct ComposerFooter: View {
                     // The words in the empty field are drawn in the secondary colour rather than the system's fainter
                     // one, so that they read on the see-through composer whatever scrolls beneath it.
                     TextField(placeholder, text: $viewModel.draft, prompt: Text(placeholder).foregroundStyle(HearthColor.mute), axis: .vertical)
-                        .lineLimit(1...6)
+                        .lineLimit((isNewChatCard ? Self.cardRestingLines : 1)...6)
                         .font(.hearth(.body))
                         .foregroundStyle(HearthColor.ink)
                         .tint(HearthColor.pine)
@@ -86,7 +85,7 @@ struct ComposerFooter: View {
         .scaleEffect((isPressed || isHeld) && !reduceMotion ? Self.heldScale : 1)
         .padding(.horizontal, HearthSpacing.s12)
         .padding(.top, HearthSpacing.s8)
-        .padding(.bottom, Self.bottomGap)
+        .padding(.bottom, MacWindow.isUsed ? HearthSpacing.s8 : Self.bottomGap)
         .haptic(.light, trigger: sendCount)
         .haptic(.light, trigger: viewModel.isPictureMode)
         .haptic(.light, trigger: isRecordingHeld, when: { _, isRecording in isRecording })
@@ -98,6 +97,7 @@ struct ComposerFooter: View {
         // A different conversation starts with the composer at rest.
         .onChange(of: viewModel.conversation.id) {
             isFocused = false
+            viewModel.openDropdown = nil
         }
         .onChange(of: viewModel.editingMessageID) {
             if viewModel.editingMessageID != nil {
@@ -121,52 +121,21 @@ struct ComposerFooter: View {
         reduceMotion ? .easeInOut(duration: 0.2) : .snappy
     }
 
-    /// Whether the composer has opened out: it holds the keyboard, or something has been typed.
+    /// Whether the composer has opened out: it holds the keyboard, or something has been typed, or it is a Mac's
+    /// card for a new chat, which is never closed. A Mac's composer under a chat that has begun never opens out:
+    /// it stays one row, with the model in the row beneath it, and only the cursor says it is being written in.
     private var isExpanded: Bool {
+        isNewChatCard || (isWriting && !MacWindow.isUsed)
+    }
+
+    /// Whether a message is being written: the field holds the keyboard, or something has been typed.
+    private var isWriting: Bool {
         isFocused || !presenter.viewModel.draft.isEmpty
     }
 
-    /// The model the message goes to and the effort chosen for it, or the picture model while pictures are being made.
-    /// Tapping it opens the sheet where both are chosen.
-    var modelChip: some View {
-        let viewModel = presenter.viewModel
-        let name = viewModel.isPictureMode
-            ? presenter.selectedPictureModel?.name ?? Strings.pictures
-            : viewModel.selectedModel?.displayName ?? Strings.noModel
-        let effort = viewModel.isPictureMode ? "" : presenter.effortChipTitle
-        // At the accessibility sizes the chip has a row to itself, and the name and the effort a line each.
-        let isLarge = dynamicTypeSize.isAccessibilitySize
-        let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: HearthSpacing.s6))
-        return Button(action: { viewModel.isModelPickerPresented = true }, label: {
-            layout {
-                Text(name)
-                    .font(.hearth(.footnote).weight(.semibold))
-                    .foregroundStyle(HearthColor.onPine)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                // The effort is quieter than the name, except research, which is drawn as strongly, so it is plain
-                // that the next message will be researched.
-                Text(effort)
-                    .font(.hearth(.footnote).weight(presenter.isResearchChosen ? .semibold : .regular))
-                    .foregroundStyle(HearthColor.onPine.opacity(presenter.isResearchChosen ? 1 : Self.chipEffortOpacity))
-                    .lineLimit(1)
-                    // Research is never shortened; where room is tight the model's name gives way to it.
-                    .fixedSize(horizontal: presenter.isResearchChosen && !isLarge, vertical: false)
-                    .layoutPriority(1)
-                    .frame(width: effort.isEmpty && !isLarge ? 0 : nil)
-                    .folded(effort.isEmpty && isLarge)
-            }
-            .padding(.horizontal, HearthSpacing.s12)
-            .padding(.vertical, isLarge ? HearthSpacing.s6 : 0)
-            .frame(minHeight: HearthSize.optionChip.height)
-            // The brand colour, as the voice button beside it, so the two read as a pair on the glass.
-            .background(HearthColor.pine, in: RoundedRectangle(cornerRadius: isLarge ? HearthRadius.card : Self.chipRadius, style: .continuous))
-            .minimumHitTarget()
-            .hoverHighlight(RoundedRectangle(cornerRadius: isLarge ? HearthRadius.card : Self.chipRadius, style: .continuous))
-        })
-        .buttonStyle(.plain)
-        .accessibilityLabel(viewModel.isPictureMode ? Strings.pictureModelPickerLabel : Strings.modelPickerLabel)
-        .accessibilityValue(effort.isEmpty ? name : Strings.modelAndEffort(model: name, effort: effort))
+    /// Whether this is the card a Mac shows for a new chat, in the middle of its window.
+    private var isNewChatCard: Bool {
+        MacWindow.isUsed && presenter.isNewChat
     }
 
     /// Shows that the next message asks for a picture; tapping it goes back to chatting.
@@ -192,6 +161,11 @@ struct ComposerFooter: View {
         // Research says so in the field too, where it shows even while the composer is at rest.
         if presenter.isResearchChosen {
             return Strings.researchPlaceholder
+        }
+        // A Mac's new chat names the model beneath the card, so the card itself asks what is wanted.
+        // Under a chat that has begun it says only what the next message is, as it keeps its shape while written in.
+        if MacWindow.isUsed {
+            return presenter.isNewChat ? Strings.newChatPlaceholder : Strings.replyPlaceholder
         }
         // At rest the composer says what can be done with it; once opened it says who is being written to, beside the
         // chip that changes it.
@@ -267,7 +241,7 @@ private extension ComposerFooter {
             holdBeganAction: presenter.holdToTalkBeganAction,
             holdEndedAction: presenter.holdToTalkEndedAction
         )
-        .allowsHitTesting(!isExpanded)
+        .allowsHitTesting(!isWriting && !isNewChatCard)
     }
 
     /// Dictates into the field; it turns to the danger colour while the microphone is live.
@@ -345,10 +319,12 @@ private extension ComposerFooter {
     /// not squeezed to nothing.
     var leadingControls: some View {
         let viewModel = presenter.viewModel
-        let isChipOnOwnRow = dynamicTypeSize.isAccessibilitySize && isExpanded
+        // A Mac's card for a new chat has its chip in the row beneath it.
+        let hasChip = isExpanded && !isNewChatCard
+        let isChipOnOwnRow = dynamicTypeSize.isAccessibilitySize && hasChip
         return VStack(alignment: .leading, spacing: HearthSpacing.s8) {
             if isChipOnOwnRow {
-                modelChip
+                ModelChip(presenter: presenter)
             }
             HStack(spacing: HearthSpacing.s8) {
                 AttachmentMenu(presenter: presenter)
@@ -356,10 +332,10 @@ private extension ComposerFooter {
                     pictureModeChip
                     PicturePhotoButton(presenter: presenter)
                 }
-                if isExpanded, !isChipOnOwnRow {
-                    modelChip
+                if hasChip, !isChipOnOwnRow {
+                    ModelChip(presenter: presenter)
                 }
-                if isExpanded, presenter.isSearchToggleVisible, !viewModel.isPictureMode {
+                if isExpanded || MacWindow.isUsed, presenter.isSearchToggleVisible, !viewModel.isPictureMode {
                     searchToggle
                 }
             }
