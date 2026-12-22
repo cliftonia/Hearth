@@ -15,7 +15,7 @@ struct ChatOptionsRow: View {
                 .allowsHitTesting(presenter.isNewChat)
                 .accessibilityHidden(!presenter.isNewChat)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ModelChip(presenter: presenter, isQuiet: true)
+            ModelChip(presenter: presenter)
             if presenter.showsCloudUsage {
                 UsageRingButton(percent: presenter.cloudUsageStore.usage?.mostUsedPercent) {
                     Task { await presenter.usageAction() }

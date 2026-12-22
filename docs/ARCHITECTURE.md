@@ -238,8 +238,8 @@ A Mac's window is arranged as desktop chat apps are, and an iPhone or iPad never
 - **A chat that has begun** keeps its composer one row high whether or not it is being written in: it reads "Reply",
   and only the cursor shows that it holds the keyboard. The same row beneath it holds the model chip and the ring,
   with nothing at its leading end.
-- **The menus** of the plus button, the model chip and the project chooser are the app's own (`Dropdown`), since a
-  Mac's menus show neither symbols nor ticks. `ChatViewModel.openDropdown` says which is open, `RootView` draws it
+- **The menus** of the model chip and the project chooser are the app's own (`Dropdown`), as the plus button's is
+  on every device, since a Mac's menus show neither symbols nor ticks. `ChatViewModel.openDropdown` says which is open, `RootView` draws it
   over the whole window, and it drops beneath its control wherever there is room, opening upwards only beneath a
   composer at the foot of the window.
 - **Its screenshot** is taken from a debug build launched with `-HearthScreenshots YES`, which on a Mac as in the
@@ -261,11 +261,10 @@ any other: it runs with the chat's selected model, streams into a reply, and is 
   (`ServerSettings.thinkingLevel`); research is only `ChatViewModel.isResearchMode`, which belongs to the open
   chat, is not saved, and is cleared by a new chat, by opening another chat and by picture mode, as switching it
   on clears picture mode.
-- **The + sheet's latest photos.** On a phone or a tablet the sheet shows the dozen latest photos above its rows,
-  through `PhotoLibraryProvider.recentPhotos`. That needs leave to read the library, which the system asks for the
-  first time the sheet opens for a model that can see; without it the strip is simply absent and the Photos
-  button still opens the system's picker, which needs no leave. Only small copies are made for the strip, and a
-  photo is read in full only when it is tapped.
+- **The + menu** is the app's own (`Dropdown`) on every device: the camera where there is one, the photo library
+  and files, then what can be made, then the switches, each with its symbol and a tick when on. Photo library opens
+  the system's picker, which needs no leave to read the library. It opens upwards from a composer at the foot of
+  the screen.
 - **The run** is `ResearchInteractor.run`, a stream of events, built on the same `ChatDataProvider` and
   `SearchDataProvider` as a reply, so requests go to the same model through the same service and pages are read
   through `PageService` and its `PageAddressPolicy`. In order: plan (one request), search each query, choose the

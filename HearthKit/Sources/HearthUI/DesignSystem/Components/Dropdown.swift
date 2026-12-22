@@ -16,11 +16,21 @@ struct DropdownEntry {
     let content: AnyView
 }
 
-struct DropdownPreferenceKey: PreferenceKey {
-    static var defaultValue: [DropdownEntry] { [] }
+/// The menus that are open, and the surface their controls stand on, if it has said where it is.
+struct DropdownState {
+    var entries: [DropdownEntry] = []
+    /// A menu that opens upwards rests on this surface's upper edge and lines up with its leading edge, so that it
+    /// stands clear of the surface and not across the top of it.
+    var surface: Anchor<CGRect>?
+}
 
-    static func reduce(value: inout [DropdownEntry], nextValue: () -> [DropdownEntry]) {
-        value.append(contentsOf: nextValue())
+struct DropdownPreferenceKey: PreferenceKey {
+    static var defaultValue: DropdownState { DropdownState() }
+
+    static func reduce(value: inout DropdownState, nextValue: () -> DropdownState) {
+        let next = nextValue()
+        value.entries.append(contentsOf: next.entries)
+        value.surface = value.surface ?? next.surface
     }
 }
 
@@ -31,7 +41,14 @@ extension View {
     ///   trailing end of a row; otherwise their leading edges line up.
     func dropdown(isOpen: Bool, isTrailing: Bool = false, @ViewBuilder content: @escaping () -> some View) -> some View {
         anchorPreference(key: DropdownPreferenceKey.self, value: .bounds) { anchor in
-            isOpen ? [DropdownEntry(anchor: anchor, isTrailing: isTrailing, content: AnyView(content()))] : []
+            DropdownState(entries: isOpen ? [DropdownEntry(anchor: anchor, isTrailing: isTrailing, content: AnyView(content()))] : [])
+        }
+    }
+
+    /// Says that this is the surface the controls within it stand on, as the composer is to its plus button.
+    func dropdownSurface() -> some View {
+        transformAnchorPreference(key: DropdownPreferenceKey.self, value: .bounds) { state, anchor in
+            state.surface = anchor
         }
     }
 
@@ -53,22 +70,25 @@ private struct DropdownHost: ViewModifier {
     let closeAction: () -> Void
 
     func body(content: Content) -> some View {
-        content.overlayPreferenceValue(DropdownPreferenceKey.self) { entries in
+        content.overlayPreferenceValue(DropdownPreferenceKey.self) { state in
             GeometryReader { proxy in
-                if let entry = entries.last {
-                    menu(entry, in: proxy)
+                if let entry = state.entries.last {
+                    menu(entry, surface: state.surface.map { proxy[$0] }, in: proxy)
                 }
             }
         }
     }
 
-    private func menu(_ entry: DropdownEntry, in proxy: GeometryProxy) -> some View {
+    private func menu(_ entry: DropdownEntry, surface: CGRect?, in proxy: GeometryProxy) -> some View {
         let control = proxy[entry.anchor]
-        let wanted = entry.isTrailing ? control.maxX - Self.width : control.minX
-        let leading = min(max(Self.margin, wanted), proxy.size.width - Self.width - Self.margin)
         let below = control.maxY + Self.gap
         let roomBeneath = proxy.size.height - Self.margin - below
         let dropsDown = roomBeneath >= Self.leastRoomBeneath
+        // Opening upwards, the menu rests on the surface its control stands on and shares its leading edge.
+        let ceiling = dropsDown ? control.minY : min(control.minY, surface?.minY ?? control.minY)
+        let start = dropsDown ? control.minX : surface?.minX ?? control.minX
+        let wanted = entry.isTrailing ? control.maxX - Self.width : start
+        let leading = min(max(Self.margin, wanted), proxy.size.width - Self.width - Self.margin)
         return ZStack(alignment: .topLeading) {
             // Everything outside the menu: a click there closes it and does nothing else.
             Color.clear
@@ -80,10 +100,10 @@ private struct DropdownHost: ViewModifier {
             // top of that room when it drops down, and stands on the bottom of it when it opens upwards.
             entry.content
                 .frame(width: Self.width)
-                .frame(maxHeight: dropsDown ? roomBeneath : control.minY - Self.gap - Self.margin, alignment: dropsDown ? .top : .bottom)
+                .frame(maxHeight: dropsDown ? roomBeneath : ceiling - Self.gap - Self.margin, alignment: dropsDown ? .top : .bottom)
                 .alignmentGuide(.leading) { _ in -leading }
                 .alignmentGuide(.top) { room in
-                    dropsDown ? -below : room.height + Self.gap - control.minY
+                    dropsDown ? -below : room.height + Self.gap - ceiling
                 }
         }
     }
@@ -94,7 +114,8 @@ struct DropdownPanel<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: HearthRadius.card, style: .continuous)
+        // Under a finger it is rounded as the composer it rests on is; under a pointer, as a card.
+        let shape = RoundedRectangle(cornerRadius: MacWindow.isUsed ? HearthRadius.card : HearthRadius.composer, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             content
         }
@@ -125,6 +146,10 @@ struct DropdownRow: View {
     var mark: DropdownMarkKind = .none
     let action: () -> Void
 
+    /// A finger wants larger words and taller rows than a pointer does.
+    private static let textStyle: Font.TextStyle = MacWindow.isUsed ? .subheadline : .body
+    private static let verticalPadding = MacWindow.isUsed ? HearthSpacing.s8 : HearthSpacing.s12
+
     /// The column the symbol sits in, so that titles line up whatever the width of their symbols.
     @ScaledMetric(relativeTo: .subheadline) private var symbolWidth: CGFloat = 20
     @Environment(\.isEnabled) private var isEnabled
@@ -134,14 +159,14 @@ struct DropdownRow: View {
             HStack(spacing: HearthSpacing.s10) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.hearth(.subheadline))
+                        .font(.hearth(Self.textStyle))
                         .foregroundStyle(HearthColor.ink)
                         .frame(width: symbolWidth)
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: HearthSpacing.s2) {
                     Text(title)
-                        .font(.hearth(.subheadline))
+                        .font(.hearth(Self.textStyle))
                         .foregroundStyle(HearthColor.ink)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -153,14 +178,14 @@ struct DropdownRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(value)
-                    .font(.hearth(.subheadline))
+                    .font(.hearth(Self.textStyle))
                     .foregroundStyle(HearthColor.mute)
                     .lineLimit(1)
                     .folded(value.isEmpty)
                 markSymbol
             }
             .padding(.horizontal, HearthSpacing.s10)
-            .padding(.vertical, HearthSpacing.s8)
+            .padding(.vertical, Self.verticalPadding)
             .contentShape(Rectangle())
             .hoverHighlight(RoundedRectangle(cornerRadius: HearthRadius.row, style: .continuous))
             .opacity(isEnabled ? 1 : 0.4)

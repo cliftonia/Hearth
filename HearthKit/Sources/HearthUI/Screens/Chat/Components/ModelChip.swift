@@ -13,9 +13,6 @@ struct ModelChip: View {
     private static let effortOpacity = 0.78
 
     let presenter: ChatPresenter
-    /// Drawn as plain words with no fill, as beneath a Mac's new chat card, where it is a label among others and
-    /// not a control on the glass.
-    var isQuiet = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -51,14 +48,14 @@ struct ModelChip: View {
         return layout {
             Text(name)
                 .font(.hearth(.footnote).weight(.semibold))
-                .foregroundStyle(isQuiet ? HearthColor.ink : HearthColor.onPine)
+                .foregroundStyle(HearthColor.ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
             // The effort is quieter than the name, except research, which is drawn as strongly, so it is plain
             // that the next message will be researched.
             Text(effort)
                 .font(.hearth(.footnote).weight(presenter.isResearchChosen ? .semibold : .regular))
-                .foregroundStyle(isQuiet ? HearthColor.mute : HearthColor.onPine)
+                .foregroundStyle(HearthColor.mute)
                 .opacity(presenter.isResearchChosen ? 1 : Self.effortOpacity)
                 .lineLimit(1)
                 // Research is never shortened; where room is tight the model's name gives way to it.
@@ -70,8 +67,9 @@ struct ModelChip: View {
         .padding(.horizontal, HearthSpacing.s12)
         .padding(.vertical, isLarge ? HearthSpacing.s6 : 0)
         .frame(minHeight: HearthSize.optionChip.height)
-        // The brand colour, as the voice button beside it, so the two read as a pair on the glass.
-        .background(isQuiet ? HearthColor.bubble : HearthColor.pine, in: shape(isLarge: isLarge))
+        // The quiet fill of the plus button beside it, so that it reads as a label that can be changed and leaves the
+        // brand colour to the one button that sends.
+        .background(HearthColor.glassControl, in: shape(isLarge: isLarge))
         .minimumHitTarget()
         .hoverHighlight(shape(isLarge: isLarge))
     }

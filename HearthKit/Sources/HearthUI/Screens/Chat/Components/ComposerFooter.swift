@@ -79,6 +79,7 @@ struct ComposerFooter: View {
         .padding(.bottom, HearthSpacing.s10)
         // See-through, so the conversation that scrolls on beneath the composer shows faintly through it.
         .frostedSurface(RoundedRectangle(cornerRadius: HearthRadius.composer, style: .continuous))
+        .dropdownSurface()
         .hearthShadow(.composer)
         // The moment a finger rests on it the composer grows a little, and stays so for as long as it is held,
         // unless motion is reduced.
@@ -162,18 +163,13 @@ struct ComposerFooter: View {
         if presenter.isResearchChosen {
             return Strings.researchPlaceholder
         }
-        // A Mac's new chat names the model beneath the card, so the card itself asks what is wanted.
-        // Under a chat that has begun it says only what the next message is, as it keeps its shape while written in.
-        if MacWindow.isUsed {
-            return presenter.isNewChat ? Strings.newChatPlaceholder : Strings.replyPlaceholder
+        let isBegun = !presenter.viewModel.conversation.messages.isEmpty
+        // At rest a phone's composer says what can be done with it, holding to talk among it. A Mac's has no such hold.
+        if !isExpanded, !MacWindow.isUsed {
+            return isBegun ? Strings.composerReplyPlaceholder : Strings.composerRestingPlaceholder
         }
-        // At rest the composer says what can be done with it; once opened it says who is being written to, beside the
-        // chip that changes it.
-        if !isExpanded {
-            // Once the chat is under way, what is written next is a reply.
-            return presenter.viewModel.conversation.messages.isEmpty ? Strings.composerRestingPlaceholder : Strings.composerReplyPlaceholder
-        }
-        return presenter.viewModel.selectedModel.map { Strings.messageModel($0.displayName) } ?? Strings.composerPlaceholder
+        // Being written in, it asks what is wanted, or says that what is written is a reply; the chip names the model.
+        return isBegun ? Strings.replyPlaceholder : Strings.newChatPlaceholder
     }
 
     // MARK: Editing
@@ -237,7 +233,12 @@ private extension ComposerFooter {
     var holdToTalkTouchLayer: some View {
         HoldToTalkTouchLayer(
             tapAction: { isFocused = true },
-            pressChangedAction: { isPressed = $0 },
+            pressChangedAction: { isDown in
+                isPressed = isDown
+                if isDown {
+                    presenter.holdToTalkTouchedAction()
+                }
+            },
             holdBeganAction: presenter.holdToTalkBeganAction,
             holdEndedAction: presenter.holdToTalkEndedAction
         )

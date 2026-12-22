@@ -50,18 +50,24 @@ public struct DictationProvider: Sendable {
     /// How loud the voice is, from 0 to 1, for as long as the listening now under way lasts. The stream ends when
     /// listening does, and is already over when nothing is listening.
     public let levels: @Sendable () async -> AsyncStream<Double>
+    /// Readies the recogniser for a listen that is likely, without asking for leave or touching the microphone.
+    public let prepare: @Sendable () async -> Void
 
-    /// - Parameter levels: Left out, the voice's loudness is never reported: the stream is over as soon as it is read.
+    /// - Parameters:
+    ///   - levels: Left out, the voice's loudness is never reported: the stream is over as soon as it is read.
+    ///   - prepare: Left out, nothing is readied ahead of a listen.
     public init(
         requestAuthorization: @escaping @Sendable () async -> Bool,
         start: @escaping @Sendable () async throws -> AsyncStream<DictationUpdate>,
         stop: @escaping @Sendable () async -> Void,
-        levels: @escaping @Sendable () async -> AsyncStream<Double> = { AsyncStream { $0.finish() } }
+        levels: @escaping @Sendable () async -> AsyncStream<Double> = { AsyncStream { $0.finish() } },
+        prepare: @escaping @Sendable () async -> Void = {}
     ) {
         self.requestAuthorization = requestAuthorization
         self.start = start
         self.stop = stop
         self.levels = levels
+        self.prepare = prepare
     }
 }
 
@@ -111,7 +117,8 @@ public extension DictationProvider {
                 }
             },
             stop: { await service.stop() },
-            levels: { await service.levels() }
+            levels: { await service.levels() },
+            prepare: { await service.prepare() }
         )
     }
 }

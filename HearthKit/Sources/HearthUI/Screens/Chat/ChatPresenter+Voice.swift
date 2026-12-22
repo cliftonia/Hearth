@@ -68,6 +68,15 @@ extension ChatPresenter {
 
     // MARK: Hold to talk
 
+    /// A finger has touched the resting composer, which may become a hold: the recogniser is readied meanwhile, so
+    /// that a hold begins to listen sooner. A touch that turns out to be a tap costs nothing but that.
+    func holdToTalkTouchedAction() {
+        guard viewModel.draft.isEmpty, !viewModel.isDictating else {
+            return
+        }
+        Task { await dependencies.dictation.prepare() }
+    }
+
     /// A finger has rested on the composer: starts recording, unless something is written or dictation is under way.
     ///
     /// The press is noted before anything is waited for, so that a release arriving straight after it is not missed.

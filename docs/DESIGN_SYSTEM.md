@@ -42,7 +42,7 @@ quiet tone also have stronger values that are drawn while Increase Contrast is o
 | `bubble` | `#E6EBE5` | `#232C29` | The user's message bubble; the selected chat in the list |
 | `line` | `#DDE2DC` | `#2A3330` | Borders and dividers |
 | `glassEdge` | `#DDE2DC` | `#55605B` | The edge of a see-through surface: the composer |
-| `glassWash` | `card` at 60% | `card` at 60% | The wash laid into the glass composer, quietening what shows through |
+| `glassWash` | `card` at 85% | `card` at 85% | The wash laid over the frosted composer, quietening what shows through |
 | `glassControl` | `ink` at 14% | `ink` at 14% | The fill of the composer's plus and microphone |
 | `scrim` | black | black | The veil over the chat while the drawer is open |
 | `ink` | `#18211E` | `#E9EEEA` | Body text and primary symbols |

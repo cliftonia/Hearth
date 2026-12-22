@@ -21,6 +21,10 @@ struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// How much of the conversation's foot the composer and the keyboard cover, as it last was.
     @State private var footInset: CGFloat = 0
+    /// The height of the conversation that shows between the bars.
+    @State private var visibleHeight: CGFloat = 0
+    /// Whether the conversation rests at its latest message, and not where the reader scrolled back to.
+    @State private var isAtFoot = true
 
     var body: some View {
         let viewModel = presenter.viewModel
@@ -102,8 +106,12 @@ struct ChatView: View {
                 .padding(.horizontal, HearthSpacing.s16)
                 .padding(.vertical, HearthSpacing.s12)
                 .frame(maxWidth: HearthSize.readingWidth)
-                .frame(maxWidth: .infinity)
+                // At least as tall as what can be seen, with the messages at its head: a short conversation then
+                // starts at the top and grows downwards, while a long one still rests on its latest message.
+                .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .top)
             }
+            // The scroll view's own height is what shows between the bars, which take their room from around it.
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { visibleHeight = $0 }
             .defaultScrollAnchor(.bottom)
             .softScrollFoot()
             .scrollDismissesKeyboard(.interactively)
@@ -123,6 +131,13 @@ struct ChatView: View {
                     withAnimation(.snappy) {
                         proxy.scrollTo(Self.endID, anchor: .bottom)
                     }
+                }
+            }
+            // A reply is followed down the screen as it is written, for as long as the reader stays at its foot.
+            .tracksScrollFoot($isAtFoot)
+            .onChange(of: (messages.last?.text.count ?? 0) + (messages.last?.thinking.count ?? 0)) {
+                if viewModel.isStreaming, isAtFoot {
+                    proxy.scrollTo(Self.endID, anchor: .bottom)
                 }
             }
             .onChange(of: messages.count) {

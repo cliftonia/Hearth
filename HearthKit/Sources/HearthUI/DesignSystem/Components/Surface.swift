@@ -16,19 +16,13 @@ extension View {
 
     /// A see-through surface for something that floats over scrolling content, which shows softened through it.
     ///
-    /// iOS 26 and later draw the system's glass. Earlier systems get a frosted fill. Both are given the same hairline
-    /// all the way round: glass alone catches the light along its upper and lower edges only, and its sides are lost.
-    @ViewBuilder
+    /// A frosted fill under a wash of the card's colour, with one hairline of the same weight all the way round. The
+    /// system's glass is not used for it: glass draws a bright rim of its own, heavier along its upper and lower
+    /// edges, which beside the hairline read as two outlines of uneven weight.
     func frostedSurface<S: InsettableShape>(_ shape: S) -> some View {
-        if #available(iOS 26, *) {
-            // Clear glass alone shows what is beneath too sharply, and what sits on it is lost against that; a wash
-            // of the card's colour quietens it while leaving it to be seen.
-            glassEffect(.clear.tint(HearthColor.glassWash), in: shape)
-                .overlay { shape.strokeBorder(HearthColor.glassEdge, lineWidth: HearthSize.hairline) }
-        } else {
-            background(.regularMaterial, in: shape)
-                .overlay { shape.strokeBorder(HearthColor.glassEdge, lineWidth: HearthSize.hairline) }
-        }
+        background(HearthColor.glassWash, in: shape)
+            .background(.ultraThinMaterial, in: shape)
+            .overlay { shape.strokeBorder(HearthColor.glassEdge, lineWidth: HearthSize.hairline) }
     }
 
     /// A pill: an attached file, the caption of a voice conversation.

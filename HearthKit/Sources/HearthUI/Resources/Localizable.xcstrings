@@ -1013,17 +1013,6 @@
         }
       }
     },
-    "composer.placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Message"
-          }
-        }
-      }
-    },
     "composer.placeholder.reply": {
       "extractionState": "manual",
       "localizations": {
@@ -1053,17 +1042,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type or hold to talk"
-          }
-        }
-      }
-    },
-    "composer.placeholderModel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Message %@"
           }
         }
       }

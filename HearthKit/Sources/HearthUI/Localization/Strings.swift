@@ -35,7 +35,6 @@ enum Strings {
     static let connectMessage = String(localized: "chat.connectMessage", defaultValue: "Add the address of your Ollama server to begin.", bundle: .module)
     static let openSettings = String(localized: "chat.openSettings", defaultValue: "Open Settings", bundle: .module)
 
-    static let composerPlaceholder = String(localized: "composer.placeholder", defaultValue: "Message", bundle: .module)
     static let attach = String(localized: "composer.attach", defaultValue: "Attach", bundle: .module)
     static let chooseFile = String(localized: "composer.chooseFile", defaultValue: "Add files", bundle: .module)
     static let takePhoto = String(localized: "composer.takePhoto", defaultValue: "Camera", bundle: .module)
@@ -225,10 +224,6 @@ enum Strings {
 
     static func versionPosition(number: Int, total: Int) -> String {
         String(localized: "message.versionPosition", defaultValue: "Version \(number) of \(total)", bundle: .module)
-    }
-
-    static func messageModel(_ name: String) -> String {
-        String(localized: "composer.placeholderModel", defaultValue: "Message \(name)", bundle: .module)
     }
 
     static func attachedFile(_ name: String) -> String {

@@ -63,18 +63,13 @@ enum AttachmentChoiceKind: Identifiable, Hashable {
 /// the switches that have the next message researched and have replies read aloud, picture mode, a scheduled task asking
 /// what is being written, and a new project.
 ///
-/// On a phone or a tablet it opens a sheet from the foot of the screen; on a Mac, a menu that drops from the button.
+/// It opens a menu of the app's own, hung from the button.
 struct AttachmentMenu: View {
     let presenter: ChatPresenter
 
     @State private var isPhotoPickerPresented = false
     @State private var isCameraPresented = false
     @State private var isFileImporterPresented = false
-    @State private var isSheetPresented = false
-    /// What was chosen in the sheet, done once the sheet has gone: a picker cannot open while it is still closing.
-    @State private var chosen: AttachmentChoiceKind?
-    /// One of the latest photos chosen in the sheet, added once the sheet has gone.
-    @State private var chosenPhoto: RecentPhoto.ID?
 
     var body: some View {
         opener
@@ -105,8 +100,8 @@ struct AttachmentMenu: View {
         (presenter.isSearchAvailable ? [.research] : []) + (presenter.isSpeechAvailable ? [.readAloud] : [])
     }
 
-    /// The things to make. A picture is one of them: choosing it closes the sheet with the composer ready for
-    /// what the picture should show, and a photo to change is added from the composer itself.
+    /// The things to make. A picture is one of them: choosing it leaves the composer ready for what the picture
+    /// should show, and a photo to change is added from the composer itself.
     private var makers: [AttachmentChoiceKind] {
         (presenter.isPictureAvailable ? [.pictureMode] : []) + [.scheduleTask, .newProject]
     }
@@ -171,7 +166,6 @@ struct AttachmentMenu: View {
             .hoverHighlight(Capsule())
     }
 
-    #if targetEnvironment(macCatalyst)
     private var opener: some View {
         let viewModel = presenter.viewModel
         return Button(action: { viewModel.openDropdown = viewModel.openDropdown == .attachments ? nil : .attachments }, label: { plus })
@@ -179,7 +173,7 @@ struct AttachmentMenu: View {
             // What can be added, then what can be made, then the switches, each with its symbol and a tick when on.
             .dropdown(isOpen: viewModel.openDropdown == .attachments) {
                 DropdownPanel {
-                    ForEach([AttachmentChoiceKind.file, .photoLibrary]) { menuRow($0) }
+                    ForEach((CameraPicker.isAvailable ? [AttachmentChoiceKind.camera] : []) + [.photoLibrary, .file]) { menuRow($0) }
                     DropdownDivider()
                     ForEach(makers) { menuRow($0) }
                     DropdownDivider()
@@ -196,41 +190,4 @@ struct AttachmentMenu: View {
         }
         .disabled(!isEnabled(choice))
     }
-    #else
-    private var opener: some View {
-        Button(action: { isSheetPresented = true }, label: { plus })
-            .buttonStyle(.plain)
-            .sheet(isPresented: $isSheetPresented, onDismiss: performChosen) {
-                // The photo library is a button in the sheet's heading, so the first card holds the camera and files.
-                AttachmentSheet(
-                    groups: [(CameraPicker.isAvailable ? [.camera] : []) + [.file], makers],
-                    switches: switches,
-                    isEnabled: isEnabled,
-                    isOn: isOn,
-                    chooseAction: { choice in
-                        chosen = choice
-                        isSheetPresented = false
-                    },
-                    toggleAction: perform,
-                    loadRecentPhotos: presenter.recentPhotos,
-                    choosePhotoAction: { id in
-                        chosenPhoto = id
-                        isSheetPresented = false
-                    }
-                )
-            }
-    }
-
-    private func performChosen() {
-        if let id = chosenPhoto {
-            chosenPhoto = nil
-            Task { await presenter.addRecentPhotoAction(id) }
-        }
-        guard let choice = chosen else {
-            return
-        }
-        chosen = nil
-        perform(choice)
-    }
-    #endif
 }

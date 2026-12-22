@@ -28,6 +28,8 @@ public final class DictationService {
     private var levelStream: AsyncStream<Double>?
     private var levelContinuation: AsyncStream<Double>.Continuation?
     private var routeObserver: (any NSObjectProtocol)?
+    /// Made once and kept, as making one takes long enough to be felt at the start of every listen.
+    private var recognizer: SFSpeechRecognizer?
 
     public init() {}
 
@@ -39,12 +41,23 @@ public final class DictationService {
         return await AVAudioApplication.requestRecordPermission()
     }
 
+    /// Makes the recogniser ahead of a listen that is likely, as a finger comes to rest on the composer, so that the
+    /// listen itself begins sooner. It asks for nothing: without leave already given it does nothing, and it leaves
+    /// the microphone and the audio session alone.
+    public func prepare() {
+        guard recognizer == nil, SFSpeechRecognizer.authorizationStatus() == .authorized else {
+            return
+        }
+        recognizer = SFSpeechRecognizer()
+    }
+
     /// Starts listening. The stream ends when recognition finishes or `stop()` is called.
     public func start() throws -> AsyncStream<DictationUpdateDTO> {
         stop()
-        guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
+        guard let recognizer = recognizer ?? SFSpeechRecognizer(), recognizer.isAvailable else {
             throw DictationError.recognizerUnavailable
         }
+        self.recognizer = recognizer
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try session.setActive(true, options: .notifyOthersOnDeactivation)

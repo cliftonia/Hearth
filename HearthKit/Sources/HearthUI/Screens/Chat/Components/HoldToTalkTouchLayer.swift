@@ -6,8 +6,8 @@ import SwiftUI
 /// hold, which lasts until the finger lifts, slides off the field, or the touch is taken away by the system.
 /// VoiceOver never meets this layer; it has the field and the microphone button.
 struct HoldToTalkTouchLayer: View {
-    /// How long a finger rests before it counts as holding. Anything shorter is a tap.
-    private static let holdDelay = Duration.milliseconds(300)
+    /// How long a finger rests before it counts as holding. Anything shorter is a tap, and a tap is over well within it.
+    private static let holdDelay = Duration.milliseconds(180)
     /// How far past the field's edge a held finger may wander before it counts as having slid off.
     private static let slideOffAllowance: CGFloat = 24
 

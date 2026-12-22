@@ -13,6 +13,8 @@ struct RootView: View {
         let lock = coordinator.lockPresenter.viewModel
         let isCovered = lock.isLocked || lock.isObscured
         layout(isSidebarOpen: $router.isSidebarOpen)
+        // A menu open in the chat is drawn over everything, and a tap anywhere outside it closes it.
+        .dropdownHost { coordinator.chatPresenter.viewModel.openDropdown = nil }
         .environment(\.siteIcons, coordinator.siteIcons)
         // This overlay covers the chat from the first frame; the lock window covers everything presented above it.
         .overlay {
@@ -115,8 +117,6 @@ struct RootView: View {
             }
         }
         .background(HearthColor.paper.ignoresSafeArea())
-        // A menu open in the chat is drawn over the whole window, and a click anywhere outside it closes it.
-        .dropdownHost { coordinator.chatPresenter.viewModel.openDropdown = nil }
         .animation(.snappy(duration: 0.28), value: columns)
     }
 
