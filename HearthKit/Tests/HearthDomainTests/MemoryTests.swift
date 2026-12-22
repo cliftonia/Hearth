@@ -128,8 +128,25 @@ struct MemoryStoreTests {
         return (store, deleted)
     }
 
-    private func memory(_ text: String, syncID: String) -> Memory {
-        Memory(id: Memory.ID("m1"), text: text, isFromUser: false, createdAt: .distantPast, updatedAt: .distantPast, syncID: UUID(uuidString: syncID) ?? UUID())
+    private func memory(_ text: String, syncID: String, isFromUser: Bool = false) -> Memory {
+        let syncID = UUID(uuidString: syncID) ?? UUID()
+        return Memory(id: Memory.ID("m1"), text: text, isFromUser: isFromUser, createdAt: .distantPast, updatedAt: .distantPast, syncID: syncID)
+    }
+
+    @Test func `of the same fact, the one the user wrote is kept whichever sorts first`() async throws {
+        let first = "00000000-0000-0000-0000-000000000001"
+        let second = "00000000-0000-0000-0000-000000000002"
+        // Held and written by the user, though it sorts last: the model's copy from elsewhere is passed over.
+        let (holdingUsers, _) = try await storeHolding(memory("Lives in Brisbane.", syncID: second, isFromUser: true))
+        try await holdingUsers.applyRemote(memory("Lives in Brisbane.", syncID: first))
+        #expect(holdingUsers.memories.map(\.isFromUser) == [true])
+        #expect(holdingUsers.memories.map(\.syncID.uuidString) == [second])
+
+        // Held and written by the model, though it sorts first: the user's copy from elsewhere takes its place.
+        let (holdingModels, deleted) = try await storeHolding(memory("Lives in Brisbane.", syncID: first))
+        try await holdingModels.applyRemote(memory("Lives in Brisbane.", syncID: second, isFromUser: true))
+        #expect(holdingModels.memories.map(\.isFromUser) == [true])
+        #expect(deleted.values.count == 1)
     }
 
     @Test func `the same fact from another device is passed over when the one held sorts first`() async throws {

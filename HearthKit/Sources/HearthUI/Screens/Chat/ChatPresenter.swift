@@ -68,6 +68,8 @@ final class ChatPresenter {
     var turnTask: Task<Void, Never>?
     /// Told once the saved chats, projects and memories have been read, which is when sync may begin.
     var onStoresLoaded: (@MainActor () -> Void)?
+    /// The naming of a chat begun by voice, which runs on after its turn and is settled before the chat is deleted.
+    var namingTask: Task<Void, Never>?
     /// The last fetch of the models failed, so the banner's retry fetches them again.
     var isModelRefreshOwed = false
     /// What was being written in each chat that was left, kept until it is opened again. Held only while the app runs.
@@ -181,7 +183,7 @@ final class ChatPresenter {
         await reply(model: model, style: style, onDelta: onDelta)
         if isFirstMessage, style == .voice {
             // A spoken reply is only finished being said once this returns, so the name is not waited for.
-            Task { await nameConversation(conversation.id, from: text, model: model) }
+            namingTask = Task { await nameConversation(conversation.id, from: text, model: model) }
         } else if isFirstMessage {
             await nameConversation(conversation.id, from: text, model: model)
         }

@@ -58,6 +58,7 @@ extension AppCoordinator: SidebarPresenterDelegate {
     func sidebarPresenter(_ presenter: SidebarPresenter, willDelete id: Conversation.ID) async {
         if chatPresenter.viewModel.conversation.id == id {
             await chatPresenter.stopAction()
+            await chatPresenter.settleNaming()
         }
     }
 

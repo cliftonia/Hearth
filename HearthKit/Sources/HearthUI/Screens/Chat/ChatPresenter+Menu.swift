@@ -123,6 +123,7 @@ extension ChatPresenter {
         viewModel.isConfirmingDeleteChat = false
         let id = viewModel.conversation.id
         await stopAction()
+        await settleNaming()
         do {
             try await dependencies.conversationStore.delete(id)
             await newChatAction()

@@ -69,13 +69,14 @@ public final class MemoryStore {
     /// Keeps a memory from another device, written as it came, stamp included. A memory already held keeps its
     /// handle; a new one is given the next free handle on this device.
     ///
-    /// Two devices used apart may each have remembered the same fact. Then only one is kept, the one whose
-    /// identifier sorts first, which every device works out alike: the other is passed over if it is the one
-    /// arriving, and forgotten as a deletion sync hears of if it is the one held.
+    /// Two devices used apart may each have remembered the same fact. Then only one is kept, which every device
+    /// works out alike: the one the user wrote, if only one of them is, so that what the user wrote stays theirs to
+    /// change; otherwise the one whose identifier sorts first. The other is passed over if it is the one arriving,
+    /// and forgotten as a deletion sync hears of if it is the one held.
     public func applyRemote(_ memory: Memory) async throws {
         let existing = memories.first { $0.syncID == memory.syncID }
         let twin = existing == nil ? memories.first { ledger.isSameFact($0.text, memory.text) } : nil
-        if let twin, twin.syncID.uuidString < memory.syncID.uuidString {
+        if let twin, Self.keeps(twin, over: memory) {
             return
         }
         let memories = memories.filter { $0.syncID != twin?.syncID }
@@ -88,6 +89,14 @@ public final class MemoryStore {
         if let twin {
             onLocalChange?(.deleted(.memory(twin.syncID), at: SyncClock.stamp(now: clock(), after: twin.updatedAt)))
         }
+    }
+
+    /// Whether the memory held is the one kept when another arrives saying the same thing.
+    private static func keeps(_ held: Memory, over arriving: Memory) -> Bool {
+        if held.isFromUser != arriving.isFromUser {
+            return held.isFromUser
+        }
+        return held.syncID.uuidString < arriving.syncID.uuidString
     }
 
     /// Forgets a memory another device deleted. One not held is no change.

@@ -168,6 +168,14 @@ extension ChatPresenter {
         await save(stored.updating(title: title))
     }
 
+    /// Gives up a name still being asked for, and waits out one being written, so that nothing is saved to a chat
+    /// after it has been deleted or everything has been erased.
+    func settleNaming() async {
+        namingTask?.cancel()
+        await namingTask?.value
+        namingTask = nil
+    }
+
     /// Keeps the chosen model if the server still offers it; otherwise falls back to the conversation's model,
     /// then the one last chosen, then the first on offer.
     func selectAvailableModel() {

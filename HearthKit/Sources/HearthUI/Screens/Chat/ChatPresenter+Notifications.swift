@@ -65,6 +65,7 @@ extension ChatPresenter {
     /// Stops everything the chat is doing, ahead of everything on the device being erased.
     func quietAction() async {
         await stopAction()
+        await settleNaming()
         await stopSpeaking()
         await stopDictation()
     }
