@@ -95,15 +95,21 @@ struct AttachmentMenu: View {
         presenter.viewModel.selectedModel?.canSee == true || presenter.viewModel.isPictureMode
     }
 
-    /// The switches: what the next message asks for, and how replies are given.
-    private var switches: [AttachmentChoiceKind] {
-        (presenter.isSearchAvailable ? [.research] : []) + (presenter.isSpeechAvailable ? [.readAloud] : [])
+    /// What is added to the message, and the project it may belong to.
+    private var additions: [AttachmentChoiceKind] {
+        (CameraPicker.isAvailable ? [.camera] : []) + [.photoLibrary, .file, .newProject]
     }
 
-    /// The things to make. A picture is one of them: choosing it leaves the composer ready for what the picture
-    /// should show, and a photo to change is added from the composer itself.
+    /// A picture to make: choosing it leaves the composer ready for what the picture should show, and a photo to
+    /// change is added from the composer itself.
     private var makers: [AttachmentChoiceKind] {
-        (presenter.isPictureAvailable ? [.pictureMode] : []) + [.scheduleTask, .newProject]
+        presenter.isPictureAvailable ? [.pictureMode] : []
+    }
+
+    /// What is wanted less often, kept a row away so that the menu stands clear of the keyboard: a task to schedule,
+    /// and the switches for what the next message asks for and how replies are given.
+    private var rarer: [AttachmentChoiceKind] {
+        [.scheduleTask] + (presenter.isSearchAvailable ? [.research] : []) + (presenter.isSpeechAvailable ? [.readAloud] : [])
     }
 
     private func isEnabled(_ choice: AttachmentChoiceKind) -> Bool {
@@ -170,16 +176,9 @@ struct AttachmentMenu: View {
         let viewModel = presenter.viewModel
         return Button(action: { viewModel.openDropdown = viewModel.openDropdown == .attachments ? nil : .attachments }, label: { plus })
             .buttonStyle(.plain)
-            // What can be added, then what can be made, then the switches, each with its symbol and a tick when on.
+            // What can be added, then what can be made, then a row leading to the rest, each with its symbol.
             .dropdown(isOpen: viewModel.openDropdown == .attachments) {
-                DropdownPanel {
-                    ForEach((CameraPicker.isAvailable ? [AttachmentChoiceKind.camera] : []) + [.photoLibrary, .file]) { menuRow($0) }
-                    DropdownDivider()
-                    ForEach(makers) { menuRow($0) }
-                    DropdownDivider()
-                        .folded(switches.isEmpty)
-                    ForEach(switches) { menuRow($0) }
-                }
+                AttachmentDropdown(additions: additions, makers: makers, rarer: rarer) { menuRow($0) }
             }
     }
 
@@ -189,5 +188,41 @@ struct AttachmentMenu: View {
             perform(choice)
         }
         .disabled(!isEnabled(choice))
+    }
+}
+
+/// The plus button's menu: what is wanted most, and a row that leads to the rest.
+private struct AttachmentDropdown<Row: View>: View {
+    let additions: [AttachmentChoiceKind]
+    let makers: [AttachmentChoiceKind]
+    let rarer: [AttachmentChoiceKind]
+    let row: (AttachmentChoiceKind) -> Row
+
+    @State private var isMoreShown = false
+
+    var body: some View {
+        DropdownPanel {
+            // Should there be too little room even so, as with very large type, the rows scroll.
+            ViewThatFits(in: .vertical) {
+                column
+                ScrollView { column }
+            }
+        }
+    }
+
+    /// One view, so that it is the whole column that is asked whether it fits, and not each of its rows.
+    private var column: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if isMoreShown {
+                DropdownRow(title: Strings.moreChoices, systemImage: "chevron.left") { isMoreShown = false }
+                DropdownDivider()
+                ForEach(rarer) { row($0) }
+            } else {
+                ForEach(additions) { row($0) }
+                DropdownDivider()
+                ForEach(makers) { row($0) }
+                DropdownRow(title: Strings.moreChoices, systemImage: "ellipsis", mark: .opens) { isMoreShown = true }
+            }
+        }
     }
 }

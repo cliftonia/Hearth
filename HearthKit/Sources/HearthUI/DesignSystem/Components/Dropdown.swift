@@ -19,8 +19,7 @@ struct DropdownEntry {
 /// The menus that are open, and the surface their controls stand on, if it has said where it is.
 struct DropdownState {
     var entries: [DropdownEntry] = []
-    /// A menu that opens upwards rests on this surface's upper edge and lines up with its leading edge, so that it
-    /// stands clear of the surface and not across the top of it.
+    /// A menu that opens upwards lies over this surface, its lower and leading edges on the surface's own.
     var surface: Anchor<CGRect>?
 }
 
@@ -84,8 +83,11 @@ private struct DropdownHost: ViewModifier {
         let below = control.maxY + Self.gap
         let roomBeneath = proxy.size.height - Self.margin - below
         let dropsDown = roomBeneath >= Self.leastRoomBeneath
-        // Opening upwards, the menu rests on the surface its control stands on and shares its leading edge.
-        let ceiling = dropsDown ? control.minY : min(control.minY, surface?.minY ?? control.minY)
+        // Where the host reaches beneath the status bar, a menu that opens upwards stops short of it.
+        let top = max(0, proxy.safeAreaInsets.top - proxy.frame(in: .global).minY) + Self.margin
+        // Opening upwards, the menu lies over the surface its control stands on, sharing its lower and leading edges,
+        // so that it has the surface's own height to stand in as well as the room above it.
+        let ceiling = dropsDown ? control.minY : surface.map { $0.maxY + Self.gap } ?? control.minY
         let start = dropsDown ? control.minX : surface?.minX ?? control.minX
         let wanted = entry.isTrailing ? control.maxX - Self.width : start
         let leading = min(max(Self.margin, wanted), proxy.size.width - Self.width - Self.margin)
@@ -100,7 +102,7 @@ private struct DropdownHost: ViewModifier {
             // top of that room when it drops down, and stands on the bottom of it when it opens upwards.
             entry.content
                 .frame(width: Self.width)
-                .frame(maxHeight: dropsDown ? roomBeneath : ceiling - Self.gap - Self.margin, alignment: dropsDown ? .top : .bottom)
+                .frame(maxHeight: dropsDown ? roomBeneath : max(0, ceiling - Self.gap - top), alignment: dropsDown ? .top : .bottom)
                 .alignmentGuide(.leading) { _ in -leading }
                 .alignmentGuide(.top) { room in
                     dropsDown ? -below : room.height + Self.gap - ceiling

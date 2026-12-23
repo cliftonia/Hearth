@@ -262,9 +262,11 @@ any other: it runs with the chat's selected model, streams into a reply, and is 
   chat, is not saved, and is cleared by a new chat, by opening another chat and by picture mode, as switching it
   on clears picture mode.
 - **The + menu** is the app's own (`Dropdown`) on every device: the camera where there is one, the photo library
-  and files, then what can be made, then the switches, each with its symbol and a tick when on. Photo library opens
-  the system's picker, which needs no leave to read the library. It opens upwards from a composer at the foot of
-  the screen.
+  and files, a new project, then a picture to make, then More, which leads to a task to schedule and the switches,
+  each with its symbol and a tick when on; the first rows are few so that the menu stands clear of the keyboard.
+  Photo library opens the system's picker, which needs no leave to read the library. From a composer at the foot
+  of the screen it opens upwards and lies over the composer, its lower and leading edges on the composer's own,
+  and stops short of the status bar.
 - **The run** is `ResearchInteractor.run`, a stream of events, built on the same `ChatDataProvider` and
   `SearchDataProvider` as a reply, so requests go to the same model through the same service and pages are read
   through `PageService` and its `PageAddressPolicy`. In order: plan (one request), search each query, choose the

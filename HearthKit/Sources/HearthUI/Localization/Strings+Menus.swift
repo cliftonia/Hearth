@@ -14,6 +14,7 @@ extension Strings {
     }
 
     static let addMenu = String(localized: "composer.add", defaultValue: "Add", bundle: .module)
+    static let moreChoices = String(localized: "composer.add.more", defaultValue: "More", bundle: .module)
 
     static func newChatIn(project name: String) -> String {
         String(localized: "project.newChatIn", defaultValue: "New chat in \(name)", bundle: .module)
