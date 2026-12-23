@@ -980,6 +980,17 @@
         }
       }
     },
+    "composer.mistakesWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI can make mistakes. Check what matters."
+          }
+        }
+      }
+    },
     "composer.modelAndEffort": {
       "extractionState": "manual",
       "localizations": {

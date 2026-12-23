@@ -1,3 +1,4 @@
+import GameController
 import UIKit
 
 /// The on-screen keyboard, for the moments when no view holds the focus that keeps it up.
@@ -6,5 +7,12 @@ enum Keyboard {
     @MainActor
     static func dismiss() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    /// Whether Shift is held on a hardware keyboard at this moment, for a field that is told what was typed and not
+    /// which keys typed it. With no keyboard to ask, it is not.
+    @MainActor static var isShiftHeld: Bool {
+        guard let keys = GCKeyboard.coalesced?.keyboardInput else { return false }
+        return [GCKeyCode.leftShift, .rightShift].contains { keys.button(forKeyCode: $0)?.isPressed == true }
     }
 }

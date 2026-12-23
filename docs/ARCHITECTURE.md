@@ -237,7 +237,13 @@ A Mac's window is arranged as desktop chat apps are, and an iPhone or iPad never
   to talk is for a composer at rest, so a new chat on a Mac dictates by its microphone button.
 - **A chat that has begun** keeps its composer one row high whether or not it is being written in: it reads "Reply",
   and only the cursor shows that it holds the keyboard. The same row beneath it holds the model chip and the ring,
-  with nothing at its leading end.
+  and at its leading end a line saying that what is answered may be wrong.
+- **The header** (`ChatHeader+Mac`) is one flat row over a hairline, lifted into the room the window keeps for its
+  title so that it stands level with the window's own buttons, and clear of them while the chat list is put away:
+  the chat list's button, the chat's name with its menu and what marks it, and at the far end the private switch
+  until the chat begins and Share from then on.
+- **Return** sends and Shift-Return starts a new line. A Mac's field takes Return for itself, so the line break it
+  leaves is taken back (`ComposerReturnKey.isLineBreakTyped`) and Shift is asked after (`Keyboard.isShiftHeld`).
 - **The menus** of the model chip and the project chooser are the app's own (`Dropdown`), as the plus button's is
   on every device, since a Mac's menus show neither symbols nor ticks. `ChatViewModel.openDropdown` says which is open, `RootView` draws it
   over the whole window, and it drops beneath its control wherever there is room, opening upwards only beneath a

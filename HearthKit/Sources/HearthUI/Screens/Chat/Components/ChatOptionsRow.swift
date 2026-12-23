@@ -4,17 +4,25 @@ import SwiftUI
 /// The row beneath a Mac's composer, as wide as it. At its trailing end stand the model that will answer and,
 /// while a cloud model is chosen and a key for asking is saved, the ring that shows how much of the cloud plan is
 /// used. Under a new chat its leading end holds the project the chat is to be begun in; a chat that has begun is
-/// moved from its own menu, so nothing stands there.
+/// moved from its own menu, and a line stands there saying that what is answered may be wrong.
 struct ChatOptionsRow: View {
     let presenter: ChatPresenter
 
     var body: some View {
         HStack(spacing: HearthSpacing.s8) {
-            projectMenu
-                .opacity(presenter.isNewChat ? 1 : 0)
-                .allowsHitTesting(presenter.isNewChat)
-                .accessibilityHidden(!presenter.isNewChat)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ZStack(alignment: .leading) {
+                projectMenu
+                    .opacity(presenter.isNewChat ? 1 : 0)
+                    .allowsHitTesting(presenter.isNewChat)
+                    .accessibilityHidden(!presenter.isNewChat)
+                Text(Strings.mistakesWarning)
+                    .font(.hearth(.caption))
+                    .foregroundStyle(HearthColor.mute)
+                    .lineLimit(1)
+                    .opacity(presenter.isNewChat ? 0 : 1)
+                    .accessibilityHidden(presenter.isNewChat)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             ModelChip(presenter: presenter)
             if presenter.showsCloudUsage {
                 UsageRingButton(percent: presenter.cloudUsageStore.usage?.mostUsedPercent) {
@@ -24,7 +32,9 @@ struct ChatOptionsRow: View {
         }
         // Just inside the card's own edges, so the words at either end stand under the card's controls.
         .padding(.horizontal, HearthSpacing.s16)
-        .padding(.bottom, HearthSpacing.s8)
+        // Clear of the composer above and of the window's edge beneath.
+        .padding(.top, HearthSpacing.s8)
+        .padding(.bottom, HearthSpacing.s12)
     }
 
     /// The project the chat is to be begun in, or "No project", and the menu that changes it or makes a new one.

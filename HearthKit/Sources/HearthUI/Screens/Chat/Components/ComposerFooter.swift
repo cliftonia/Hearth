@@ -95,6 +95,8 @@ struct ComposerFooter: View {
         .animation(reduceMotion ? nil : .spring(response: 0.16, dampingFraction: 0.65), value: isPressed || isHeld)
         .animation(composerAnimation, value: viewModel.editingMessageID)
         .animation(composerAnimation, value: isExpanded)
+        // A Mac's field takes Return for itself and starts a new line, so the line is taken back and Return obeyed.
+        .onChange(of: viewModel.draft) { old, new in lineBreakTypedAction(from: old, to: new) }
         // A different conversation starts with the composer at rest.
         .onChange(of: viewModel.conversation.id) {
             isFocused = false
@@ -311,6 +313,14 @@ private extension ComposerFooter {
         case .nothing:
             return .handled
         }
+    }
+
+    /// On a Mac, where the field hears Return before the app does: the line break Return left is taken out, and what
+    /// is written is sent. Shift-Return's line break is kept.
+    func lineBreakTypedAction(from old: String, to new: String) {
+        guard MacWindow.isUsed, ComposerReturnKey.isLineBreakTyped(from: old, to: new), !Keyboard.isShiftHeld else { return }
+        presenter.viewModel.draft = old
+        _ = returnKeyAction(modifiers: [])
     }
 
     // MARK: Arrangement at large sizes

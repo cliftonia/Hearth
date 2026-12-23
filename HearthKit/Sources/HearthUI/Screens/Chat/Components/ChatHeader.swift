@@ -16,9 +16,14 @@ struct ChatHeader: View {
         // A narrow screen opens the chats as a drawer; a wide one shows them beside the chat or puts them away.
         let isWide = horizontalSizeClass == .regular
         VStack(spacing: 0) {
-            bar(isWide: isWide)
-            projectMark
-            taskMark
+            // A Mac's window has one flat row, with the chat's name in it; a phone or a tablet has floating buttons.
+            if MacWindow.isUsed {
+                macBar
+            } else {
+                bar(isWide: isWide)
+                projectMark
+                taskMark
+            }
         }
         // The plan is asked about when the ring appears, and again after each reply. The store sees that it is not
         // asked too often.
@@ -70,7 +75,7 @@ struct ChatHeader: View {
     }
 
     /// Whether the open chat has a message in it yet.
-    private var hasBegun: Bool {
+    var hasBegun: Bool {
         !presenter.viewModel.conversation.messages.isEmpty
     }
 
@@ -188,7 +193,7 @@ struct ChatHeader: View {
 
     /// What can be done with a chat that has begun, in the same order and words as the chat list's menu: pin it;
     /// rename it, file it in a project or take it out of one, share it; delete it.
-    @ViewBuilder private var chatMenu: some View {
+    @ViewBuilder var chatMenu: some View {
         Section {
             Button(action: {
                 Haptics.play(.light)

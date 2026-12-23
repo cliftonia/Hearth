@@ -22,6 +22,19 @@ struct KeyboardAndContrastTests {
     }
 
     @Test(arguments: [
+        (old: "Hello", new: "Hello\n", isTyped: true),
+        (old: "Hello there", new: "Hello\n there", isTyped: true),
+        (old: "", new: "\n", isTyped: true),
+        (old: "Hello", new: "Hello!", isTyped: false),
+        (old: "Hello", new: "Hello\n\n", isTyped: false),
+        (old: "Hello\n", new: "Hello", isTyped: false),
+        (old: "Hello", new: "Jello\n", isTyped: false)
+    ])
+    func `one line break added to what is written is Return, and nothing else is`(_ example: (old: String, new: String, isTyped: Bool)) {
+        #expect(ComposerReturnKey.isLineBreakTyped(from: example.old, to: example.new) == example.isTyped)
+    }
+
+    @Test(arguments: [
         (style: UIUserInterfaceStyle.light, contrast: UIAccessibilityContrast.normal, hex: UInt32(0x111111)),
         (style: .dark, contrast: .normal, hex: 0x222222),
         (style: .light, contrast: .high, hex: 0x333333),

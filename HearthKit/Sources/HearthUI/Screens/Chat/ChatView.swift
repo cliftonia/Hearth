@@ -21,8 +21,6 @@ struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// How much of the conversation's foot the composer and the keyboard cover, as it last was.
     @State private var footInset: CGFloat = 0
-    /// The height of the conversation that shows between the bars.
-    @State private var visibleHeight: CGFloat = 0
     /// Whether the conversation rests at its latest message, and not where the reader scrolled back to.
     @State private var isAtFoot = true
 
@@ -93,7 +91,16 @@ struct ChatView: View {
     /// The messages, the latest notice and suggestions beneath them, kept scrolled to the newest.
     private func messageList(viewModel: ChatViewModel) -> some View {
         let messages = viewModel.conversation.messages
-        return ScrollViewReader { proxy in
+        // The height that shows between the bars is read as the conversation is laid out, and not kept from the pass
+        // before: while a new chat's composer drops to the foot that height changes with every frame, and a
+        // conversation a frame behind it is shorter than its room and is thrown to the foot and back.
+        return GeometryReader { room in
+            messageScroll(messages, viewModel: viewModel, visibleHeight: room.size.height)
+        }
+    }
+
+    private func messageScroll(_ messages: [Message], viewModel: ChatViewModel, visibleHeight: CGFloat) -> some View {
+        ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
                     messageStack(messages, viewModel: viewModel)
@@ -110,8 +117,6 @@ struct ChatView: View {
                 // starts at the top and grows downwards, while a long one still rests on its latest message.
                 .frame(maxWidth: .infinity, minHeight: visibleHeight, alignment: .top)
             }
-            // The scroll view's own height is what shows between the bars, which take their room from around it.
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { visibleHeight = $0 }
             .defaultScrollAnchor(.bottom)
             .softScrollFoot()
             .scrollDismissesKeyboard(.interactively)

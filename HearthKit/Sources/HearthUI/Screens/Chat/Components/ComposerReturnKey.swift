@@ -18,4 +18,13 @@ enum ComposerReturnKey {
         }
         return canSend && !isStreaming ? .send : .nothing
     }
+
+    /// Whether what is written changed by one line break and nothing else, as it does when Return is pressed in a
+    /// field that takes the key for itself.
+    nonisolated static func isLineBreakTyped(from old: String, to new: String) -> Bool {
+        guard new.count == old.count + 1 else { return false }
+        let shared = zip(old, new).prefix { $0 == $1 }.count
+        let added = new.index(new.startIndex, offsetBy: shared)
+        return new[added].isNewline && new[new.index(after: added)...] == old[old.index(old.startIndex, offsetBy: shared)...]
+    }
 }
