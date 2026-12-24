@@ -19,8 +19,10 @@ extension ChatPresenter {
         guard let notice else {
             return
         }
+        // With the app lock on, a notification on the lock screen gives away no more than a private chat's does.
+        let shown: ReplyNoticeKind = settings.isLockEnabled ? .discreet : notice
         do {
-            try await dependencies.notifications.post(Self.notification(for: notice, conversationID: conversation.id))
+            try await dependencies.notifications.post(Self.notification(for: shown, conversationID: conversation.id))
         } catch {
             // Most often the system's permission has been withdrawn, which the Notifications page already says.
             logger.notice("A reply notification was not posted: \(error.localizedDescription, privacy: .public)")
@@ -37,7 +39,7 @@ extension ChatPresenter {
         dependencies.announce(Strings.replyFinished)
     }
 
-    /// The words of a notification. A private chat's says only that a reply is ready, under the app's own name.
+    /// The words of a notification. A private chat's, and any chat's while the app lock is on, says only that a reply is ready, under the app's own name.
     static func notification(for notice: ReplyNoticeKind, conversationID: Conversation.ID) -> ReplyNotification {
         switch notice {
         case .text(let title, let excerpt):
@@ -78,6 +80,8 @@ extension ChatPresenter {
         viewModel.isResearchMode = false
         viewModel.pictureModels = []
         await newChatAction()
+        // What was being written goes with everything else, even from a chat that had not begun.
+        cancelEditAction()
         composerDrafts = [:]
         await refreshModelsAction()
     }

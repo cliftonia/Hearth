@@ -19,9 +19,21 @@ enum ComposerReturnKey {
         return canSend && !isStreaming ? .send : .nothing
     }
 
-    /// Whether what is written changed by one line break and nothing else, as it does when Return is pressed in a
-    /// field that takes the key for itself.
-    nonisolated static func isLineBreakTyped(from old: String, to new: String) -> Bool {
+    /// Whether a change to what is written was Return being pressed in a field that takes the key for itself.
+    ///
+    /// While the keyboard says Return is held, it was if the change left one line break more than there was, which
+    /// is so whether the line break was added to the text or took the place of a selection. Otherwise, with no
+    /// keyboard to ask or one whose word comes after the field's, a change that is one line break and nothing else
+    /// is still taken for Return, so that Return never fails to send for want of the keyboard's word.
+    nonisolated static func isReturnPressed(from old: String, to new: String, isReturnHeld: Bool?) -> Bool {
+        if isReturnHeld == true {
+            return new.count { $0.isNewline } == old.count { $0.isNewline } + 1
+        }
+        return isLoneLineBreakAdded(from: old, to: new)
+    }
+
+    /// Whether what is written changed by one line break and nothing else.
+    nonisolated static func isLoneLineBreakAdded(from old: String, to new: String) -> Bool {
         guard new.count == old.count + 1 else { return false }
         let shared = zip(old, new).prefix { $0 == $1 }.count
         let added = new.index(new.startIndex, offsetBy: shared)

@@ -215,7 +215,8 @@ struct ChatHeader: View {
                     Label(Strings.removeFromProject, systemImage: "folder.badge.minus")
                 })
             }
-            ShareLink(item: presenter.chatExportText) {
+            let export = presenter.chatExport
+            ShareLink(item: export, preview: SharePreview(export.title)) {
                 Label(Strings.share, systemImage: "square.and.arrow.up")
             }
         }

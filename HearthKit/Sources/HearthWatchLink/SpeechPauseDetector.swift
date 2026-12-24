@@ -34,11 +34,6 @@ public struct SpeechPauseDetector: Sendable, Equatable {
 
     public init() {}
 
-    /// Whether a voice has been heard yet.
-    public var hasHeardVoice: Bool {
-        lastVoiceAt != nil
-    }
-
     /// Takes one reading of the microphone.
     ///
     /// - Parameters:

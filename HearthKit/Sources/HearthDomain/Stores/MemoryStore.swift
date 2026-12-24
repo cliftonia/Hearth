@@ -12,6 +12,8 @@ public final class MemoryStore {
     private let provider: MemoryDataProvider
     private let ledger = MemoryLedger()
     private let clock: @MainActor () -> Date
+    /// The last write asked for, which the next one waits behind.
+    @ObservationIgnored private var lastWrite: Task<Void, any Error>?
 
     /// - Parameter clock: The time changes are stamped with.
     public init(provider: MemoryDataProvider, clock: @escaping @MainActor () -> Date = { Date() }) {
@@ -34,7 +36,7 @@ public final class MemoryStore {
         let after = stamped(result.memories, before: before)
         memories = after
         do {
-            try await provider.save(after)
+            try await write(after)
         } catch {
             memories = before
             return .refused(.notStored)
@@ -57,7 +59,7 @@ public final class MemoryStore {
         let before = memories
         memories = []
         do {
-            try await provider.save([])
+            try await write([])
         } catch {
             memories = before
             throw error
@@ -113,11 +115,25 @@ public final class MemoryStore {
         let before = memories
         memories = after
         do {
-            try await provider.save(after)
+            try await write(after)
         } catch {
             memories = before
             throw error
         }
+    }
+
+    /// Writes the list to disk once every write asked for before it is done. Two changes can be under way at once,
+    /// as when sync brings a memory in while another is saved here, and each writes the whole list: written in the
+    /// order they were asked for, the last list is the one left on disk.
+    private func write(_ memories: [Memory]) async throws {
+        let previous = lastWrite
+        let provider = provider
+        let write = Task {
+            _ = await previous?.result
+            try await provider.save(memories)
+        }
+        lastWrite = write
+        try await write.value
     }
 
     // MARK: Sync stamps

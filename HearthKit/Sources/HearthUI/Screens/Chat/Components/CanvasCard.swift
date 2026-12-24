@@ -10,11 +10,13 @@ struct ReplyBodySection: View {
     let openAction: (Int) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HearthSpacing.s12) {
-            ForEach(CanvasExtractor().segments(from: markdown)) { segment in
+        let segments = CanvasExtractor().segments(from: markdown)
+        return VStack(alignment: .leading, spacing: HearthSpacing.s12) {
+            ForEach(segments) { segment in
                 switch segment.kind {
                 case .text(let text):
-                    MarkdownSection(markdown: text)
+                    // Only the last stretch of a reply on its way is still being written.
+                    MarkdownSection(markdown: text, isStreaming: isStreaming && segment.id == segments.last?.id)
                         .textSelection(.enabled)
                 case .piece(let piece):
                     CanvasCard(piece: piece, isWriting: isStreaming && !piece.isClosed) { openAction(piece.index) }

@@ -52,7 +52,7 @@ public final class AppCoordinator {
             projectStore: dependencies.projectStore,
             modelStore: dependencies.modelStore,
             settingsStore: settingsStore,
-            selectedConversationID: { chatPresenter.viewModel.conversation.id }
+            selectedConversationID: { chatPresenter.viewModel.conversationID }
         )
         self.lockPresenter = lockPresenter
         self.canvasPresenter = Self.makeCanvasPresenter(chatPresenter: chatPresenter)

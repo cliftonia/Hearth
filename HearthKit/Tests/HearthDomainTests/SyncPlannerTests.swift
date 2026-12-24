@@ -79,11 +79,11 @@ struct SyncPlannerTests {
             return SyncPlanner.LocalState()
         }
 
-        #expect(plan.decisions == [.apply, .later, .apply])
         #expect((plan.cursor, plan.isHeldBack) == (11, true))
         #expect(planner.plan(page: page, cursor: 10) { _ in .init() }.cursor == 13)
         // A kind this app does not sync is passed over.
-        #expect(planner.plan(page: page, cursor: 10) { _ in nil }.decisions == [.nothing, .nothing, .nothing])
+        let passedOver = planner.plan(page: page, cursor: 10) { _ in nil }
+        #expect((passedOver.cursor, passedOver.isHeldBack) == (13, false))
     }
 
     @Test func `everything not yet on the hub is sent, in order, leaving out what is busy`() {

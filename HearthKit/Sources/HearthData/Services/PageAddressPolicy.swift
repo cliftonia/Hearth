@@ -18,11 +18,11 @@ public enum PageAddressPolicy {
     }
 
     /// Whether the URL has an allowed form and its name leads only to public addresses.
-    public static func isAllowed(_ url: URL) -> Bool {
+    public static func isAllowed(_ url: URL) async -> Bool {
         guard isAllowedForm(url), let host = url.host(percentEncoded: false) else {
             return false
         }
-        let addresses = resolve(host)
+        let addresses = await resolve(host)
         return !addresses.isEmpty && addresses.allSatisfy(isPublic(address:))
     }
 
@@ -80,8 +80,18 @@ public enum PageAddressPolicy {
         return !(isPrivate || isCarrierGrade || isLocal || isReserved)
     }
 
-    /// Every address the name resolves to, each as 4 or 16 bytes.
-    private static func resolve(_ host: String) -> [[UInt8]] {
+    /// Every address the name resolves to, each as 4 or 16 bytes. Looking a name up blocks its thread until the
+    /// answer comes, so it is done on a queue of its own kind, away from the threads that tasks share.
+    private static func resolve(_ host: String) async -> [[UInt8]] {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                continuation.resume(returning: addresses(of: host))
+            }
+        }
+    }
+
+    /// Every address the name resolves to, each as 4 or 16 bytes, looked up on the calling thread.
+    private static func addresses(of host: String) -> [[UInt8]] {
         var hints = addrinfo()
         hints.ai_socktype = SOCK_STREAM
         var first: UnsafeMutablePointer<addrinfo>?

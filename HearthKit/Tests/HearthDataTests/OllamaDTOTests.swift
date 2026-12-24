@@ -106,6 +106,14 @@ struct OllamaDTOTests {
         #expect(required == [["text"], ["id", "text"], ["id"]])
     }
 
+    @Test func `a tool argument of the wrong shape is read as absent, and a number id as its digits`() throws {
+        let line = #"{"message":{"content":"","tool_calls":[{"function":{"name":"update_memory","arguments":{"id":3,"query":["a","b"],"text":"Kept."}}}]}}"#
+
+        let arguments = try #require(try OllamaChatChunkDTO(line: line).message?.toolCalls?.first).function.arguments
+
+        #expect(arguments == OllamaToolArgumentsDTO(text: "Kept.", id: "3"))
+    }
+
     @Test func `a memory tool call carries its text and id`() throws {
         let line = #"{"message":{"content":"","tool_calls":[{"function":{"name":"update_memory","arguments":{"id":"m3","text":"Lives in Sydney."}}}]}}"#
 

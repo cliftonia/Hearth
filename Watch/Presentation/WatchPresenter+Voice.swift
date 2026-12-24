@@ -18,7 +18,8 @@ extension WatchPresenter {
     func muteAction() async {
         switch viewModel.state {
         case .muted, .unavailable:
-            startLoop()
+            // A failure may be on screen with its loop still alive, waiting to listen again.
+            await startLoop()
         case .listening, .thinking, .speaking:
             await halt()
             viewModel.state = .muted
@@ -33,8 +34,7 @@ extension WatchPresenter {
         guard viewModel.state == .thinking || viewModel.state == .speaking else {
             return
         }
-        await halt()
-        startLoop()
+        await startLoop()
     }
 
     /// Stops everything, goes back to the first screen, and fetches the list the conversation has changed.
@@ -70,26 +70,36 @@ extension WatchPresenter {
             fail(WatchStrings.cannotReachPhone)
             return
         }
+        await startLoop()
+    }
+
+    /// Starts listening, once any loop already running has wound up, so that there is never more than one. Nothing
+    /// is started if the conversation screen was left in the meantime.
+    private func startLoop() async {
+        await halt()
         guard viewModel.path == [.voice] else {
             return
         }
-        startLoop()
-    }
-
-    private func startLoop() {
         loopTask = Task { await self.loop() }
     }
 
     /// Stops listening, speaking and any reply on its way, and waits for the loop to wind up.
+    ///
+    /// A loop started while this one was being waited for is stopped as well, so that none is left running unheld.
     private func halt() async {
-        loopTask?.cancel()
-        dependencies.speaker.stop()
-        if turn != nil {
-            endTurn(failure: nil)
-            try? await dependencies.link.send(.stop)
-        }
-        await loopTask?.value
-        loopTask = nil
+        repeat {
+            let running = loopTask
+            running?.cancel()
+            dependencies.speaker.stop()
+            if turn != nil {
+                endTurn(failure: nil)
+                try? await dependencies.link.send(.stop)
+            }
+            await running?.value
+            if loopTask == running {
+                loopTask = nil
+            }
+        } while loopTask != nil
     }
 
     /// Ends the loop with the reason shown where the caption would be.

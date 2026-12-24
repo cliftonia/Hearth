@@ -315,10 +315,12 @@ private extension ComposerFooter {
         }
     }
 
-    /// On a Mac, where the field hears Return before the app does: the line break Return left is taken out, and what
-    /// is written is sent. Shift-Return's line break is kept.
+    /// On a Mac, where the field hears Return before the app does: what was written before Return is put back, and
+    /// sent if it can be. Shift-Return's line break is kept.
     func lineBreakTypedAction(from old: String, to new: String) {
-        guard MacWindow.isUsed, ComposerReturnKey.isLineBreakTyped(from: old, to: new), !Keyboard.isShiftHeld else { return }
+        guard MacWindow.isUsed, !Keyboard.isShiftHeld,
+              ComposerReturnKey.isReturnPressed(from: old, to: new, isReturnHeld: Keyboard.isReturnHeld) else { return }
+        // Whether or not it is sent, nothing that was written is lost: a selection Return replaced comes back too.
         presenter.viewModel.draft = old
         _ = returnKeyAction(modifiers: [])
     }

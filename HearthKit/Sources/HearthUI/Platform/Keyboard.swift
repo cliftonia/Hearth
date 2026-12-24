@@ -15,4 +15,11 @@ enum Keyboard {
         guard let keys = GCKeyboard.coalesced?.keyboardInput else { return false }
         return [GCKeyCode.leftShift, .rightShift].contains { keys.button(forKeyCode: $0)?.isPressed == true }
     }
+
+    /// Whether Return or Enter is held on a hardware keyboard at this moment, which tells a line break that was typed
+    /// from one that was pasted. With no keyboard to ask, it is not known, and `nil`.
+    @MainActor static var isReturnHeld: Bool? {
+        guard let keys = GCKeyboard.coalesced?.keyboardInput else { return nil }
+        return [GCKeyCode.returnOrEnter, .keypadEnter].contains { keys.button(forKeyCode: $0)?.isPressed == true }
+    }
 }

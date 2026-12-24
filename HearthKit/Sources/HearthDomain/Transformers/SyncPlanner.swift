@@ -37,9 +37,8 @@ public struct SyncPlanner: Sendable {
         }
     }
 
-    /// The decisions for one page of changes, in its order, and where the next pull is to start.
+    /// Where the next pull is to start after one page of changes.
     public struct PullPlan: Hashable, Sendable {
-        public let decisions: [PullDecisionKind]
         public let cursor: Int
         /// Whether something was put off, in which case the cursor stops before it and paging stops too.
         public let isHeldBack: Bool
@@ -81,23 +80,18 @@ public struct SyncPlanner: Sendable {
         return isDeleted ? .nothing : .apply
     }
 
-    /// The decisions for a page, with `local` saying what is held of each received item (`nil` for kinds this app
-    /// does not sync, which are passed over). Once one item has to be put off, the cursor stays before it.
+    /// Where a page leaves the cursor, with `local` saying what is held of each received item (`nil` for kinds this
+    /// app does not sync, which are passed over). Once one item has to be put off, the cursor stays before it.
     public func plan(page: SyncChangesDTO, cursor: Int, local: (SyncEnvelopeDTO) -> LocalState?) -> PullPlan {
-        var decisions: [PullDecisionKind] = []
-        var heldAt: Int?
-        for envelope in page.items {
+        let held = page.items.first { envelope in
             guard let state = local(envelope) else {
-                decisions.append(.nothing)
-                continue
+                return false
             }
-            let decision = decide(remote: SyncStamp(date: envelope.updatedAt, writer: envelope.updatedBy), isDeleted: envelope.deleted, local: state)
-            if decision == .later, heldAt == nil {
-                heldAt = envelope.seq - 1
-            }
-            decisions.append(decision)
+            let remote = SyncStamp(date: envelope.updatedAt, writer: envelope.updatedBy)
+            return decide(remote: remote, isDeleted: envelope.deleted, local: state) == .later
         }
-        return PullPlan(decisions: decisions, cursor: heldAt.map { max($0, cursor) } ?? page.next, isHeldBack: heldAt != nil)
+        let heldAt = held.map { $0.seq - 1 }
+        return PullPlan(cursor: heldAt.map { max($0, cursor) } ?? page.next, isHeldBack: heldAt != nil)
     }
 
     /// Everything to upload: each local item whose version is not the one the hub is known to hold, and each

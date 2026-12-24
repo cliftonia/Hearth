@@ -51,9 +51,11 @@ extension AppCoordinator {
             isEnabled: settingsStore.settings.isTaskNotificationsEnabled,
             isOnScreen: router.isSceneActive
         )
+        // With the app lock on, a notification gives away neither the chat's title nor the answer's words.
+        let isDiscreet = settingsStore.settings.isLockEnabled
         for notice in notices {
             do {
-                try await notifications.post(notice)
+                try await notifications.post(isDiscreet ? ChatPresenter.notification(for: .discreet, conversationID: notice.conversationID) : notice)
             } catch {
                 // Most often the system's permission has been withdrawn, which the Notifications page already says.
                 Logger(for: AppCoordinator.self).notice("A task notification was not posted: \(error.localizedDescription, privacy: .public)")

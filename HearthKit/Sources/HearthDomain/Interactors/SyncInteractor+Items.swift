@@ -25,7 +25,9 @@ extension SyncInteractor {
             guard let change = try await change(for: entry) else {
                 continue
             }
-            switch try await provider.put(url, token, entry.key, change) {
+            let result = try await provider.put(url, token, entry.key, change)
+            try stopIfHubChanged(from: url)
+            switch result {
             case .accepted:
                 stores.sync.updateJournal { journal in
                     journal.seen[entry.key] = entry.stamp
@@ -151,6 +153,7 @@ extension SyncInteractor {
         case .later:
             return nil
         case .keepLocal:
+            try await keepHubRun(from: envelope, key: key)
             stores.sync.updateJournal { $0.seen[key] = stamp }
             return nil
         case .nothing:
@@ -174,6 +177,20 @@ extension SyncInteractor {
         }
     }
 
+    /// Keeps the run a received task records when this device's copy is kept over it.
+    ///
+    /// When a task last ran is the hub's to write, yet it travels in the task's body. A copy changed here before
+    /// the run was pulled would otherwise be sent back with the run before it, and the hub would run the task again.
+    @MainActor
+    private func keepHubRun(from envelope: SyncEnvelopeDTO, key: SyncItemKey) async throws {
+        guard key.kind == .task, !envelope.deleted, let uuid = key.uuid, let body = envelope.body,
+              let run = try? SyncWire.decode(TaskRunDTO.self, from: body), let lastRunAt = run.lastRunAt else {
+            return
+        }
+        let ranAt = Date(timeIntervalSince1970: lastRunAt)
+        try await stores.tasks.keepRun(at: ranAt, failed: run.lastRunFailed ?? false, for: ScheduledTask.ID(uuid))
+    }
+
     @MainActor
     private func delete(_ kind: SyncItemKind, uuid: UUID) async throws {
         switch kind {
@@ -190,7 +207,9 @@ extension SyncInteractor {
     }
 
     /// Writes a received item through its store. A body this app cannot read is passed over and left out of the
-    /// journal, so the local copy is neither replaced nor sent over it; the reason is logged.
+    /// journal, so the local copy is neither replaced nor sent over it; the reason is logged. Reading takes time,
+    /// so the item is weighed once more before it is written: a copy changed, or begun to be written, while the
+    /// received one was read is left as it is.
     @MainActor
     private func apply(_ envelope: SyncEnvelopeDTO, key: SyncItemKey, uuid: UUID) async throws -> Bool {
         let body = envelope.body ?? .object([:])
@@ -200,6 +219,11 @@ extension SyncInteractor {
         } catch {
             logger.error("A received \(key.kind.rawValue, privacy: .public) could not be read: \(String(describing: error), privacy: .public)")
             return false
+        }
+        let decision = decide(for: envelope)
+        guard decision == .apply else {
+            // Whatever is now to be done instead is done, so that a copy kept here still takes the hub's run.
+            return try await carryOut(decision, for: envelope) != nil
         }
         switch item {
         case .conversation(let conversation):
@@ -219,6 +243,12 @@ extension SyncInteractor {
         }
         return true
     }
+}
+
+/// The part of a task's body that only the hub writes, read on its own so that it is found whatever else the body holds.
+private struct TaskRunDTO: Decodable, Sendable {
+    let lastRunAt: Double?
+    let lastRunFailed: Bool?
 }
 
 /// A received item read into the app's models.

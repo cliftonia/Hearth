@@ -58,7 +58,7 @@ public struct PageService: Sendable {
     /// What a public address answers with, up to a size limit. `checkContentType` is given the kind of content the
     /// answer says it is, in lower case, and throws to refuse it before any of it is read.
     private func fetch(url: URL, accept: String, maximumBytes: Int, checkContentType: (String) throws -> Void) async throws -> Data {
-        guard PageAddressPolicy.isAllowed(url) else {
+        guard await PageAddressPolicy.isAllowed(url) else {
             throw PageError.addressNotAllowed
         }
         var request = URLRequest(url: url)
@@ -74,6 +74,9 @@ public struct PageService: Sendable {
         for try await byte in bytes {
             data.append(byte)
             if data.count >= maximumBytes {
+                // Enough has been read. The fetch is ended here: one left running does not say where it
+                // connected until the rest has come, and the page would be refused for want of that record.
+                bytes.task.cancel()
                 break
             }
         }
@@ -99,7 +102,7 @@ private final class PageFetchGuard: NSObject, URLSessionTaskDelegate, @unchecked
         willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest
     ) async -> URLRequest? {
-        guard let url = request.url, PageAddressPolicy.isAllowed(url) else {
+        guard let url = request.url, await PageAddressPolicy.isAllowed(url) else {
             return nil
         }
         return request

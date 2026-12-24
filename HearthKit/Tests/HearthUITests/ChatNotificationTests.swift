@@ -63,6 +63,17 @@ struct ChatNotificationTests {
         #expect(fixture.notifications.posted == [expected])
     }
 
+    @Test func `with the app lock on a reply's notification gives away neither the chat's title nor its words`() async {
+        let fixture = Fixture(settings: ServerSettings(isLockEnabled: true, isReplyNotificationsEnabled: true))
+        let subject = fixture.makeTestSubject()
+        subject.viewModel.conversation = conversation(reply: reply)
+
+        await subject.notifyReplyFinished(reply.id)
+
+        let expected = ReplyNotification(conversationID: subject.viewModel.conversation.id, title: Strings.brand, body: Strings.notificationReplyReady)
+        #expect(fixture.notifications.posted == [expected])
+    }
+
     @Test func `with VoiceOver running a reply that finishes on screen is announced briefly`() async {
         let fixture = Fixture()
         fixture.isOnScreen = true

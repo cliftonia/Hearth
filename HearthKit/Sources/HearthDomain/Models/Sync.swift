@@ -99,6 +99,9 @@ public struct SyncJournal: Codable, Sendable, Hashable {
     /// Fields of received items that this app does not know, to be given back when it uploads them.
     public var unknownFields: [SyncItemKey: SyncUnknownFieldsDTO]
     public var lastSyncedAt: Date?
+    /// Whether the saved token was to be forgotten and could not be. Kept here so that it is still held back after
+    /// the app is opened again.
+    public var isTokenStale: Bool?
 
     public init(installID: String = UUID().uuidString.lowercased()) {
         self.installID = installID

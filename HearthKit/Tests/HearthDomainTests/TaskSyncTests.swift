@@ -94,6 +94,30 @@ struct TaskSyncTests {
         #expect(held.prompt == "The three biggest stories?")
     }
 
+    @Test func `a task edited here before the hub's run was pulled is sent with that run`() async throws {
+        let hub = FakeHub()
+        let device = SyncDevice(hub: hub, now: 1_000_000)
+        let briefing = task()
+        try await device.tasks.save(briefing)
+        try await device.syncNow()
+        let key = SyncItemKey.task(briefing.id)
+        // The hub runs the task at 3,000,000; the device, which has not pulled since, changes it later, at 4,000,00x.
+        hub.seed(key, at: 3_000_000, by: "hub", body: try bodyAfterRun(hub.envelope(.task, key.id), at: 1_794_864_605, failed: true))
+        device.now = 4_000_000
+        try await device.tasks.save(briefing.updating(prompt: "Five stories?"))
+
+        try await device.syncNow()
+
+        let held = try #require(device.tasks.task(for: briefing.id))
+        #expect(held.prompt == "Five stories?")
+        #expect(held.lastRunAt == Date(timeIntervalSince1970: 1_794_864_605))
+        #expect(held.lastRunFailed)
+        let uploaded = try SyncWire.decode(TaskBodyDTO.self, from: try #require(hub.envelope(.task, key.id)?.body))
+        #expect(uploaded.prompt == "Five stories?")
+        #expect(uploaded.lastRunAt == 1_794_864_605)
+        #expect(uploaded.lastRunFailed == true)
+    }
+
     @Test func `a task deleted here is deleted on the hub, and one deleted elsewhere goes from here`() async throws {
         let hub = FakeHub()
         let phone = SyncDevice(hub: hub, now: 1_000_000)

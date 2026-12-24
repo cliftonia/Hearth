@@ -43,13 +43,21 @@ extension ChatPresenter {
 
     /// Puts back the picture that another attempt was to replace, if that attempt failed or was stopped and left
     /// nothing in its place.
-    func restore(_ previous: Message?) async {
-        let conversation = viewModel.conversation
-        guard let previous, conversation.messages.last?.role == .user else {
+    ///
+    /// The attempt may have been stopped by another chat being opened. The picture is then put back in the saved
+    /// copy of its own chat, and the chat now open is left as it is.
+    ///
+    /// - Parameter id: The chat the picture belongs to.
+    func restore(_ previous: Message?, in id: Conversation.ID) async {
+        let isOpen = viewModel.conversation.id == id
+        let conversation = isOpen ? viewModel.conversation : dependencies.conversationStore.conversation(for: id)
+        guard let previous, let conversation, conversation.messages.last?.role == .user else {
             return
         }
         let restored = conversation.updating(messages: conversation.messages + [previous])
-        viewModel.conversation = restored
+        if isOpen {
+            viewModel.conversation = restored
+        }
         await save(restored)
     }
 

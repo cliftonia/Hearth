@@ -11,15 +11,17 @@ struct SyncStoreTokenTests {
     struct Fixture {
         let token = Box<String?>("secret")
         let forgetFails = Box(false)
+        /// The journal as it lies on disk, so that a store made later reads what one made earlier wrote.
+        let journal = Box<Data?>(nil)
 
         @MainActor func makeTestSubject() -> SyncStore {
             let settings = try? JSONEncoder().encode(SyncSettings(hubAddress: "https://hub.example", isEnabled: true))
-            let (token, forgetFails) = (token, forgetFails)
+            let (token, forgetFails, journal) = (token, forgetFails, journal)
             return SyncStore(provider: SyncStoreProvider(
                 loadSettings: { settings },
                 saveSettings: { _ in },
-                loadJournal: { nil },
-                saveJournal: { _ in },
+                loadJournal: { journal.value },
+                saveJournal: { journal.value = $0 },
                 readToken: { token.value },
                 writeToken: { newToken in
                     if newToken == nil, forgetFails.value {
@@ -74,5 +76,36 @@ struct SyncStoreTokenTests {
 
         #expect(subject.hasToken)
         #expect(subject.settings.hubAddress == "https://other.example")
+    }
+
+    @Test func `a token that cannot be forgotten is not handed out for the new hub, and is forgotten once it can be`() {
+        let fixture = Fixture()
+        let subject = fixture.makeTestSubject()
+        fixture.forgetFails.value = true
+
+        subject.update(SyncSettings(hubAddress: "https://other.example", isEnabled: true))
+
+        #expect(subject.token() == nil)
+        #expect(fixture.token.value == "secret")
+        fixture.forgetFails.value = false
+        #expect(subject.token() == nil)
+        #expect(fixture.token.value == nil)
+        #expect(!subject.hasToken)
+    }
+
+    @Test func `a token that could not be forgotten is still held back after the app is opened again`() async {
+        let fixture = Fixture()
+        let subject = fixture.makeTestSubject()
+        fixture.forgetFails.value = true
+        subject.update(SyncSettings(hubAddress: "https://other.example", isEnabled: true))
+        // The journal is written in the background; the next launch reads it once it is there.
+        for _ in 0..<100 where fixture.journal.value.flatMap({ try? JSONDecoder().decode(SyncJournal.self, from: $0) })?.isTokenStale != true {
+            await Task.yield()
+        }
+
+        let reopened = fixture.makeTestSubject()
+
+        #expect(reopened.token() == nil)
+        #expect(fixture.token.value == "secret")
     }
 }

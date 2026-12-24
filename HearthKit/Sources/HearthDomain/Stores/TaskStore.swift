@@ -63,6 +63,16 @@ public final class TaskStore {
         tasks = Self.ordered(tasks.filter { $0.id != task.id } + [task])
     }
 
+    /// Writes the hub's record of a run into a task that was changed here before that run arrived, if the run is
+    /// later than the one the task holds. The task's stamp is left alone, so the change made here is still the
+    /// one sent, now with the run in it, and sync is not told.
+    public func keepRun(at lastRunAt: Date, failed: Bool, for id: ScheduledTask.ID) async throws {
+        guard let task = task(for: id), task.lastRunAt.map({ $0 < lastRunAt }) ?? true else {
+            return
+        }
+        try await applyRemote(task.recordingRun(at: lastRunAt, failed: failed))
+    }
+
     /// Removes a task deleted elsewhere.
     public func deleteRemote(_ id: ScheduledTask.ID) async throws {
         guard task(for: id) != nil else {

@@ -7,8 +7,10 @@ import SwiftUI
 // MARK: - ChatPresenterDelegate
 
 extension AppCoordinator: ChatPresenterDelegate {
+    /// A chat that has not begun is put in the project once it is made, and the chat list stays as it was. One that
+    /// has begun is left where it is, and the list opens the new project.
     func chatPresenterDidRequestNewProject(_ presenter: ChatPresenter) {
-        projectPresenter.begin()
+        projectPresenter.begin(adopting: presenter.isNewChat ? presenter.viewModel.conversation.id : nil)
         router.projectSheet = .editor
     }
 

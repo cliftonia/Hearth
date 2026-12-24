@@ -64,6 +64,9 @@ public final class SyncInteractor: Sendable {
 
     /// Runs one sync: pull, then push. Returns how many items were too large to send, which stay on this device.
     ///
+    /// One run is with one hub, the one the settings named as it began. If they come to name another while it
+    /// runs, the run stops, and nothing it learned of the hub it was with is kept as though it were of the new one.
+    ///
     /// - Throws: `SyncError` saying what went wrong, or `CancellationError` if the sync was stopped.
     @MainActor
     @discardableResult
@@ -75,11 +78,25 @@ public final class SyncInteractor: Sendable {
         do {
             try await pull(from: url, token: token)
             let tooLarge = try await push(to: url, token: token)
+            try stopIfHubChanged(from: url)
             stores.sync.persistJournal()
             return tooLarge
         } catch {
+            if stores.sync.settings.hubURL != url {
+                // The journal was emptied as the address changed; what the run noted since is of the hub left behind.
+                stores.sync.updateJournal { $0.forgetHub() }
+            }
             stores.sync.persistJournal()
             throw Self.syncError(for: error, hasToken: token != nil)
+        }
+    }
+
+    /// Stops a run whose hub is no longer the one the settings name, before what it brought back is noted.
+    @MainActor
+    func stopIfHubChanged(from url: URL) throws {
+        guard stores.sync.settings.hubURL == url else {
+            logger.notice("The hub changed while syncing; stopping")
+            throw CancellationError()
         }
     }
 
@@ -112,6 +129,7 @@ public final class SyncInteractor: Sendable {
             let cursor = stores.sync.journal.cursor
             let page = try await provider.changes(url, token, cursor)
             try Task.checkCancellation()
+            try stopIfHubChanged(from: url)
             guard page.hubId == stores.sync.journal.hubID || stores.sync.journal.hubID == nil && cursor == 0 else {
                 // Another hub, or this one started afresh: start again from nothing, as on first contact.
                 logger.notice("The hub's database changed; syncing from the start")
@@ -124,18 +142,19 @@ public final class SyncInteractor: Sendable {
             var changed = Set<SyncItemKey>()
             var heldAt: Int?
             for envelope in page.items {
+                try stopIfHubChanged(from: url)
                 // The page was weighed before any of it was applied, and applying takes time: a copy changed, or
                 // begun to be written, since then is weighed again as its turn comes.
                 let decision = decide(for: envelope)
-                if decision == .later, heldAt == nil {
-                    heldAt = envelope.seq - 1
-                }
                 let wasHeld = isHeldHere(envelope)
                 if let key = try await carryOut(decision, for: envelope) {
                     changed.insert(key)
                     if !wasHeld, !isCatchingUp, let id = newTaskResult(key) {
                         taskResults.append(id)
                     }
+                } else if heldAt == nil, decision == .later || decide(for: envelope) == .later {
+                    // Put off, at first or because the copy here began to be written as the received one was read.
+                    heldAt = envelope.seq - 1
                 }
             }
             applied += changed.count
@@ -156,7 +175,7 @@ public final class SyncInteractor: Sendable {
     /// What to do with a received version, given what is held here at this moment. A kind this app does not sync
     /// is passed over.
     @MainActor
-    private func decide(for envelope: SyncEnvelopeDTO) -> SyncPlanner.PullDecisionKind {
+    func decide(for envelope: SyncEnvelopeDTO) -> SyncPlanner.PullDecisionKind {
         guard let local = localState(for: envelope) else {
             return .nothing
         }

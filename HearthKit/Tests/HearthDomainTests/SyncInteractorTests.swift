@@ -178,6 +178,33 @@ struct SyncInteractorTests {
         #expect(fresh.all.count == 1)
     }
 
+    @Test func `a hub changed while a sync runs stops the run, and nothing is counted as held by the new hub`() async throws {
+        let hub = FakeHub()
+        let device = SyncDevice(hub: hub)
+        try await device.conversations.save(SyncSamples.conversation(title: "One"))
+        try await device.conversations.save(SyncSamples.conversation(title: "Two"))
+        // The address is changed as the push begins, after the pull.
+        device.beforeBusyCheck = { [unowned device] in
+            device.beforeBusyCheck = nil
+            device.sync.update(SyncSettings(hubAddress: "https://other.example", isEnabled: true))
+        }
+
+        await #expect(throws: CancellationError.self) {
+            try await device.syncNow()
+        }
+
+        #expect(hub.puts.count == 1)
+        #expect(device.sync.journal.seen.isEmpty)
+        #expect(device.sync.journal.hubID == nil)
+
+        let other = FakeHub()
+        other.hubID = "hub-two"
+        device.hub.value = other
+        try await device.syncNow()
+
+        #expect(other.all.count == 2)
+    }
+
     @Test func `projects and memories sync, a memory getting a handle of this device's own`() async throws {
         let hub = FakeHub()
         let device = SyncDevice(hub: hub)

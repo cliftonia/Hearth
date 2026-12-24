@@ -146,8 +146,10 @@ struct ChatView: View {
                 }
             }
             .onChange(of: messages.count) {
-                withAnimation(.snappy) {
-                    proxy.scrollTo(messages.last?.id, anchor: .bottom)
+                if let id = messages.last?.id {
+                    withAnimation(.snappy) {
+                        proxy.scrollTo(id, anchor: .bottom)
+                    }
                 }
             }
             .onChange(of: viewModel.followUps) {

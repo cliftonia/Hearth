@@ -34,7 +34,8 @@ extension SidebarView {
                     Label(Strings.removeFromProject, systemImage: "folder.badge.minus")
                 })
             }
-            ShareLink(item: presenter.exportText(for: row.id)) {
+            let export = presenter.export(for: row.id)
+            ShareLink(item: export, preview: SharePreview(export.title)) {
                 Label(Strings.share, systemImage: "square.and.arrow.up")
             }
         }

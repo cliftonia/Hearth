@@ -22,16 +22,30 @@ struct KeyboardAndContrastTests {
     }
 
     @Test(arguments: [
-        (old: "Hello", new: "Hello\n", isTyped: true),
-        (old: "Hello there", new: "Hello\n there", isTyped: true),
-        (old: "", new: "\n", isTyped: true),
-        (old: "Hello", new: "Hello!", isTyped: false),
-        (old: "Hello", new: "Hello\n\n", isTyped: false),
-        (old: "Hello\n", new: "Hello", isTyped: false),
-        (old: "Hello", new: "Jello\n", isTyped: false)
+        (old: "Hello", new: "Hello\n", isReturnHeld: Bool?.some(true), isPressed: true),
+        (old: "Hello there", new: "Hello\n there", isReturnHeld: true, isPressed: true),
+        (old: "", new: "\n", isReturnHeld: true, isPressed: true),
+        // Return took the place of the selected "world".
+        (old: "hello world", new: "hello \n", isReturnHeld: true, isPressed: true),
+        (old: "Hello", new: "Hello!", isReturnHeld: true, isPressed: false),
+        (old: "Hello", new: "Hello\n\n", isReturnHeld: true, isPressed: false),
+        (old: "Hello\n", new: "Hello", isReturnHeld: true, isPressed: false),
+        // The keyboard's word may come late: one line break and nothing else is still taken for Return.
+        (old: "Hello", new: "Hello\n", isReturnHeld: false, isPressed: true),
+        (old: "hello world", new: "hello \n", isReturnHeld: false, isPressed: false),
+        // With no keyboard to ask, the same.
+        (old: "Hello", new: "Hello\n", isReturnHeld: nil, isPressed: true),
+        (old: "Hello there", new: "Hello\n there", isReturnHeld: nil, isPressed: true),
+        (old: "hello world", new: "hello \n", isReturnHeld: nil, isPressed: false),
+        (old: "Hello", new: "Jello\n", isReturnHeld: nil, isPressed: false),
+        (old: "Hello", new: "Hello\n\n", isReturnHeld: nil, isPressed: false)
     ])
-    func `one line break added to what is written is Return, and nothing else is`(_ example: (old: String, new: String, isTyped: Bool)) {
-        #expect(ComposerReturnKey.isLineBreakTyped(from: example.old, to: example.new) == example.isTyped)
+    func `a line break is Return while the keyboard says Return is held, or when it is the only change`(
+        _ example: (old: String, new: String, isReturnHeld: Bool?, isPressed: Bool)
+    ) {
+        let isPressed = ComposerReturnKey.isReturnPressed(from: example.old, to: example.new, isReturnHeld: example.isReturnHeld)
+
+        #expect(isPressed == example.isPressed)
     }
 
     @Test(arguments: [

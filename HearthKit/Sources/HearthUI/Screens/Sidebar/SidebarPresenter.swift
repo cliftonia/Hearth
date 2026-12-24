@@ -166,10 +166,9 @@ final class SidebarPresenter {
         }
     }
 
-    /// The conversation as Markdown, for sharing.
-    func exportText(for id: Conversation.ID) -> String {
-        let exporter = ConversationExporter(userLabel: Strings.exportUser, assistantLabel: Strings.brand, untitled: Strings.newChat)
-        return conversationStore.conversation(for: id).map(exporter.markdown(for:)) ?? ""
+    /// The conversation, for sharing as Markdown.
+    func export(for id: Conversation.ID) -> ChatExport {
+        ChatExport(conversation: conversationStore.conversation(for: id))
     }
 
     // MARK: Deleting a chat

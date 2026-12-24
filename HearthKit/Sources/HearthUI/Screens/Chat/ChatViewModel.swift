@@ -8,7 +8,23 @@ import Observation
 final class ChatViewModel {
     // MARK: Conversation
 
-    var conversation = Conversation()
+    var conversation: Conversation {
+        didSet {
+            // Written only when another chat is opened, so that what reads it is not woken by every word of a reply.
+            if conversation.id != oldValue.id {
+                conversationID = conversation.id
+            }
+        }
+    }
+    /// Which chat is open. It changes when another chat is opened, and not as the open one is written to.
+    private(set) var conversationID: Conversation.ID
+
+    init() {
+        let conversation = Conversation()
+        self.conversation = conversation
+        conversationID = conversation.id
+    }
+
     var selectedModel: ChatModel?
 
     // MARK: Composer

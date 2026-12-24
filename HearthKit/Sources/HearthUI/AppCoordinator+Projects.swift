@@ -44,7 +44,7 @@ extension AppCoordinator: ProjectPresenterDelegate {
                 // Made for a chat: the chat is told where it now belongs, and the list stays as it was.
                 chatPresenter.conversationWasMoved(adopted, to: id)
             } else {
-                // Made from the chat list: the list opens the new project, ready for its first chat.
+                // Made from the chat list, or from a chat that has begun: the list opens the new project, ready for its first chat.
                 sidebarPresenter.selectProjectAction(id)
             }
         case .deleted(let id):

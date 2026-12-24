@@ -7,10 +7,9 @@ extension ChatPresenter {
         dependencies.conversationStore.conversation(for: viewModel.conversation.id)?.isPinned ?? false
     }
 
-    /// The open conversation as Markdown, for sharing.
-    var chatExportText: String {
-        let exporter = ConversationExporter(userLabel: Strings.exportUser, assistantLabel: Strings.brand, untitled: Strings.newChat)
-        return exporter.markdown(for: viewModel.conversation)
+    /// The open conversation, for sharing as Markdown.
+    var chatExport: ChatExport {
+        ChatExport(conversation: viewModel.conversation)
     }
 
     /// Pins the open chat to the top of the list, or lets it go back among the others.

@@ -136,7 +136,7 @@ struct CanvasView: View {
                 .opacity(isDocument || isPreviewUnavailable ? 0 : 1)
                 .accessibilityHidden(isDocument || isPreviewUnavailable)
             ScrollView {
-                MarkdownSection(markdown: isDocument ? content?.text ?? "" : "")
+                MarkdownSection(markdown: isDocument ? content?.text ?? "" : "", isStreaming: content?.isWriting == true)
                     .textSelection(.enabled)
                     .padding(HearthSpacing.s16)
                     .frame(maxWidth: HearthSize.readingWidth)

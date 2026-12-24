@@ -67,8 +67,13 @@ public final class SyncStore {
         provider.saveSettings(try? JSONEncoder().encode(settings))
     }
 
-    /// The access token, read from the Keychain; `nil` when none is saved or it cannot be read.
+    /// The access token, read from the Keychain; `nil` when none is saved or it cannot be read. A token that was to
+    /// be forgotten and could not be is not given out: forgetting it is tried again, and the answer is `nil`.
     public func token() -> String? {
+        if journal.isTokenStale == true {
+            forgetToken()
+            return nil
+        }
         do {
             return try provider.readToken()
         } catch {
@@ -82,16 +87,29 @@ public final class SyncStore {
         let token = token?.trimmingCharacters(in: .whitespacesAndNewlines)
         try provider.writeToken(token?.isEmpty == false ? token : nil)
         hasToken = token?.isEmpty == false
+        markTokenStale(false)
     }
 
-    /// Forgets the saved token. A failure is logged, and the page goes on showing that a token is saved.
+    /// Forgets the saved token. A failure is logged, and the page goes on showing that a token is saved; the token
+    /// is held back from then on, so that it is not sent to a hub it was not saved for.
     private func forgetToken() {
         do {
             try provider.writeToken(nil)
             hasToken = false
+            markTokenStale(false)
         } catch {
+            markTokenStale(true)
             logger.error("Forgetting the hub token failed")
         }
+    }
+
+    /// Notes in the journal whether the saved token is one to hold back, so that the note outlives the app.
+    private func markTokenStale(_ isStale: Bool) {
+        guard (journal.isTokenStale == true) != isStale else {
+            return
+        }
+        journal.isTokenStale = isStale ? true : nil
+        persistJournal()
     }
 
     // MARK: Changes made here

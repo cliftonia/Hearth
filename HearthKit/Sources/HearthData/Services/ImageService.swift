@@ -47,6 +47,8 @@ public struct ImageService: Sendable {
     private static let pollInterval: Duration = .seconds(1)
     /// How many looks in a row may find a job nowhere before it is taken to be lost.
     private static let missingLimit = 3
+    /// How many looks in a row may go unanswered before the server is taken to be out of reach.
+    private static let unansweredLimit = 5
     /// The longest a picture is worked on once its turn has come, a cold start and a large model included.
     private static let patience: Duration = .seconds(420)
     /// The longest a picture waits for its turn behind other work.
@@ -97,11 +99,25 @@ public struct ImageService: Sendable {
             let picture = try await waitForPicture(promptID: promptID, baseURL: baseURL, onProgress: onProgress)
             return try await session.validatedData(for: URLRequest(url: viewURL(for: picture, baseURL: baseURL)))
         } catch {
-            // A cancelled wait throws one error and a cancelled request another; either way the job is taken off.
-            if Task.isCancelled {
+            // Giving up on a job leaves it running on the server unless it is taken off, whatever the reason:
+            // a cancelled wait, a server that stopped answering, a picture that could not be fetched.
+            if Self.mayLeaveJobBehind(error) {
                 await cancelDetached(promptID: promptID, baseURL: baseURL)
             }
             throw error
+        }
+    }
+
+    /// Whether a job may still be on the server after this error ended the wait for it. The server's own word that
+    /// the job failed, finished with nothing, or is no longer held means there is nothing to take off, and a job
+    /// that ran out of time was taken off as the wait ended.
+    private static func mayLeaveJobBehind(_ error: any Error) -> Bool {
+        guard let error = error as? ImageServiceError else {
+            return true
+        }
+        switch error {
+        case .failed, .noPicture, .timedOut:
+            return false
         }
     }
 
@@ -162,19 +178,28 @@ private extension ImageService {
         let queuedAt = ContinuousClock.now
         var startedAt: ContinuousClock.Instant?
         var timesMissing = 0
+        var timesUnanswered = 0
         while true {
             try await Task.sleep(for: Self.pollInterval)
-            let request = URLRequest(url: baseURL.appending(path: "history/\(promptID)"))
-            if let history = try await session.decoded([String: ComfyHistoryDTO].self, for: request)[promptID] {
-                if let picture = history.outputs?.values.compactMap(\.images).flatMap({ $0 }).first {
-                    return picture
+            let wasAnswered: Bool
+            do {
+                if let history = try await history(promptID: promptID, baseURL: baseURL) {
+                    return try picture(in: history)
                 }
-                if let message = history.status?.messages?.compactMap(\.errorText).first {
-                    throw ImageServiceError.failed(message: message.trimmingCharacters(in: .whitespacesAndNewlines))
+                wasAnswered = true
+                timesUnanswered = 0
+            } catch let error where !(error is ImageServiceError) {
+                // One look that got no answer is a missed look, not the end of the picture. A cancelled wait
+                // still ends here.
+                try Task.checkCancellation()
+                timesUnanswered += 1
+                if timesUnanswered >= Self.unansweredLimit {
+                    throw error
                 }
-                throw ImageServiceError.noPicture
+                wasAnswered = false
             }
-            if let queue = try? await queueState(baseURL: baseURL) {
+            // Without the history's answer a job that has just finished would look lost, so the queue is not asked.
+            if wasAnswered, let queue = try? await queueState(baseURL: baseURL) {
                 if queue.runningIDs.contains(promptID) {
                     startedAt = startedAt ?? ContinuousClock.now
                     timesMissing = 0
@@ -197,6 +222,26 @@ private extension ImageService {
                 throw ImageServiceError.timedOut
             }
         }
+    }
+
+    /// The record of the run, once the server has one; `nil` while the job is still waiting or being worked on.
+    func history(promptID: String, baseURL: URL) async throws -> ComfyHistoryDTO? {
+        var request = URLRequest(url: baseURL.appending(path: "history/\(promptID)"))
+        request.timeoutInterval = 15
+        return try await session.decoded([String: ComfyHistoryDTO].self, for: request)[promptID]
+    }
+
+    /// The picture a finished run left.
+    ///
+    /// - Throws: `ImageServiceError.failed` with the server's words if the run failed, and `.noPicture` if it left nothing.
+    func picture(in history: ComfyHistoryDTO) throws -> ComfyPictureDTO {
+        if let picture = history.outputs?.values.compactMap(\.images).flatMap({ $0 }).first {
+            return picture
+        }
+        if let message = history.status?.messages?.compactMap(\.errorText).first {
+            throw ImageServiceError.failed(message: message.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        throw ImageServiceError.noPicture
     }
 
     /// What the server is running and what is waiting behind it.

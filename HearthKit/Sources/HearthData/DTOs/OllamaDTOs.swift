@@ -102,6 +102,21 @@ public struct OllamaToolArgumentsDTO: Codable, Sendable, Equatable {
         self.text = text
         self.id = id
     }
+
+    /// Reads each field for what it can. A model may pass a number where words were asked for, or a list where one
+    /// value was: a field of the wrong shape is read as absent, so that one bad argument does not end the whole
+    /// reply. An `id` given as a whole number is taken as its digits.
+    public init(from decoder: any Decoder) throws {
+        let container = try? decoder.container(keyedBy: CodingKeys.self)
+        query = try? container?.decode(String.self, forKey: .query)
+        category = try? container?.decode(String.self, forKey: .category)
+        text = try? container?.decode(String.self, forKey: .text)
+        if let number = try? container?.decode(Int.self, forKey: .id) {
+            id = String(number)
+        } else {
+            id = try? container?.decode(String.self, forKey: .id)
+        }
+    }
 }
 
 /// The tool a model called, by name, with what it passed.

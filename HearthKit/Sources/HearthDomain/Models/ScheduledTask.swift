@@ -77,6 +77,14 @@ public struct ScheduledTask: Identifiable, Hashable, Codable, Sendable {
         )
     }
 
+    /// A copy with the hub's record of its last run replaced, and nothing else: the stamp stays as it was.
+    public func recordingRun(at date: Date, failed: Bool) -> ScheduledTask {
+        ScheduledTask(
+            id: id, title: title, prompt: prompt, modelID: modelID, schedule: schedule, isEnabled: isEnabled,
+            usesWebSearch: usesWebSearch, lastRunAt: date, lastRunFailed: failed, createdAt: createdAt, updatedAt: updatedAt
+        )
+    }
+
     /// A copy stamped as changed at the given moment, for sync.
     public func stamped(at date: Date) -> ScheduledTask {
         ScheduledTask(

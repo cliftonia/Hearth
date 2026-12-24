@@ -73,7 +73,10 @@ extension ChatPresenter {
         if announcesFinish {
             announceReplyFinished(replyID)
         }
-        backgroundActivity.end()
+        // A turn stopped to make way for another has that one's allowance to leave alone.
+        if turnTask == task || turnTask == nil {
+            backgroundActivity.end()
+        }
     }
 
     /// Applies each event of the turn to the reply, and turns a failure into an error the user can read.

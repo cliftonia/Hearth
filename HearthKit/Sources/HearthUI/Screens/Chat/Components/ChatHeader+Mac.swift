@@ -14,7 +14,8 @@ extension ChatHeader {
                 .frame(maxWidth: .infinity, alignment: .leading)
             macPrivateToggle
                 .narrowed(hasBegun)
-            ShareLink(item: presenter.chatExportText) {
+            let export = presenter.chatExport
+            ShareLink(item: export, preview: SharePreview(export.title)) {
                 Label(Strings.share, systemImage: "square.and.arrow.up")
                     .font(.hearth(.subheadline))
                     .foregroundStyle(HearthColor.ink)

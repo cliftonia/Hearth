@@ -8,11 +8,14 @@ struct MarkdownSection: View {
     static let paragraphLineSpacing: CGFloat = 6
 
     let markdown: String
+    /// Whether the text is still being written. Its last block then changes with every word, and is not kept.
+    var isStreaming = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: HearthSpacing.s12) {
-            ForEach(ParsedMarkdown.blocks(from: markdown)) { block in
-                view(for: block.kind)
+        let blocks = ParsedMarkdown.blocks(from: markdown, isStreaming: isStreaming)
+        return VStack(alignment: .leading, spacing: HearthSpacing.s12) {
+            ForEach(blocks) { block in
+                view(for: block.kind, isWriting: isStreaming && block.id == blocks.last?.id)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -25,25 +28,27 @@ struct MarkdownSection: View {
     }
 
     /// The view for one block of the reply.
+    ///
+    /// - Parameter isWriting: Whether the block is the one still being written.
     @ViewBuilder
-    private func view(for kind: MarkdownBlockKind) -> some View {
+    private func view(for kind: MarkdownBlockKind, isWriting: Bool) -> some View {
         switch kind {
         case .heading(let level, let text):
-            Text(Self.inline(text))
+            Text(Self.inline(text, isStreaming: isWriting))
                 .font(HearthFont.heading(level: level))
                 .foregroundStyle(HearthColor.ink)
                 .accessibilityAddTraits(.isHeader)
         case .paragraph(let text):
-            Text(Self.inline(text))
+            Text(Self.inline(text, isStreaming: isWriting))
                 .font(.hearth(.body))
                 .foregroundStyle(HearthColor.ink)
                 .lineSpacing(Self.paragraphLineSpacing)
         case .code(let language, let text):
-            CodeBlockSection(language: language, code: text)
+            CodeBlockSection(language: language, code: text, isWriting: isWriting)
         case .list(let isOrdered, let items):
-            ListSection(isOrdered: isOrdered, items: items)
+            ListSection(isOrdered: isOrdered, items: items, isWriting: isWriting)
         case .quote(let text):
-            Text(Self.inline(text))
+            Text(Self.inline(text, isStreaming: isWriting))
                 .font(.hearth(.body))
                 .foregroundStyle(HearthColor.mute)
                 .padding(.leading, HearthSpacing.s12)
@@ -51,7 +56,7 @@ struct MarkdownSection: View {
                     Rectangle().fill(HearthColor.line).frame(width: Self.quoteBarWidth)
                 }
         case .table(let header, let rows):
-            TableSection(header: header, rows: rows)
+            TableSection(header: header, rows: rows, isWriting: isWriting)
         case .math(let latex):
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(MathTransformer().readable(latex))
@@ -66,8 +71,8 @@ struct MarkdownSection: View {
     }
 
     /// Bold, italic, inline code and links; text that does not parse is shown as written.
-    static func inline(_ text: String) -> AttributedString {
-        ParsedMarkdown.inline(text)
+    static func inline(_ text: String, isStreaming: Bool = false) -> AttributedString {
+        ParsedMarkdown.inline(text, isStreaming: isStreaming)
     }
 }
 
@@ -92,6 +97,9 @@ private struct TableSection: View {
 
     let header: [String]
     let rows: [[String]]
+    /// Whether the table is still being written, in which case its last row is not kept: the heading, while there
+    /// are no rows yet.
+    let isWriting: Bool
 
     @State private var tableWidth: CGFloat = 0
     @State private var visibleWidth: CGFloat = 0
@@ -102,7 +110,7 @@ private struct TableSection: View {
             Grid(alignment: .leading, horizontalSpacing: HearthSpacing.s18, verticalSpacing: HearthSpacing.s10) {
                 GridRow {
                     ForEach(Self.cells(header)) { cell in
-                        Text(MarkdownSection.inline(cell.text))
+                        Text(MarkdownSection.inline(cell.text, isStreaming: isWriting && rows.isEmpty))
                             .font(.hearth(.body).weight(.semibold))
                             .foregroundStyle(HearthColor.ink)
                     }
@@ -112,7 +120,7 @@ private struct TableSection: View {
                         .gridCellUnsizedAxes(.horizontal)
                     GridRow {
                         ForEach(row.cells) { cell in
-                            Text(MarkdownSection.inline(cell.text))
+                            Text(MarkdownSection.inline(cell.text, isStreaming: isWriting && row.id == rows.count - 1))
                                 .font(.hearth(.body))
                                 .foregroundStyle(HearthColor.ink)
                         }
@@ -150,6 +158,8 @@ private struct ListSection: View {
 
     let isOrdered: Bool
     let items: [String]
+    /// Whether the list is still being written, in which case its last item is not kept.
+    let isWriting: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: HearthSpacing.s6) {
@@ -159,7 +169,7 @@ private struct ListSection: View {
                         .font(.hearth(.body).monospacedDigit())
                         .foregroundStyle(HearthColor.mute)
                         .accessibilityHidden(!isOrdered)
-                    Text(MarkdownSection.inline(item.text))
+                    Text(MarkdownSection.inline(item.text, isStreaming: isWriting && item.id == items.count - 1))
                         .font(.hearth(.body))
                         .foregroundStyle(HearthColor.ink)
                         .lineSpacing(MarkdownSection.paragraphLineSpacing)

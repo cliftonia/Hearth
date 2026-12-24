@@ -6,6 +6,8 @@ import UIKit
 struct CodeBlockSection: View {
     let language: String?
     let code: String
+    /// Whether the code is still being written, in which case its colouring is not kept.
+    var isWriting = false
 
     @State private var copyCount = 0
     @State private var isExpanded = false
@@ -24,7 +26,7 @@ struct CodeBlockSection: View {
             .padding(.trailing, HearthSpacing.s4)
             Hairline()
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(ParsedMarkdown.code(code, language: language))
+                Text(ParsedMarkdown.code(code, language: language, isStreaming: isWriting))
                     .font(HearthFont.code)
                     .textSelection(.enabled)
                     .padding(HearthSpacing.s12)
@@ -33,7 +35,7 @@ struct CodeBlockSection: View {
         .cardSurface()
         .haptic(.success, trigger: copyCount)
         .sheet(isPresented: $isExpanded) {
-            CodeSheet(language: language, code: code)
+            CodeSheet(language: language, code: code, isWriting: isWriting)
         }
     }
 
@@ -70,6 +72,7 @@ private struct CodeBarButton: View {
 private struct CodeSheet: View {
     let language: String?
     let code: String
+    let isWriting: Bool
 
     @State private var copyCount = 0
     @Environment(\.dismiss) private var dismiss
@@ -78,7 +81,7 @@ private struct CodeSheet: View {
         VStack(spacing: 0) {
             SheetHeader(title: language ?? Strings.code) { dismiss() }
             ScrollView([.horizontal, .vertical]) {
-                Text(ParsedMarkdown.code(code, language: language))
+                Text(ParsedMarkdown.code(code, language: language, isStreaming: isWriting))
                     .font(HearthFont.code)
                     .textSelection(.enabled)
                     .padding(HearthSpacing.s16)

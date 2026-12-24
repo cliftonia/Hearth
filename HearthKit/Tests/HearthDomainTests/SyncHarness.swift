@@ -128,6 +128,8 @@ final class SyncDevice {
     /// Milliseconds since 1970 by this device's clock.
     var now: Int64
     var busy: Set<Conversation.ID> = []
+    /// Run each time sync asks whether a chat is being written, before it is answered.
+    var beforeBusyCheck: (@MainActor () -> Void)?
     private(set) var appliedRemotely: [Set<SyncItemKey>] = []
     private(set) var reported: [SyncLocalChangeKind] = []
     /// The chats each sync reported as new answers to scheduled tasks.
@@ -177,7 +179,7 @@ final class SyncDevice {
                 changes: { [hub = self.hub] in try await hub.value.provider.changes($0, $1, $2) },
                 put: { [hub = self.hub] in try await hub.value.provider.put($0, $1, $2, $3) }
             ),
-            isBusy: { [unowned self] in self.busy.contains($0) },
+            isBusy: { [unowned self] in self.isBusy($0) },
             didApplyRemote: { [unowned self] in self.appliedRemotely.append($0) },
             didReceiveTaskResults: { [unowned self] in self.taskResults.append($0) }
         )
@@ -199,6 +201,11 @@ final class SyncDevice {
             delete: { id in files.update { $0[id] = nil } },
             deleteAll: { files.value = [:] }
         )
+    }
+
+    private func isBusy(_ id: Conversation.ID) -> Bool {
+        beforeBusyCheck?()
+        return busy.contains(id)
     }
 
     /// The clock's time, then a millisecond later for the next caller, so every stamp is distinct.

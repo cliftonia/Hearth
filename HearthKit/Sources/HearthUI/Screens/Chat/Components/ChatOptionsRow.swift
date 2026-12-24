@@ -67,20 +67,32 @@ struct ChatOptionsRow: View {
         .buttonStyle(.plain)
         .dropdown(isOpen: viewModel.openDropdown == .projects) {
             DropdownPanel {
-                ForEach(presenter.projectChoices) { project in
-                    choice(project.name, systemImage: "folder", isChosen: project.id == chosen?.id, projectID: project.id)
-                }
-                DropdownDivider()
-                    .folded(presenter.projectChoices.isEmpty)
-                choice(Strings.noProject, systemImage: "tray", isChosen: chosen == nil, projectID: nil)
-                DropdownRow(title: Strings.newProjectEllipsis, systemImage: "folder.badge.plus") {
-                    viewModel.openDropdown = nil
-                    presenter.newProjectAction()
+                // With more projects than there is room for, the rows scroll.
+                ViewThatFits(in: .vertical) {
+                    projectColumn
+                    ScrollView { projectColumn }
                 }
             }
         }
         .accessibilityLabel(Strings.projectChooserLabel)
         .accessibilityValue(title)
+    }
+
+    /// The menu's rows as one view, so that it is the whole column that is asked whether it fits, and not each row.
+    private var projectColumn: some View {
+        let chosen = presenter.chatProject
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(presenter.projectChoices) { project in
+                choice(project.name, systemImage: "folder", isChosen: project.id == chosen?.id, projectID: project.id)
+            }
+            DropdownDivider()
+                .folded(presenter.projectChoices.isEmpty)
+            choice(Strings.noProject, systemImage: "tray", isChosen: chosen == nil, projectID: nil)
+            DropdownRow(title: Strings.newProjectEllipsis, systemImage: "folder.badge.plus") {
+                presenter.viewModel.openDropdown = nil
+                presenter.newProjectAction()
+            }
+        }
     }
 
     /// One place the chat can be begun in, ticked when it is the one chosen.

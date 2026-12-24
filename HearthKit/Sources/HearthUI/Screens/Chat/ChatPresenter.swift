@@ -136,6 +136,9 @@ final class ChatPresenter {
 
     /// Sends what is in the composer. If a sent message was being edited, it and everything after it are replaced.
     func sendAction() async {
+        // Dictation ends before the draft is read: its last words would otherwise be written back into the composer
+        // after it had been cleared.
+        await stopDictation()
         guard viewModel.canSend, !viewModel.isStreaming else {
             return
         }
@@ -165,12 +168,14 @@ final class ChatPresenter {
         await submit(Message(role: .user, text: text, imagesJPEG: imagesJPEG), style: style, onDelta: onDelta)
     }
 
-    /// Adds the user's message and streams the reply.
+    /// Adds the user's message and streams the reply. A reply still on its way, as when words are spoken while one
+    /// is being written, is stopped first and what arrived of it kept.
     func submit(_ message: Message, style: ReplyStyle = .chat, onDelta: (@MainActor (String) -> Void)? = nil) async {
         guard let model = viewModel.selectedModel else {
             showError(ErrorViewConfiguration(from: ChatError.noModelSelected))
             return
         }
+        await stopAction()
         await stopDictation()
         let conversation = viewModel.conversation
         let isFirstMessage = conversation.messages.isEmpty
@@ -236,9 +241,10 @@ final class ChatPresenter {
         }
         // A picture is asked for again from the picture server, not from the chat model.
         if previous?.isPicture == true || (previous == nil && viewModel.isPictureMode) {
+            let id = viewModel.conversation.id
             viewModel.conversation = viewModel.conversation.updating(messages: Array(messages.dropLast()))
             await submitPicture(asked)
-            await restore(previous)
+            await restore(previous, in: id)
             return
         }
         viewModel.conversation = viewModel.conversation.updating(messages: messages)
@@ -264,9 +270,16 @@ final class ChatPresenter {
 
     /// Stops whatever is under way and clears the screen for a fresh conversation with the same model.
     ///
+    /// What was being written in a chat that had not begun stays in the composer: the new chat is, in effect, the
+    /// same empty one, and there is no going back to the other for its words.
+    ///
     /// - Parameter projectID: The project the new chat belongs to; `nil` for an ordinary chat.
     func newChatAction(in projectID: Project.ID? = nil) async {
+        let left = viewModel.conversation
         await show(Conversation(modelID: viewModel.selectedModel?.id, projectID: projectID))
+        if left.messages.isEmpty {
+            restoreDraft(of: left.id)
+        }
     }
 
     /// Opens a saved conversation, and switches to the model it was held with if the server still offers it.

@@ -106,6 +106,23 @@ struct MemoryStoreTests {
         }
     }
 
+    @Test func `two changes under way at once are written in the order they were made`() async {
+        let disk = Box<[Memory]>([])
+        let store = MemoryStore(provider: MemoryDataProvider(load: { [] }, save: { memories in
+            // The first write is the slow one, as a disk may make it.
+            if memories.count == 1 {
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            disk.value = memories
+        }))
+
+        let first = Task { await store.apply(.save("Lives in Brisbane."), isFromUser: true) }
+        let second = Task { await store.apply(.save("Drinks tea."), isFromUser: true) }
+        _ = await (first.value, second.value)
+
+        #expect(disk.value.map(\.text) == ["Lives in Brisbane.", "Drinks tea."])
+    }
+
     @Test func `a refused change writes nothing`() async {
         let saved = Recorder<[Memory]>()
         let store = MemoryStore(provider: MemoryDataProvider(load: { [] }, save: { saved.record($0) }))
