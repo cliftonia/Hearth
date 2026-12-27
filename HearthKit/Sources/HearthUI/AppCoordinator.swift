@@ -98,6 +98,9 @@ public final class AppCoordinator {
         dependencies.syncHooks.isBusy = { chatPresenter.isWriting($0) }
         let syncStore = dependencies.syncStore
         sidebarPresenter.isSyncOn = { syncStore.settings.isActive }
+        sidebarPresenter.showsCloudUsage = { [chatPresenter] in chatPresenter.showsCloudUsage }
+        sidebarPresenter.cloudUsagePercent = { [chatPresenter] in chatPresenter.cloudUsageStore.usage?.mostUsedPercent }
+        sidebarPresenter.usageAction = { [chatPresenter] in Task { await chatPresenter.usageAction() } }
         dependencies.syncHooks.didApplyRemote = { keys in
             let ids = Set(keys.filter { $0.kind == .conversation }.compactMap(\.uuid).map { Conversation.ID($0) })
             guard !ids.isEmpty else {

@@ -2,7 +2,7 @@ import HearthDomain
 import SwiftUI
 
 /// The row beneath a Mac's composer, as wide as it. At its trailing end stand the model that will answer and,
-/// while a cloud model is chosen and a key for asking is saved, the ring that shows how much of the cloud plan is
+/// while a cloud model is chosen and a key for asking is saved, the small bar that shows how much of the cloud plan is
 /// used. Under a new chat its leading end holds the project the chat is to be begun in; a chat that has begun is
 /// moved from its own menu, and a line stands there saying that what is answered may be wrong.
 struct ChatOptionsRow: View {
@@ -25,7 +25,7 @@ struct ChatOptionsRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             ModelChip(presenter: presenter)
             if presenter.showsCloudUsage {
-                UsageRingButton(percent: presenter.cloudUsageStore.usage?.mostUsedPercent) {
+                UsageBarButton(percent: presenter.cloudUsageStore.usage?.mostUsedPercent) {
                     Task { await presenter.usageAction() }
                 }
             }

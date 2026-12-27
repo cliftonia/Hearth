@@ -1,3 +1,4 @@
+import HearthDomain
 import SwiftUI
 
 // A Mac's chat list: rows that begin a chat, search, show the projects and open the scheduled tasks in place of the
@@ -7,6 +8,9 @@ extension SidebarView {
     private static let badgeDiameter: CGFloat = 28
     /// How far the initial may shrink to stay inside its badge.
     private static let leastInitialScale: CGFloat = 0.6
+    private static let fullPercent: CGFloat = 100
+    /// Where the usage ring starts: at the top, as a clock's hand does.
+    private static let ringStartAngle = Angle.degrees(-90)
 
     // MARK: Navigation
 
@@ -113,29 +117,63 @@ extension SidebarView {
             let shape = RoundedRectangle(cornerRadius: HearthRadius.row, style: .continuous)
             VStack(spacing: 0) {
                 Hairline()
-                Button(action: presenter.settingsAction) {
-                    HStack(spacing: HearthSpacing.s10) {
-                        accountBadge(initial: account.initial)
-                        Text(account.name ?? Strings.settings)
-                            .font(HearthFont.listRow)
-                            .foregroundStyle(HearthColor.ink)
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        statusDot(isOnline: status.isOnline)
+                HStack(spacing: 0) {
+                    Button(action: presenter.settingsAction) {
+                        HStack(spacing: HearthSpacing.s10) {
+                            accountBadge(initial: account.initial)
+                            Text(account.name ?? Strings.settings)
+                                .font(HearthFont.listRow)
+                                .foregroundStyle(HearthColor.ink)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            statusDot(isOnline: status.isOnline)
+                        }
+                        .padding(.horizontal, HearthSpacing.s10)
+                        .padding(.vertical, HearthSpacing.s8)
+                        .contentShape(Rectangle())
+                        .hoverHighlight(shape)
                     }
-                    .padding(.horizontal, HearthSpacing.s10)
-                    .padding(.vertical, HearthSpacing.s8)
-                    .contentShape(Rectangle())
-                    .hoverHighlight(shape)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Strings.settings)
+                    .accessibilityValue(Strings.serverStatusValue(host: status.host, detail: status.detail))
+                    usageRing
                 }
-                .buttonStyle(.plain)
                 .padding(.horizontal, HearthSpacing.s8)
                 .padding(.top, HearthSpacing.s8)
                 .padding(.bottom, HearthSpacing.s10)
-                .accessibilityLabel(Strings.settings)
-                .accessibilityValue(Strings.serverStatusValue(host: status.host, detail: status.detail))
             }
         }
+    }
+
+    /// How much of the cloud plan is used, as a small ring at the row's end that opens the usage sheet. It takes no
+    /// room while the open chat shows no usage.
+    private var usageRing: some View {
+        let percent = presenter.cloudUsagePercent()
+        let isNearlySpent = (percent ?? 0) >= CloudUsage.nearlySpentPercent
+        let value = percent.map { Strings.usageRingValue(number: $0) } ?? ""
+        return Button(action: presenter.usageAction) {
+            ZStack {
+                Circle()
+                    .stroke(HearthColor.line, lineWidth: HearthSize.usageRingSmallLine)
+                Circle()
+                    .trim(from: 0, to: CGFloat(percent ?? 0) / Self.fullPercent)
+                    .stroke(
+                        isNearlySpent ? HearthColor.danger : HearthColor.pine,
+                        style: StrokeStyle(lineWidth: HearthSize.usageRingSmallLine, lineCap: .round)
+                    )
+                    .rotationEffect(Self.ringStartAngle)
+            }
+            .frame(width: HearthSize.usageRingSmall, height: HearthSize.usageRingSmall)
+            .padding(HearthSpacing.s10)
+            .contentShape(Rectangle())
+            .hoverHighlight(Circle())
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy, value: percent)
+        .help(value.isEmpty ? Strings.usageRingLabel : value)
+        .accessibilityLabel(Strings.usageRingLabel)
+        .accessibilityValue(value)
+        .folded(!presenter.showsCloudUsage())
     }
 
     /// The user's initial on a soft round fill, or the settings' own symbol while no name has been given. Both stay

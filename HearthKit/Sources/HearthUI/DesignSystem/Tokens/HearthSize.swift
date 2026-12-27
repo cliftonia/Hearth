@@ -36,6 +36,11 @@ enum HearthSize {
     static let usageRingLine: CGFloat = 3
     /// The bar that shows how full one of the cloud plan's limits is.
     static let usageBar: CGFloat = 8
+    /// The small ring at the foot of a Mac's chat list that shows the same, and the width of its line.
+    static let usageRingSmall: CGFloat = 16
+    static let usageRingSmallLine: CGFloat = 2
+    /// The small bar beside the model's name on a Mac that shows the same at a glance.
+    static let usagePill = CGSize(width: 28, height: 10)
 
     // MARK: Layout
 

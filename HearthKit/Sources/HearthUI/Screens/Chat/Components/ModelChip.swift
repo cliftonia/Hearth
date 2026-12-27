@@ -68,10 +68,17 @@ struct ModelChip: View {
         .padding(.vertical, isLarge ? HearthSpacing.s6 : 0)
         .frame(minHeight: HearthSize.optionChip.height)
         // The quiet fill of the plus button beside it, so that it reads as a label that can be changed and leaves the
-        // brand colour to the one button that sends.
-        .background(HearthColor.glassControl, in: shape(isLarge: isLarge))
+        // brand colour to the one button that sends. On a Mac it is plain words until the pointer is over it or its
+        // menu is open.
+        .background(isFilled ? HearthColor.glassControl : .clear, in: shape(isLarge: isLarge))
         .minimumHitTarget()
         .hoverHighlight(shape(isLarge: isLarge))
+    }
+
+    /// Whether the chip stands on a fill of its own: always on an iPhone or iPad, and on a Mac only while its menu
+    /// is open.
+    private var isFilled: Bool {
+        !MacWindow.isUsed || presenter.viewModel.openDropdown == .models
     }
 
     /// A capsule while the chip is one line high, and a card's corners when it is two.

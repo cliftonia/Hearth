@@ -41,6 +41,13 @@ final class SidebarPresenter {
     let logger = Logger(for: SidebarPresenter.self)
     /// Whether chats are being synced, in which case deleting one removes it from every device. Set by the coordinator.
     var isSyncOn: @MainActor () -> Bool = { false }
+    /// Whether the open chat shows how much of the cloud plan is used, and so whether the foot's ring is shown. Set by
+    /// the coordinator, as the two below are.
+    var showsCloudUsage: @MainActor () -> Bool = { false }
+    /// How full the fullest of the cloud plan's limits is, from 0 to 100; `nil` until the service has answered.
+    var cloudUsagePercent: @MainActor () -> Int? = { nil }
+    /// Opens the usage sheet.
+    var usageAction: @MainActor () -> Void = {}
 
     init(
         conversationStore: ConversationStore,
