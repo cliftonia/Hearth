@@ -151,6 +151,7 @@ extension SidebarView {
         let percent = presenter.cloudUsagePercent()
         let isNearlySpent = (percent ?? 0) >= CloudUsage.nearlySpentPercent
         let value = percent.map { Strings.usageRingValue(number: $0) } ?? ""
+        let isShown = presenter.showsCloudUsage()
         return Button(action: presenter.usageAction) {
             ZStack {
                 Circle()
@@ -173,7 +174,9 @@ extension SidebarView {
         .help(value.isEmpty ? Strings.usageRingLabel : value)
         .accessibilityLabel(Strings.usageRingLabel)
         .accessibilityValue(value)
-        .folded(!presenter.showsCloudUsage())
+        // Folding takes its height away; its width goes too, so the row's dot stands at the row's end.
+        .frame(width: isShown ? nil : 0)
+        .folded(!isShown)
     }
 
     /// The user's initial on a soft round fill, or the settings' own symbol while no name has been given. Both stay

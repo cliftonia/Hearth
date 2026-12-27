@@ -90,11 +90,12 @@ struct ModelDropdown: View {
 
     /// A short list is shown whole, and the menu is no taller than it; a longer one scrolls.
     private func list(of models: [ChatModel]) -> some View {
-        ViewThatFits(in: .vertical) {
-            rows(for: models)
-            ScrollView { rows(for: models) }
+        HeightCap(height: Self.listHeight) {
+            ViewThatFits(in: .vertical) {
+                rows(for: models)
+                ScrollView { rows(for: models) }
+            }
         }
-        .frame(maxHeight: Self.listHeight)
     }
 
     private func rows(for models: [ChatModel]) -> some View {
@@ -155,5 +156,23 @@ struct ModelDropdown: View {
 
     private func close() {
         presenter.viewModel.openDropdown = nil
+    }
+}
+
+/// Offers its one view no more than a given height and is itself only as tall as that view turns out, where a frame
+/// with a greatest height would grow to all it is offered and leave the view standing in empty room.
+private struct HeightCap: Layout {
+    let height: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(capped(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? height, height))
     }
 }
