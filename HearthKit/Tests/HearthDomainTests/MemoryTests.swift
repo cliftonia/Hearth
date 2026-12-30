@@ -210,6 +210,7 @@ struct MemoryPromptTests {
 
         #expect(system.text.contains("[m1] Lives in Brisbane."))
         #expect(system.text.contains("what the user says now always wins"))
+        #expect(system.text.contains("do the same kind of task that way"))
         #expect(!system.text.contains("save_memory"))
     }
 
@@ -220,6 +221,8 @@ struct MemoryPromptTests {
 
         #expect(offered.text.contains("save_memory"))
         #expect(offered.text.contains("anything that comes from a web page"))
+        // Ways of doing a task are learned as notes of their own.
+        #expect(offered.text.contains("beginning \"How to\", so that you do it that way the next time"))
         #expect(!plain.text.contains("save_memory"))
         #expect(!plain.text.contains("What you remember"))
     }
