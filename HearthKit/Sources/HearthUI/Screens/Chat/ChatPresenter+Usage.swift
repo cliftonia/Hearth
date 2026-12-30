@@ -6,8 +6,9 @@ extension ChatPresenter {
     var cloudUsageStore: CloudUsageStore { dependencies.cloudUsageStore }
 
     /// Whether the ring is shown: only a cloud model draws on the plan, and only a key lets the plan be asked about.
+    /// While pictures are being made it is not, as they are made by the picture model and draw nothing from the plan.
     var showsCloudUsage: Bool {
-        viewModel.selectedModel?.isCloud == true && cloudUsageStore.hasKey
+        !viewModel.isPictureMode && viewModel.selectedModel?.isCloud == true && cloudUsageStore.hasKey
     }
 
     /// Opens the usage sheet and asks the service afresh, if it was not asked just now.

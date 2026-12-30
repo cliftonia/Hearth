@@ -112,6 +112,14 @@ struct CloudUsageUITests {
         #expect(cloud.askedCount == 1)
     }
 
+    @Test func `no ring is shown while pictures are being made`() {
+        let subject = chat(model: Self.cloudModel, cloud: CloudUsageFixture(key: "key"))
+
+        subject.viewModel.isPictureMode = true
+
+        #expect(!subject.showsCloudUsage)
+    }
+
     @Test func `the ring follows the model chosen`() {
         let subject = chat(model: Self.cloudModel, cloud: CloudUsageFixture(key: "key"))
         #expect(subject.showsCloudUsage)
