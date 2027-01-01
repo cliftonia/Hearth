@@ -33,8 +33,9 @@ final class SyncScheduler {
     private var wantsAnotherPass = false
     /// Whether the app is in front of the user, which is when the quiet passes run.
     private var isActive = false
-    /// Whether the app has read its chats, projects and memories. Nothing is synced before, so that what arrives
-    /// is never weighed against an empty list.
+    /// Whether the app has read its chats, projects and memories, all of them. Nothing is synced before, nor at a
+    /// launch at which some could not be read, so that what arrives is never weighed against an empty list or
+    /// one with things missing, and written over what is still on disk.
     private(set) var isReady = false
 
     init(store: SyncStore, interactor: SyncInteractor, timing: Timing = Timing()) {
@@ -49,8 +50,16 @@ final class SyncScheduler {
     var isPolling: Bool { pollTask != nil }
 
     /// The app has read its data: sync for the first time, if sync is on.
-    func appDidLoad() {
-        isReady = true
+    ///
+    /// - Parameter isComplete: Whether everything saved was read. Where it was not, as when a project's files
+    ///   could not be moved at this launch, nothing is synced until a later reading is whole.
+    func appDidLoad(isComplete: Bool = true) {
+        isReady = isComplete
+        guard isComplete else {
+            logger.notice("Not everything saved could be read; nothing is synced until it can be")
+            stopPolling()
+            return
+        }
         appBecameActive()
     }
 
@@ -108,14 +117,14 @@ final class SyncScheduler {
     }
 
     /// One sync for a background refresh, which may come before the app has read anything: the data is read first
-    /// with `loadStores`, then one sync runs, and the journal is written before this returns.
-    func backgroundSync(loadStores: @MainActor () async -> Void) async {
+    /// with `loadStores`, then one sync runs, and the journal is written before this returns. Nothing is synced
+    /// if `loadStores` says that not everything saved could be read.
+    func backgroundSync(loadStores: @MainActor () async -> Bool) async {
         guard isEnabled else {
             return
         }
         if !isReady {
-            await loadStores()
-            isReady = true
+            isReady = await loadStores()
         }
         await syncNow()
         await store.flush()

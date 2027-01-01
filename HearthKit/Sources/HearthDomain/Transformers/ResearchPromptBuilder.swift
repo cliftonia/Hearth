@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Writes what the model is asked at each step of research: what to search for, what a page says, whether
 /// anything is missing, and the report itself.
@@ -185,7 +186,7 @@ public struct ResearchPromptBuilder: Sendable {
             .suffix(ResearchLimits.maximumContextMessages)
             .map { message in
                 let speaker = message.role == .user ? "User" : "Assistant"
-                let text = message.text.split(whereSeparator: \.isNewline).joined(separator: " ")
+                let text = message.text.singleLine
                 return "\(speaker): \(text.prefix(ResearchLimits.maximumContextCharacters))"
             }
         return lines.isEmpty ? "" : "Earlier in the conversation, for background only:\n" + lines.joined(separator: "\n")

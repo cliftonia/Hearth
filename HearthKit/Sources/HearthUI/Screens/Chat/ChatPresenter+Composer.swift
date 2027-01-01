@@ -10,7 +10,8 @@ enum ComposerPrimaryKind: Hashable {
     case voice
 }
 
-// The composer's main button, which stops, sends or starts a voice conversation as the moment needs.
+// The composer's main button, which stops, sends or starts a voice conversation as the moment needs; its search
+// switch; and the photos attached to what is being written.
 extension ChatPresenter {
     var primaryKind: ComposerPrimaryKind {
         if viewModel.isStreaming {
@@ -29,5 +30,20 @@ extension ChatPresenter {
         case .voice:
             voiceAction()
         }
+    }
+
+    func toggleSearchAction() {
+        viewModel.isSearchEnabled.toggle()
+    }
+
+    func addImagesAction(_ imagesJPEG: [Data]) {
+        viewModel.pendingImagesJPEG.append(contentsOf: imagesJPEG)
+    }
+
+    func removeImageAction(at index: Int) {
+        guard viewModel.pendingImagesJPEG.indices.contains(index) else {
+            return
+        }
+        viewModel.pendingImagesJPEG.remove(at: index)
     }
 }

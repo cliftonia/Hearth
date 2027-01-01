@@ -23,6 +23,9 @@ struct ChatView: View {
     @State private var footInset: CGFloat = 0
     /// Whether the conversation rests at its latest message, and not where the reader scrolled back to.
     @State private var isAtFoot = true
+    /// The message just scrolled to, from the list of bookmarks or from a search across the chats, marked for a
+    /// moment so that it is found at a glance.
+    @State private var highlightedMessageID: Message.ID?
 
     var body: some View {
         let viewModel = presenter.viewModel
@@ -85,6 +88,15 @@ struct ChatView: View {
         .sheet(isPresented: Bindable(viewModel).isUsagePresented) {
             UsageSheet(presenter: presenter)
         }
+        .sheet(item: Bindable(viewModel).promptBlanks) { request in
+            PromptBlanksSheet(presenter: presenter, request: request)
+        }
+        .sheet(item: Bindable(viewModel).comparedMessageID) { id in
+            CompareSheet(presenter: presenter, messageID: id)
+        }
+        .sheet(isPresented: Bindable(viewModel).isBookmarksPresented) {
+            BookmarksSheet(presenter: presenter)
+        }
         .task { await presenter.loadAction() }
     }
 
@@ -104,11 +116,7 @@ struct ChatView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     messageStack(messages, viewModel: viewModel)
-                    // Nothing to see: a place to scroll to that is always the end.
-                    Color.clear
-                        .frame(height: 0)
-                        .id(Self.endID)
-                        .accessibilityHidden(true)
+                    endMark
                 }
                 .padding(.horizontal, HearthSpacing.s16)
                 .padding(.vertical, HearthSpacing.s12)
@@ -122,9 +130,10 @@ struct ChatView: View {
             .scrollDismissesKeyboard(.interactively)
             // A chat opens at its latest reply. The composer floats over the foot of the conversation and is measured
             // only once it is laid out, so the place is found again then, rather than left where the first pass put it.
+            // A chat opened at one of its messages, as from a search, rests on that message instead.
             .onChange(of: viewModel.conversation.id, initial: true) {
                 Task { @MainActor in
-                    proxy.scrollTo(Self.endID, anchor: .bottom)
+                    scrollToRest(proxy)
                 }
             }
             // When the keyboard rises, or the composer grows a line, the end of the conversation rises with it
@@ -146,6 +155,8 @@ struct ChatView: View {
                 }
             }
             .onChange(of: messages.count) {
+                // A message sent or begun brings the reader back to the foot, wherever a jump had taken them.
+                isAtFoot = true
                 if let id = messages.last?.id {
                     withAnimation(.snappy) {
                         proxy.scrollTo(id, anchor: .bottom)
@@ -157,17 +168,44 @@ struct ChatView: View {
                     proxy.scrollTo(Self.followUpsID, anchor: .bottom)
                 }
             }
+            .modifier(MessageJump(presenter: presenter, proxy: proxy, isAtFoot: $isAtFoot, highlightedID: $highlightedMessageID))
         }
+    }
+
+    /// Puts a chat that has just taken the screen where it rests: at the message it was opened for, which is the
+    /// one marked if it is one of the chat's, and otherwise at its end.
+    private func scrollToRest(_ proxy: ScrollViewProxy) {
+        if let id = highlightedMessageID, presenter.viewModel.conversation.messages.contains(where: { $0.id == id }) {
+            proxy.scrollTo(id, anchor: .top)
+        } else {
+            proxy.scrollTo(Self.endID, anchor: .bottom)
+        }
+    }
+
+    /// Nothing to see: a place to scroll to that is always the end.
+    private var endMark: some View {
+        Color.clear
+            .frame(height: 0)
+            .id(Self.endID)
+            .accessibilityHidden(true)
     }
 
     /// The messages one under another, then the latest notice and the suggested questions.
     private func messageStack(_ messages: [Message], viewModel: ChatViewModel) -> some View {
-        LazyVStack(alignment: .leading, spacing: Self.messageSpacing) {
+        // The message a long chat is now sent from; what came before it reaches the model as a summary.
+        let checkpointID = ChatCompactor.checkpointID(in: messages)
+        return LazyVStack(alignment: .leading, spacing: Self.messageSpacing) {
             ForEach(messages) { message in
-                messageSection(message, isLast: message.id == messages.last?.id, viewModel: viewModel)
-                    .id(message.id)
+                VStack(spacing: 0) {
+                    SummaryNoticeLine()
+                        .padding(.bottom, Self.messageSpacing)
+                        .folded(message.id != checkpointID)
+                    messageSection(message, isLast: message.id == messages.last?.id, viewModel: viewModel)
+                }
+                .jumpHighlight(message.id == highlightedMessageID)
+                .id(message.id)
             }
-            if let notice = viewModel.memoryNotice {
+            if let notice = presenter.shownMemoryNotice {
                 MemoryNoticeSection(notice: notice)
             }
             if !viewModel.followUps.isEmpty, !viewModel.isStreaming {
@@ -179,7 +217,7 @@ struct ChatView: View {
             }
         }
         .animation(.snappy, value: viewModel.followUps)
-        .animation(.snappy, value: viewModel.memoryNotice)
+        .animation(.snappy, value: presenter.shownMemoryNotice)
     }
 
     /// One message, with the passing state and the actions that apply to it.
@@ -194,10 +232,29 @@ struct ChatView: View {
             speakAction: presenter.isSpeechAvailable ? { Task { await presenter.speakAction(message.id) } } : nil,
             editAction: viewModel.isStreaming ? nil : { presenter.editAction(message.id) },
             retryAction: isLast ? { Task { await presenter.regenerateAction() } } : nil,
-            versionAction: viewModel.isStreaming ? nil : { index in Task { await presenter.selectVersionAction(index, of: message.id) } },
+            copyAction: { presenter.copyAction(message.text) },
+            versionAction: viewModel.isStreaming ? nil : { offset in Task { await presenter.stepReplyVersionAction(of: message.id, by: offset) } },
             canvasAction: { index in presenter.canvasAction(CanvasReference(messageID: message.id, index: index)) },
-            savePictureAction: { await presenter.savePictureAction($0) }
+            savePictureAction: { await presenter.savePictureAction($0) },
+            threadVersion: presenter.versionPlace(of: message.id),
+            canSwitchThreadVersion: presenter.canSwitchVersion,
+            threadVersionAction: { offset in Task { await presenter.switchVersionAction(at: message.id, by: offset) } },
+            anotherModel: anotherModel(for: message),
+            compareAction: presenter.canCompare(message) ? { presenter.compareAction(message.id) } : nil,
+            versionModelName: ReplyComparison.shownModelName(of: message),
+            bookmarkAction: { Task { await presenter.toggleBookmarkAction(message.id) } }
         )
+    }
+
+    /// The models another answer to the given reply can be asked of; `nil` where none can be asked.
+    private func anotherModel(for message: Message) -> AnotherModelMenu.Configuration? {
+        guard presenter.canAskAnotherModel(for: message) else {
+            return nil
+        }
+        let chatModelID = presenter.viewModel.selectedModel?.id
+        return AnotherModelMenu.Configuration(models: presenter.models, customProviderName: presenter.customProviderName, chatModelID: chatModelID) { model in
+            Task { await presenter.askAnotherModelAction(model) }
+        }
     }
 }
 

@@ -68,6 +68,7 @@ extension ChatPresenter {
     func quietAction() async {
         await stopAction()
         await settleNaming()
+        await settleLearning()
         await stopSpeaking()
         await stopDictation()
     }

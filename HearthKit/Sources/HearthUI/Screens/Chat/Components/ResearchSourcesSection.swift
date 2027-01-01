@@ -1,3 +1,4 @@
+import HearthCore
 import HearthDomain
 import SwiftUI
 
@@ -13,7 +14,7 @@ struct SourceViewConfiguration: Hashable, Identifiable {
     static func list(from sources: [SearchSource]) -> [SourceViewConfiguration] {
         sources.enumerated().map { index, source in
             let host = ResearchSourceSelector.site(of: source.url)
-            let title = source.title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            let title = source.title.collapsingWhitespace
             return SourceViewConfiguration(
                 id: source.url,
                 number: index + 1,

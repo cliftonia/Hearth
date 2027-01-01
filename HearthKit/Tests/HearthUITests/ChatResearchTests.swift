@@ -46,7 +46,9 @@ struct ChatResearchTests {
         }
 
         func makeTestSubject() -> ChatPresenter {
-            let (plans, replies, page) = (plans, replies, page)
+            let plans = plans
+            let replies = replies
+            let page = page
             let researchChat = ChatDataProvider(
                 fetchModels: { _ in [] },
                 streamChat: { _, _ in
@@ -77,24 +79,14 @@ struct ChatResearchTests {
                 complete: { _, _ in "" }
             )
             let search = SearchDataProvider(fetchPage: page) { _, _ in Fixture.sources }
-            let subject = ChatPresenter(dependencies: ChatPresenter.Dependencies(
-                chat: ChatInteractor(chat: ordinaryChat, search: SearchDataProvider { _, _ in [] }),
-                speech: PresenterFixtures.speech,
-                image: PresenterFixtures.image,
-                research: ResearchInteractor(chat: researchChat, search: search),
-                dictation: PresenterFixtures.dictation,
-                notifications: NotificationsFixture(permission: .denied).provider,
-                photoLibrary: PresenterFixtures.photoLibrary,
-                settingsStore: settingsStore,
-                modelStore: ModelStore(fetchModels: { _ in [Fixture.model] }),
-                conversationStore: conversationStore,
-                memoryStore: PresenterFixtures.memoryStore(),
-                projectStore: PresenterFixtures.projectStore(), cloudUsageStore: PresenterFixtures.cloudUsageStore(),
-                isLocked: { false },
-                isOnScreen: { true },
-                announce: { _ in },
-                isVoiceOverRunning: { false }, isSyncOn: { false }
-            ))
+            var dependencies = PresenterFixtures.chatDependencies()
+            dependencies.chat = ChatInteractor(chat: ordinaryChat, search: SearchDataProvider { _, _ in [] })
+            dependencies.research = ResearchInteractor(chat: researchChat, search: search)
+            dependencies.notifications = NotificationsFixture(permission: .denied).provider
+            dependencies.settingsStore = settingsStore
+            dependencies.modelStore = ModelStore(fetchModels: { _ in [Fixture.model] })
+            dependencies.conversationStore = conversationStore
+            let subject = ChatPresenter(dependencies: dependencies)
             subject.viewModel.selectedModel = Self.model
             return subject
         }

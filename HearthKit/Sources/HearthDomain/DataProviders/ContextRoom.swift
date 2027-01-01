@@ -41,10 +41,14 @@ public enum ContextRoom {
         let images = request.messages.reduce(0) { $0 + $1.imagesJPEG.count }
         let isOfferingTools = request.model.canUseTools && (request.isWebSearchOffered || request.isMemoryOffered)
         let isThinking = request.model.canThink && request.thinking != .off
-        return characters / charactersPerToken
-            + images * tokensPerImage
+        return tokens(characters: characters, images: images)
             + (isOfferingTools ? tokensForTools : 0)
             + (isThinking ? tokensForThinkingReply : tokensForReply)
+    }
+
+    /// Roughly how many tokens that much text and that many pictures take up.
+    static func tokens(characters: Int, images: Int = 0) -> Int {
+        characters / charactersPerToken + images * tokensPerImage
     }
 
     /// The size to ask the server for, or `nil` to ask for none.
@@ -82,17 +86,27 @@ actor ContextRoomCache {
         self.describe = describe
     }
 
+    /// The most tokens the model can take in; `nil` when the server does not say or cannot be asked.
+    func limit(of model: ChatModel.ID, on server: URL) async -> Int? {
+        await context(for: Key(server: server, model: model))?.limit
+    }
+
+    /// What the server says of the model, asked once and kept. A server that will not describe the model is asked
+    /// again the next time; the chat goes on meanwhile at the server's own size.
+    private func context(for key: Key) async -> ModelContext? {
+        if contexts[key] == nil {
+            contexts[key] = try? await describe(key.server, key.model)
+        }
+        return contexts[key]
+    }
+
     /// The size to ask for with this request; `nil` to ask for none.
     func room(for request: ChatRequest, on server: URL) async -> Int? {
         guard !request.model.isCloud else {
             return nil
         }
         let key = Key(server: server, model: request.model.id)
-        if contexts[key] == nil {
-            // A server that will not describe the model is asked again with the next request; the chat goes on
-            // meanwhile at the server's own size.
-            contexts[key] = try? await describe(server, request.model.id)
-        }
+        _ = await context(for: key)
         guard let size = ContextRoom.size(for: request, context: contexts[key], floor: largest[key] ?? 0) else {
             return nil
         }

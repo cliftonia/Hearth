@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Finds the pieces of standalone work in a reply's Markdown: a fenced block that is a web page or a drawing,
 /// and any fenced block long enough to be worth opening on its own.
@@ -210,7 +211,7 @@ public struct CanvasExtractor: Sendable {
 
     /// A title on one line and of a sensible length; `nil` when nothing is left of it.
     private static func tidied(_ title: String) -> String? {
-        let words = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let words = title.collapsingWhitespace
         return words.isEmpty ? nil : String(words.prefix(maximumTitleLength))
     }
 

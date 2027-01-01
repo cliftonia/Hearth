@@ -136,7 +136,7 @@ extension WatchPresenter {
     private func respond(to audio: Data) async -> Bool {
         viewModel.state = .thinking
         let (sentences, continuation) = AsyncStream.makeStream(of: Spoken.self)
-        let turnID = UUID()
+        let turnID = dependencies.makeTurnID()
         turn = Turn(id: turnID, sentences: continuation)
         renewPatience()
         do {

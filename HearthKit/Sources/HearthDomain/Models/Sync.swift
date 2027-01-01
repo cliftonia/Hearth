@@ -102,6 +102,16 @@ public struct SyncJournal: Codable, Sendable, Hashable {
     /// Whether the saved token was to be forgotten and could not be. Kept here so that it is still held back after
     /// the app is opened again.
     public var isTokenStale: Bool?
+    /// The items the hub refused as too large when they were last sent, which are kept on this device only. Kept
+    /// here, and through a change of hub, so that the copy on this device is not replaced by an older one the hub
+    /// still holds before it has been weighed again after the app is opened. Absent in a journal saved before
+    /// there was such a note.
+    public var keptHere: Set<SyncItemKey>?
+    /// For each item this hub refused as too large, the version it refused. Until the item changes it is not
+    /// built and sent again, at this launch or a later one. It goes when the hub takes the item, when the item
+    /// is deleted here, and with the hub: the next one is asked afresh. Absent while there is none, and in a
+    /// journal saved before there was such a note.
+    public var refused: [SyncItemKey: SyncStamp]?
 
     public init(installID: String = UUID().uuidString.lowercased()) {
         self.installID = installID
@@ -114,8 +124,11 @@ public struct SyncJournal: Codable, Sendable, Hashable {
     }
 
     /// Forgets everything that belongs to one hub, as when the address changes or the hub was started afresh.
-    /// Deletions still to send are kept: they are as true of the next hub as of the last.
+    /// Deletions still to send are kept: they are as true of the next hub as of the last. So are the items kept
+    /// here for their size (`keptHere`), which stay so until a hub takes them; which versions the last hub
+    /// refused is forgotten.
     public mutating func forgetHub() {
+        refused = nil
         hubID = nil
         cursor = 0
         seen = [:]

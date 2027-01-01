@@ -2,7 +2,6 @@ import Foundation
 import HearthCore
 import HearthDomain
 import os
-import UIKit
 
 /// What the canvas asks of the coordinator.
 @MainActor
@@ -34,7 +33,7 @@ final class CanvasPresenter {
     init(
         messages: @escaping @MainActor () -> [Message],
         streamingMessageID: @escaping @MainActor () -> Message.ID?,
-        copy: @escaping @MainActor (String) -> Void = { UIPasteboard.general.string = $0 }
+        copy: @escaping @MainActor (String) -> Void
     ) {
         self.messages = messages
         self.streamingMessageID = streamingMessageID

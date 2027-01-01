@@ -37,6 +37,17 @@ public struct ResearchCitationTransformer: Sendable {
         return ResearchReport(text: Self.trimmed(rewritten), sources: kept.map { sources[$0 - 1] })
     }
 
+    /// The numbers a text cites, as `[n]` in any of the ways a model writes it, outside code: each once, in the
+    /// order it is first cited.
+    public func citedNumbers(in text: String) -> [Int] {
+        var cited: [Int] = []
+        _ = Self.rewritingCitations(in: text) { numbers in
+            cited += numbers.filter { !cited.contains($0) }
+            return numbers
+        }
+        return cited
+    }
+
     // MARK: Citations
 
     /// Rewrites every citation outside code. `transform` is given a citation's numbers and returns those to

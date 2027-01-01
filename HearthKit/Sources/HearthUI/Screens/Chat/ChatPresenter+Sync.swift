@@ -18,6 +18,7 @@ extension ChatPresenter {
         }
         if let stored = dependencies.conversationStore.conversation(for: open) {
             viewModel.conversation = stored
+            closeBookmarksIfEmpty()
         } else {
             await newChatAction()
         }

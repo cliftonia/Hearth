@@ -8,7 +8,7 @@ struct EraseTests {
     /// What a disk that cannot be written to throws.
     private struct DiskFull: Error {}
 
-    /// A device that holds a chat, a project, a memory, a photo and saved settings, with the interactor that erases them.
+    /// A device that holds a chat, a project, a memory, a saved prompt, a persona, a photo and saved settings, with the interactor that erases them.
     @MainActor
     final class Fixture {
         static let defaults = ServerSettings(ollamaAddress: "https://built-in.example")
@@ -17,6 +17,8 @@ struct EraseTests {
         var conversationFiles: [Conversation] = [Conversation(title: "Holiday")]
         var projectFiles: [Project] = [Project(name: "Garden")]
         var memoryFile: [Memory] = [Memory(id: Memory.ID("m1"), text: "Lives in Brisbane", isFromUser: true, createdAt: Date(), updatedAt: Date())]
+        var promptFile: [SavedPrompt] = [SavedPrompt(name: "Summarise", text: "Summarise this in three points.")]
+        var personaFile: [Persona] = [Persona(name: "Code reviewer", instructions: "Review code for bugs first.")]
         var photoFile: Data? = Data([1, 2, 3])
         var settingsData: Data? = try? JSONEncoder().encode(Fixture.saved)
         var removedNotificationsCount = 0
@@ -39,6 +41,14 @@ struct EraseTests {
             load: { await self.memoryFile },
             save: { await self.setMemoryFile($0) }
         ))
+        private(set) lazy var prompts = PromptStore(provider: PromptDataProvider(
+            load: { await self.promptFile },
+            save: { await self.setPromptFile($0) }
+        ))
+        private(set) lazy var personas = PersonaStore(provider: PersonaDataProvider(
+            load: { await self.personaFile },
+            save: { await self.setPersonaFile($0) }
+        ))
         private(set) lazy var profile = ProfileStore(provider: ProfilePhotoProvider(
             load: { await self.photoFile },
             save: { await self.setPhotoFile($0) },
@@ -56,13 +66,25 @@ struct EraseTests {
             try await conversations.load()
             try await projects.load()
             try await memories.load()
+            try await prompts.load()
+            try await personas.load()
             try await profile.load()
-            let stores = EraseInteractor.Stores(conversations: conversations, projects: projects, memories: memories, profile: profile, settings: settings)
+            let stores = EraseInteractor.Stores(
+                conversations: conversations,
+                projects: projects,
+                memories: memories,
+                prompts: prompts,
+                personas: personas,
+                profile: profile,
+                settings: settings
+            )
             return EraseInteractor(stores: stores, removeNotifications: { await self.countRemovedNotifications() })
         }
 
         private func setConversationFiles(_ files: [Conversation]) { conversationFiles = files }
         private func setMemoryFile(_ file: [Memory]) { memoryFile = file }
+        private func setPromptFile(_ file: [SavedPrompt]) { promptFile = file }
+        private func setPersonaFile(_ file: [Persona]) { personaFile = file }
         private func setPhotoFile(_ file: Data?) { photoFile = file }
         private func countRemovedNotifications() { removedNotificationsCount += 1 }
 
@@ -87,6 +109,8 @@ struct EraseTests {
         #expect(fixture.conversations.conversations.isEmpty)
         #expect(fixture.projects.projects.isEmpty)
         #expect(fixture.memories.memories.isEmpty)
+        #expect(fixture.prompts.prompts.isEmpty)
+        #expect(fixture.personas.personas.isEmpty)
         #expect(fixture.profile.photoJPEG == nil)
         // The addresses the app was built with apply again, and nothing of the user's is left in the settings.
         #expect(fixture.settings.settings == Fixture.defaults)
@@ -102,6 +126,8 @@ struct EraseTests {
         #expect(fixture.conversationFiles.isEmpty)
         #expect(fixture.projectFiles.isEmpty)
         #expect(fixture.memoryFile.isEmpty)
+        #expect(fixture.promptFile.isEmpty)
+        #expect(fixture.personaFile.isEmpty)
         #expect(fixture.photoFile == nil)
         #expect(fixture.settingsData == nil)
         // A launch after erasing starts from the defaults, as a fresh install does.
@@ -148,7 +174,13 @@ struct EraseTests {
         let profile = ProfileStore(provider: ProfilePhotoProvider(load: { nil }, save: { _ in }, delete: {}))
         let settings = SettingsStore(defaults: ServerSettings(), load: { nil }, save: { _ in })
         let stores = EraseInteractor.Stores(
-            conversations: device.conversations, projects: device.projects, memories: device.memories, profile: profile, settings: settings
+            conversations: device.conversations,
+            projects: device.projects,
+            memories: device.memories,
+            prompts: PromptStore(provider: PromptDataProvider(load: { [] }, save: { _ in })),
+            personas: PersonaStore(provider: PersonaDataProvider(load: { [] }, save: { _ in })),
+            profile: profile,
+            settings: settings
         )
         let subject = EraseInteractor(stores: stores, stopSync: { await device.sync.reset() })
 

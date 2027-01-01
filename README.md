@@ -9,7 +9,9 @@ Hearth is a native iPhone, iPad and Mac chat app for a server you run yourself. 
 [Ollama](https://ollama.com) for chat, and optionally to your own [SearXNG](https://github.com/searxng/searxng) for
 web search, [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) for speech,
 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) for pictures, and a Hearth Hub of your own to sync your devices
-and run scheduled tasks. Nothing goes through anyone else's service unless you pick a cloud model your server offers.
+and run scheduled tasks. Nothing goes through anyone else's service unless you pick a cloud model your server offers,
+or add your own key for a cloud provider (OpenAI, Google Gemini, OpenRouter, Anthropic, or any OpenAI-compatible
+service) and pick one of its models.
 
 <p align="center">
   <img src="docs/screenshots/welcome.png" alt="An empty chat greeting Sam by name" width="24%">
@@ -42,11 +44,17 @@ and run scheduled tasks. Nothing goes through anyone else's service unless you p
 - **Documents and photos**: attach PDFs and text files for any model, and photos from the library or the camera for
   models that see
 - **Pictures** made on your ComfyUI: + → Make a picture, then describe it, or attach a photo to change it
-- **Projects** group chats around one subject, with their own instructions and reference files; long files are
-  searched for the passages that bear on each question
+- **Projects** group chats around one subject, with their own instructions and as many reference files as you
+  like: PDFs, text, Markdown, code, JSON, XML, CSV, RTF and web pages. Long files are searched for the passages
+  that bear on each question, by meaning when search by meaning is on, and the reply lists the passages it drew
+  on, each with its file and page
 - **Memory**: lasting facts the model is told to keep, or that you add in Settings, carried into every chat
 - **Private chats** use no memories, add none and are never synced
-- **Rename, pin, share or delete** a chat from a long press, or from its menu; search finds chats by title or text
+- **Rename, pin, share or delete** a chat from a long press, or from its menu; search finds chats by title, tag or text
+- **Tags**: label a chat with up to eight short tags of your own from its menu; the chat list shows the tags in use
+  with their counts, and a tap on one lists its chats alone
+- **Search by meaning** (optional): with an embedding model on your Ollama server, searching the chat list also lists
+  chats that are about what you typed under Related, from an index kept on the device only
 
 ### Voice
 
@@ -192,7 +200,8 @@ components.
 
 - **Your data stays on your devices and your servers.** Chats, projects and memories are JSON files in the app's own
   folder, and reach your hub only if you turn sync on. Choosing a cloud model sends that chat to the cloud host your
-  Ollama server forwards it to.
+  Ollama server forwards it to. Choosing a model of a cloud provider you added a key for sends that chat straight
+  from the device to that provider; the key is kept in the Keychain of that device only and is never synced.
 - **Never synced**: private chats, settings, server addresses, your profile and photo, and the access key, which stays
   in the Keychain.
 - **Web pages are read by the device.** The top results of a search are fetched by your phone, so those sites see its
@@ -209,8 +218,10 @@ components.
 ## Good to know
 
 - **Maths is shown as text**, `x² ≤ a/b`, on one line rather than typeset.
-- **Files are read as text.** PDFs need a text layer. A file, or a project's files together, beyond 60,000
-  characters is searched for the passages that share words with your question, and those are what the model reads.
+- **Files are read as text.** PDFs need a text layer, and Word documents are not read. A file, or a project's
+  files together, beyond 60,000 characters is searched for the passages that share words with your question, and
+  those are what the model reads; with search by meaning on, a project's files are searched by meaning instead
+  once they have been read. One file can hold up to 5 million characters of text.
 - **Local models are given room for the chat**: the app asks your server for a context of 8k to 128k tokens as a
   chat grows, since a server's own default is often 4k. Larger sizes use more of the server's memory.
 - **Deep research is bounded**: at most 8 searches and 16 pages, which is about 15 to 20 requests to the chat's

@@ -5,6 +5,7 @@ enum SidebarFoldKind: String, CaseIterable, Sendable {
     case pinned
     case scheduledTasks
     case projects
+    case tags
 }
 
 /// Which sections of the chat list are folded, kept as a short line of text so that it lasts between launches.

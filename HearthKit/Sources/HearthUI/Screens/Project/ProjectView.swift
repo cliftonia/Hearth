@@ -3,8 +3,6 @@ import SwiftUI
 
 /// The project sheet: its name, its instructions, its reference files and, for one that exists, a way to delete it.
 struct ProjectView: View {
-    private static let removeButtonSide: CGFloat = 28
-
     let presenter: ProjectPresenter
 
     @State private var isFileImporterPresented = false
@@ -26,7 +24,7 @@ struct ProjectView: View {
                 } footer: {
                     Text(Strings.projectInstructionsFooter)
                 }
-                filesSection(documents: viewModel.documents)
+                filesSection(files: presenter.fileRows, isTooLargeToSync: viewModel.isTooLargeToSync)
                 // Only a project that exists can be deleted, so a new one has no such section at all.
                 if viewModel.isExisting {
                     Section {
@@ -62,64 +60,46 @@ struct ProjectView: View {
             }
             Button(Strings.cancel, role: .cancel) {}
         }
-        .alert(Strings.filesUnreadable, isPresented: $viewModel.isShowingUnreadableFiles) {
+        .alert(Strings.projectFilesRefused, isPresented: $viewModel.isShowingRefusedFiles) {
             Button(Strings.ok, role: .cancel) {}
+        } message: {
+            Text(viewModel.refusedFilesMessage)
         }
         .alert(Strings.projectSaveFailed, isPresented: $viewModel.isShowingSaveFailure) {
             Button(Strings.ok, role: .cancel) {}
         }
-        .documentImporter(isPresented: $isFileImporterPresented) { documents, unreadableCount in
-            presenter.addDocumentsAction(documents, unreadableCount: unreadableCount)
+        .documentImporter(isPresented: $isFileImporterPresented) { result in
+            presenter.addDocumentsAction(result)
         }
     }
 
     // MARK: Reference files
 
     /// The files, each of which can be swiped away or removed with its button, and the button that adds more.
-    private func filesSection(documents: [AttachedDocument]) -> some View {
+    private func filesSection(files: [ProjectFileRowViewConfiguration], isTooLargeToSync: Bool) -> some View {
         Section {
-            ForEach(documents) { document in
-                fileRow(document)
+            ForEach(files) { file in
+                ProjectFileRow(file: file) { presenter.removeDocumentAction(file.id) }
             }
-            Text(Strings.projectNoFiles)
-                .foregroundStyle(HearthColor.mute)
-                .folded(!documents.isEmpty)
-                .listRowSeparator(.hidden)
+            // Left out altogether once there are files, not folded away: a row of a form keeps its least height
+            // even when what is in it has none, which left a gap a row high under the last file.
+            if files.isEmpty {
+                Text(Strings.projectNoFiles)
+                    .foregroundStyle(HearthColor.mute)
+                    .listRowSeparator(.hidden)
+            }
             Button(action: { isFileImporterPresented = true }, label: {
                 Label(Strings.projectAddFiles, systemImage: "plus")
                     .foregroundStyle(HearthColor.pine)
             })
         } header: {
-            Text(Strings.projectFiles)
+            Text(files.isEmpty ? Strings.projectFiles : Strings.projectFilesCount(files.count))
         } footer: {
-            Text(Strings.projectFilesFooter)
-        }
-    }
-
-    private func fileRow(_ document: AttachedDocument) -> some View {
-        HStack(spacing: HearthSpacing.s10) {
-            Image(systemName: "doc.text")
-                .font(.hearth(.body))
-                .foregroundStyle(HearthColor.pine)
-                .accessibilityHidden(true)
-            Text(document.name)
-                .font(.hearth(.body))
-                .foregroundStyle(HearthColor.ink)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: { presenter.removeDocumentAction(document.id) }, label: {
-                Image(systemName: "xmark")
-                    .font(.hearth(.footnote).weight(.semibold))
-                    .foregroundStyle(HearthColor.mute)
-                    .frame(width: Self.removeButtonSide, height: Self.removeButtonSide)
-                    .minimumHitTarget()
-            })
-            // Without this the whole row would be the button, as a form makes of a row with one button in it.
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Strings.removeFile)
-        }
-        .swipeActions {
-            Button(Strings.delete, role: .destructive) { presenter.removeDocumentAction(document.id) }
+            VStack(alignment: .leading, spacing: HearthSpacing.s6) {
+                Text(Strings.projectFilesFooter)
+                Text(Strings.projectFilesTooLargeToSync)
+                    .folded(!isTooLargeToSync)
+            }
         }
     }
 }

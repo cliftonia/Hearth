@@ -4,7 +4,9 @@ import Foundation
 /// the item is uploaded again (docs/WIRE_FORMAT.md, section 9).
 ///
 /// They are kept at three places: the top level of the body, each message (by its `id`) and each document (by its
-/// `id`). Anything nested elsewhere is written whole by every client.
+/// `id`). A message is one of the body's own `messages` or one inside a branch (`branches[].messages`); their
+/// identifiers are unique across both, so one table holds them all. Anything nested elsewhere is written whole by
+/// every client.
 public struct SyncUnknownFieldsDTO: Codable, Sendable, Hashable {
     /// The schema of the body they were kept from; the higher of it and the app's own is written back.
     public var schema: Int
@@ -29,6 +31,16 @@ public struct SyncUnknownFieldsDTO: Codable, Sendable, Hashable {
         schema <= SyncWire.schema && body.isEmpty && messages.isEmpty && documents.isEmpty
     }
 
+    /// Whether any field kept here has a name the app has since come to know, as after an update: at the top level
+    /// of the body, in a message or in a document. Such a field is no longer one to carry unread.
+    ///
+    /// - Parameter known: The body-level fields of the item's kind, such as `SyncWire.conversationFields`.
+    public func holdsKnownFields(known: Set<String>) -> Bool {
+        !known.isDisjoint(with: body.keys)
+            || messages.values.contains { !SyncWire.messageFields.isDisjoint(with: $0.keys) }
+            || documents.values.contains { !SyncWire.documentFields.isDisjoint(with: $0.keys) }
+    }
+
     /// The fields of a received body whose names are not among those the app knows for its kind.
     ///
     /// - Parameter known: The body-level fields of the item's kind, such as `SyncWire.conversationFields`.
@@ -36,15 +48,9 @@ public struct SyncUnknownFieldsDTO: Codable, Sendable, Hashable {
         let members = body.objectValue ?? [:]
         self.init(schema: Int(members["schema"]?.integerValue ?? Int64(SyncWire.schema)))
         self.body = Self.unknown(in: members, known: known)
-        for message in members["messages"]?.arrayValue ?? [] {
-            guard let fields = message.objectValue, let id = fields["id"]?.stringValue else {
-                continue
-            }
-            let unknown = Self.unknown(in: fields, known: SyncWire.messageFields)
-            if !unknown.isEmpty {
-                messages[id.lowercased()] = unknown
-            }
-            collectDocuments(from: fields)
+        collectMessages(from: members)
+        for branch in members["branches"]?.arrayValue ?? [] {
+            collectMessages(from: branch.objectValue ?? [:])
         }
         collectDocuments(from: members)
     }
@@ -58,18 +64,46 @@ public struct SyncUnknownFieldsDTO: Codable, Sendable, Hashable {
             members["schema"] = .integer(Int64(self.schema))
         }
         members.merge(body) { mine, _ in mine }
-        if let list = members["messages"]?.arrayValue {
-            members["messages"] = .array(list.map { message in
-                guard var fields = message.objectValue else {
-                    return message
-                }
-                if let id = fields["id"]?.stringValue, let kept = messages[id.lowercased()] {
-                    fields.merge(kept) { mine, _ in mine }
-                }
-                return .object(withDocuments(fields))
+        members = withMessages(members)
+        if let branches = members["branches"]?.arrayValue {
+            members["branches"] = .array(branches.map { branch in
+                branch.objectValue.map { .object(withMessages($0)) } ?? branch
             })
         }
         return .object(withDocuments(members))
+    }
+
+    /// Keeps the unknown fields of the messages listed in the given object, the body or one of its branches, and of
+    /// the documents attached to them.
+    private mutating func collectMessages(from fields: [String: JSONValue]) {
+        for message in fields["messages"]?.arrayValue ?? [] {
+            guard let messageFields = message.objectValue, let id = messageFields["id"]?.stringValue else {
+                continue
+            }
+            let unknown = Self.unknown(in: messageFields, known: SyncWire.messageFields)
+            if !unknown.isEmpty {
+                messages[id.lowercased()] = unknown
+            }
+            collectDocuments(from: messageFields)
+        }
+    }
+
+    /// The given object, the body or one of its branches, with the kept fields put back in each message it lists.
+    private func withMessages(_ fields: [String: JSONValue]) -> [String: JSONValue] {
+        guard let list = fields["messages"]?.arrayValue else {
+            return fields
+        }
+        var fields = fields
+        fields["messages"] = .array(list.map { message in
+            guard var messageFields = message.objectValue else {
+                return message
+            }
+            if let id = messageFields["id"]?.stringValue, let kept = messages[id.lowercased()] {
+                messageFields.merge(kept) { mine, _ in mine }
+            }
+            return .object(withDocuments(messageFields))
+        })
+        return fields
     }
 
     private mutating func collectDocuments(from fields: [String: JSONValue]) {

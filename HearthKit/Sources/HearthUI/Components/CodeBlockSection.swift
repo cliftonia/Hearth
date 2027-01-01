@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// A block of code under a bar naming its language, coloured by its keywords, strings, comments and numbers, with
 /// buttons that copy it and open it on a page of its own.
@@ -11,6 +10,7 @@ struct CodeBlockSection: View {
 
     @State private var copyCount = 0
     @State private var isExpanded = false
+    @Environment(\.clipboard) private var clipboard
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,7 +40,7 @@ struct CodeBlockSection: View {
     }
 
     private func copyAction() {
-        UIPasteboard.general.string = code
+        clipboard.copy(code)
         copyCount += 1
     }
 }
@@ -76,6 +76,7 @@ private struct CodeSheet: View {
 
     @State private var copyCount = 0
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.clipboard) private var clipboard
 
     var body: some View {
         VStack(spacing: 0) {
@@ -108,7 +109,7 @@ private struct CodeSheet: View {
     }
 
     private func copyAction() {
-        UIPasteboard.general.string = code
+        clipboard.copy(code)
         copyCount += 1
     }
 }

@@ -54,6 +54,18 @@ extension ChatPresenter {
         }
     }
 
+    // MARK: Tags
+
+    /// Whether the open chat can be tagged: it has been saved, and is not private, as a private chat carries no tags.
+    var canTagChat: Bool {
+        dependencies.conversationStore.conversation(for: viewModel.conversation.id).map { !$0.isPrivate } ?? false
+    }
+
+    /// Opens the sheet that adds and removes the open chat's tags.
+    func chatTagsAction() {
+        tagsAction(viewModel.conversation.id)
+    }
+
     // MARK: Project
 
     /// The project the open chat belongs to; `nil` when it is in none, and when its project has been deleted.
@@ -123,6 +135,7 @@ extension ChatPresenter {
         let id = viewModel.conversation.id
         await stopAction()
         await settleNaming()
+        await cancelLearning(for: id)
         do {
             try await dependencies.conversationStore.delete(id)
             await newChatAction()

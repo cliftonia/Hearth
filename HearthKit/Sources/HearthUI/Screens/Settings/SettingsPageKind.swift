@@ -1,3 +1,4 @@
+import HearthDomain
 import SwiftUI
 
 /// The pages the settings lead on to.
@@ -8,13 +9,21 @@ import SwiftUI
 enum SettingsPageKind: Hashable {
     case profile
     case memories
+    case prompts
+    case personas
     case webSearch
+    /// Searching the chats by what they mean.
+    case meaningSearch
     case tasks
     case voice
     case pictures
     case notifications
     case servers
     case sync
+    /// The list of cloud providers.
+    case cloudProviders
+    /// One cloud provider's key, and for the custom one its name and address.
+    case cloudProvider(CloudProviderKind)
 }
 
 /// A row in the settings that opens a page: its own content, and a chevron at the end.

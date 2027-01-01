@@ -3,7 +3,7 @@ import HearthDomain
 @testable import HearthUI
 import Testing
 
-/// How the sidebar's conversations are grouped by age and narrowed by a search or to one project.
+/// How the sidebar's conversations are grouped by age and narrowed to one project.
 struct ConversationGrouperTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -27,19 +27,10 @@ struct ConversationGrouperTests {
             conversation("Ancient", daysAgo: 40)
         ]
 
-        let groups = ConversationGrouper().groups(from: conversations, query: "", now: now, calendar: calendar)
+        let groups = ConversationGrouper().groups(from: conversations, now: now, calendar: calendar)
 
         #expect(groups.map(\.id) == [.pinned, .today, .yesterday, .previousWeek, .earlier])
         #expect(groups.map { $0.rows.map(\.title) } == [["Old but pinned"], ["Fresh"], ["Yesterday"], ["This week"], ["Ancient"]])
-    }
-
-    @Test func `a search matches titles and message text, whatever the case`() {
-        let withText = Conversation(title: "Dinner", messages: [Message(role: .user, text: "Slow LAMB shoulder")], updatedAt: now)
-        let conversations = [withText, conversation("Lamb prices", daysAgo: 0), conversation("Backups", daysAgo: 0)]
-
-        let groups = ConversationGrouper().groups(from: conversations, query: " lamb ", now: now, calendar: calendar)
-
-        #expect(groups.flatMap(\.rows).map(\.title) == ["Dinner", "Lamb prices"])
     }
 
     // MARK: Scheduled tasks
@@ -62,7 +53,7 @@ struct ConversationGrouperTests {
             taskChat("Yesterday's weather", daysAgo: 1)
         ]
 
-        let groups = ConversationGrouper().groups(from: conversations, query: "", now: now, calendar: calendar)
+        let groups = ConversationGrouper().groups(from: conversations, now: now, calendar: calendar)
 
         #expect(groups.map(\.id) == [.scheduledTasks, .today])
         #expect(groups.map { $0.rows.map(\.title) } == [["Today's weather", "Yesterday's weather", "Monday news"], ["Fresh"]])
@@ -73,24 +64,16 @@ struct ConversationGrouperTests {
     @Test func `a pinned task chat is listed with the pinned ones only`() {
         let conversations = [taskChat("Pinned briefing", daysAgo: 0, isPinned: true), taskChat("Briefing", daysAgo: 0)]
 
-        let groups = ConversationGrouper().groups(from: conversations, query: "", now: now, calendar: calendar)
+        let groups = ConversationGrouper().groups(from: conversations, now: now, calendar: calendar)
 
         #expect(groups.map(\.id) == [.pinned, .scheduledTasks])
         #expect(groups.map { $0.rows.map(\.title) } == [["Pinned briefing"], ["Briefing"]])
     }
 
-    @Test func `there is no scheduled tasks group without task chats, and a search still finds them`() {
-        let plain = ConversationGrouper().groups(from: [conversation("Fresh", daysAgo: 0)], query: "", now: now, calendar: calendar)
-        let found = ConversationGrouper().groups(
-            from: [taskChat("Weather", daysAgo: 2), conversation("Fresh", daysAgo: 0)],
-            query: "weath",
-            now: now,
-            calendar: calendar
-        )
+    @Test func `there is no scheduled tasks group without task chats`() {
+        let plain = ConversationGrouper().groups(from: [conversation("Fresh", daysAgo: 0)], now: now, calendar: calendar)
 
         #expect(!plain.map(\.id).contains(.scheduledTasks))
-        #expect(found.map(\.id) == [.scheduledTasks])
-        #expect(found.flatMap(\.rows).map(\.title) == ["Weather"])
     }
 
     // MARK: Projects
@@ -106,7 +89,7 @@ struct ConversationGrouperTests {
     @Test func `every chat is listed when no project is chosen, with those in a project marked`() {
         let conversations = [conversation("Beds", in: garden), conversation("Hull", in: boat), conversation("Loose", in: nil)]
 
-        let groups = ConversationGrouper().groups(from: conversations, projects: [garden, boat], query: "", now: now, calendar: calendar)
+        let groups = ConversationGrouper().groups(from: conversations, projects: [garden, boat], now: now, calendar: calendar)
 
         #expect(groups.flatMap(\.rows).map(\.title) == ["Beds", "Hull", "Loose"])
         #expect(groups.flatMap(\.rows).map(\.isInProject) == [true, true, false])
@@ -116,24 +99,16 @@ struct ConversationGrouperTests {
         let old = Conversation(title: "Compost", projectID: garden.id, updatedAt: now.addingTimeInterval(-86_400 * 40))
         let conversations = [conversation("Beds", in: garden), conversation("Hull", in: boat), conversation("Loose", in: nil), old]
 
-        let groups = ConversationGrouper().groups(from: conversations, in: garden.id, projects: [garden, boat], query: "", now: now, calendar: calendar)
+        let groups = ConversationGrouper().groups(from: conversations, in: garden.id, projects: [garden, boat], now: now, calendar: calendar)
 
         #expect(groups.map(\.id) == [.today, .earlier])
         #expect(groups.map { $0.rows.map(\.title) } == [["Beds"], ["Compost"]])
     }
 
-    @Test func `a search within a project finds only that project's chats`() {
-        let conversations = [conversation("Tomato beds", in: garden), conversation("Tomato red paint", in: boat), conversation("Paths", in: garden)]
-
-        let groups = ConversationGrouper().groups(from: conversations, in: garden.id, projects: [garden, boat], query: "tomato", now: now, calendar: calendar)
-
-        #expect(groups.flatMap(\.rows).map(\.title) == ["Tomato beds"])
-    }
-
     @Test func `a chat whose project has been deleted reads as an ordinary chat`() {
         let conversations = [conversation("Beds", in: garden)]
 
-        let groups = ConversationGrouper().groups(from: conversations, projects: [boat], query: "", now: now, calendar: calendar)
+        let groups = ConversationGrouper().groups(from: conversations, projects: [boat], now: now, calendar: calendar)
 
         #expect(groups.flatMap(\.rows).map(\.isInProject) == [false])
     }

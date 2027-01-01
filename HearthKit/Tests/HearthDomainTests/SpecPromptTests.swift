@@ -24,6 +24,7 @@ struct SpecPromptTests {
         var memories: [SpecMemory]?
         var isPrivate: Bool?
         var project: SpecProject?
+        var persona: SpecPersona?
         var style: String?
         var offersSearch: Bool?
         var offersMemory: Bool?
@@ -38,6 +39,11 @@ struct SpecPromptTests {
         let name: String
         let instructions: String
         let documents: [SpecDocument]
+    }
+
+    private struct SpecPersona: Decodable {
+        let name: String
+        let instructions: String
     }
 
     private struct SpecDocument: Decodable {
@@ -61,19 +67,16 @@ struct SpecPromptTests {
         let timeZone = try #require(TimeZone(identifier: file.timeZone))
         for vector in file.cases {
             let input = vector.input
-            let project = input.project.map { project in
-                Project(
-                    name: project.name,
-                    instructions: project.instructions,
-                    documents: project.documents.map { AttachedDocument(name: $0.name, text: $0.text) }
-                )
-            }
+            let files = (input.project?.documents ?? []).map { AttachedDocument(name: $0.name, text: $0.text) }
+            let project = input.project.map { Project.holding(files, name: $0.name, instructions: $0.instructions) }
             let builder = PromptBuilder(
                 instructions: input.instructions ?? "",
                 profile: UserProfile(fullName: input.fullName ?? "", nickname: input.nickname ?? ""),
                 memories: (input.memories ?? []).map { Memory(id: Memory.ID($0.id), text: $0.text, isFromUser: false, createdAt: now, updatedAt: now) },
                 isPrivate: input.isPrivate ?? false,
                 project: project,
+                projectFiles: files.isEmpty ? .nothing : .texts(files),
+                persona: input.persona.map { ChatPersona(name: $0.name, instructions: $0.instructions) },
                 projectFence: file.projectFence,
                 timeZone: timeZone
             )

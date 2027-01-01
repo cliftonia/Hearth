@@ -75,7 +75,8 @@ public final class SimulatedCameraService: @unchecked Sendable {
 private extension SimulatedCameraService {
     /// The test card for one side: shapes a model can name, and words it can read.
     static func card(facingFront: Bool) -> CGImage? {
-        let (width, height) = (Int(size.width), Int(size.height))
+        let width = Int(size.width)
+        let height = Int(size.height)
         guard let context = CGContext(
             data: nil,
             width: width,

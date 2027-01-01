@@ -12,6 +12,8 @@ final class WatchPresenter {
         let recorder: WatchRecorderProvider
         let speaker: WatchSpeakerProvider
         let preferences: WatchPreferencesProvider
+        /// Makes the identifier a turn is known by on both the watch and the phone.
+        let makeTurnID: @MainActor () -> UUID
     }
 
     /// A sentence of a reply: its words, and its sound if the phone's speech server spoke it.
@@ -81,14 +83,17 @@ final class WatchPresenter {
         viewModel.isSettingsPresented = false
     }
 
-    /// Tells the phone of a model picked on the watch. A name the phone itself just reported is not sent back.
+    /// Tells the phone of a model picked on the watch, by its identifier where the phone gave one, since two
+    /// models may go by one name. A name the phone itself just reported is not sent back.
     func chooseModelAction(_ name: String) async {
         guard name != phoneModelName else {
             return
         }
         phoneModelName = name
         do {
-            try await dependencies.link.send(.chooseModel(name: name))
+            let index = viewModel.modelNames.firstIndex(of: name)
+            let id = index.flatMap { viewModel.modelIDs.indices.contains($0) ? viewModel.modelIDs[$0] : nil }
+            try await dependencies.link.send(.chooseModel(name: name, id: id))
         } catch {
             logger.error("The model could not be changed: \(error.localizedDescription, privacy: .public)")
             viewModel.isPhoneOutOfReach = true
@@ -122,6 +127,7 @@ private extension WatchPresenter {
             viewModel.isPhoneOutOfReach = false
             viewModel.sessions = status.sessions
             viewModel.modelNames = status.modelNames
+            viewModel.modelIDs = status.modelIDs
             phoneModelName = status.modelName
             viewModel.modelName = status.modelName
             viewModel.phoneVoiceName = status.voiceName

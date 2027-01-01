@@ -4,7 +4,10 @@ import HearthDomain
 // Suggested follow-up questions, and the composer's switches for reading aloud, thinking and search.
 extension ChatPresenter {
     var isAutoReadEnabled: Bool { settings.isAutoReadEnabled }
-    var thinkingLevel: ThinkingLevelKind { settings.thinkingLevel }
+    /// How hard models are asked to think in the open chat: as its persona prefers, or else as saved.
+    var thinkingLevel: ThinkingLevelKind { viewModel.chatThinkingLevel ?? settings.thinkingLevel }
+    /// The settings a reply in the open chat is asked for with, which carry the chat's own thinking level.
+    var turnSettings: ServerSettings { settings.updating(thinkingLevel: thinkingLevel) }
 
     /// The search toggle is only needed for models that cannot ask for a search themselves.
     var isSearchToggleVisible: Bool {
@@ -46,6 +49,7 @@ extension ChatPresenter {
 
     /// Remembers how hard models should think, for this reply and those that follow.
     func selectThinkingLevelAction(_ level: ThinkingLevelKind) {
+        viewModel.chatThinkingLevel = nil
         do {
             try dependencies.settingsStore.update(settings.updating(thinkingLevel: level))
         } catch {
@@ -81,7 +85,8 @@ extension ChatPresenter {
 
     /// Asks the model what the user might ask next. Suggestions are a nicety: without them the chat is complete.
     func suggestFollowUps(model: ChatModel) async {
-        guard settings.isFollowUpsEnabled, let reply = viewModel.conversation.messages.last, reply.role == .assistant else {
+        guard settings.isFollowUpsEnabled, let reply = viewModel.conversation.messages.last, reply.role == .assistant,
+              let model = sideRequestModel(for: model) else {
             return
         }
         let conversationID = viewModel.conversation.id

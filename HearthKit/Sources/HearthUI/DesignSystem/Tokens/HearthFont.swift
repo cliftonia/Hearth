@@ -36,6 +36,7 @@ enum HearthFont {
             Font.hearth(.title2, design: .serif).weight(.semibold)
         case 2:
             Font.hearth(.title3, design: .serif).weight(.semibold)
+        // swiftlint:disable:next no_default_case - the switch is over a heading level, a number
         default:
             Font.hearth(.headline, design: .serif)
         }

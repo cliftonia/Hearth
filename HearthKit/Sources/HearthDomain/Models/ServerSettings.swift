@@ -57,6 +57,11 @@ public struct ServerSettings: Hashable, Codable, Sendable {
     public let isReplyNotificationsEnabled: Bool
     /// Whether a notification is posted when sync brings in the answer to a scheduled task while the app is not on screen.
     public let isTaskNotificationsEnabled: Bool
+    /// Whether the chat list also finds chats by what they mean, from an index made with the chat server and kept on
+    /// this device.
+    public let isMeaningSearchEnabled: Bool
+    /// The model on the chat server that the index is made with, by the server's name for it. Blank until one is chosen.
+    public let embeddingModel: String
 
     public init(
         ollamaAddress: String = "",
@@ -78,7 +83,9 @@ public struct ServerSettings: Hashable, Codable, Sendable {
         isMemoryEnabled: Bool = true,
         isHapticsEnabled: Bool = true,
         isReplyNotificationsEnabled: Bool = false,
-        isTaskNotificationsEnabled: Bool = false
+        isTaskNotificationsEnabled: Bool = false,
+        isMeaningSearchEnabled: Bool = false,
+        embeddingModel: String = ""
     ) {
         self.ollamaAddress = ollamaAddress
         self.searchAddress = searchAddress
@@ -100,6 +107,8 @@ public struct ServerSettings: Hashable, Codable, Sendable {
         self.isHapticsEnabled = isHapticsEnabled
         self.isReplyNotificationsEnabled = isReplyNotificationsEnabled
         self.isTaskNotificationsEnabled = isTaskNotificationsEnabled
+        self.isMeaningSearchEnabled = isMeaningSearchEnabled
+        self.embeddingModel = embeddingModel
     }
 
     /// Settings saved before a field existed are read with that field's default, so nothing saved is lost.
@@ -129,7 +138,9 @@ public struct ServerSettings: Hashable, Codable, Sendable {
             isMemoryEnabled: try container.decodeIfPresent(Bool.self, forKey: .isMemoryEnabled) ?? true,
             isHapticsEnabled: try container.decodeIfPresent(Bool.self, forKey: .isHapticsEnabled) ?? true,
             isReplyNotificationsEnabled: try container.decodeIfPresent(Bool.self, forKey: .isReplyNotificationsEnabled) ?? false,
-            isTaskNotificationsEnabled: try container.decodeIfPresent(Bool.self, forKey: .isTaskNotificationsEnabled) ?? false
+            isTaskNotificationsEnabled: try container.decodeIfPresent(Bool.self, forKey: .isTaskNotificationsEnabled) ?? false,
+            isMeaningSearchEnabled: try container.decodeIfPresent(Bool.self, forKey: .isMeaningSearchEnabled) ?? false,
+            embeddingModel: try container.decodeIfPresent(String.self, forKey: .embeddingModel) ?? ""
         )
     }
 
@@ -178,7 +189,9 @@ public struct ServerSettings: Hashable, Codable, Sendable {
             isMemoryEnabled: isMemoryEnabled,
             isHapticsEnabled: isHapticsEnabled ?? self.isHapticsEnabled,
             isReplyNotificationsEnabled: isReplyNotificationsEnabled ?? self.isReplyNotificationsEnabled,
-            isTaskNotificationsEnabled: isTaskNotificationsEnabled ?? self.isTaskNotificationsEnabled
+            isTaskNotificationsEnabled: isTaskNotificationsEnabled ?? self.isTaskNotificationsEnabled,
+            isMeaningSearchEnabled: isMeaningSearchEnabled,
+            embeddingModel: embeddingModel
         )
     }
 
@@ -204,7 +217,9 @@ public struct ServerSettings: Hashable, Codable, Sendable {
             isMemoryEnabled: isMemoryEnabled,
             isHapticsEnabled: isHapticsEnabled,
             isReplyNotificationsEnabled: isReplyNotificationsEnabled,
-            isTaskNotificationsEnabled: isTaskNotificationsEnabled
+            isTaskNotificationsEnabled: isTaskNotificationsEnabled,
+            isMeaningSearchEnabled: isMeaningSearchEnabled,
+            embeddingModel: embeddingModel
         )
     }
 

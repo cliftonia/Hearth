@@ -85,7 +85,7 @@ extension ResearchInteractor {
     /// Where one run sends its requests, and how it words them.
     struct Run {
         let request: Request
-        let chatURL: URL
+        let chatURL: URL?
         let searchURL: URL
         let prompts: ResearchPromptBuilder
     }
@@ -102,9 +102,7 @@ extension ResearchInteractor {
     }
 
     private func research(_ request: Request, report: (Event) -> Void) async throws {
-        guard let chatURL = request.settings.ollamaURL else {
-            throw ChatError.serverNotConfigured
-        }
+        let chatURL = try request.settings.chatURL(for: request.model)
         guard let searchURL = request.settings.searchURL else {
             throw ResearchError.searchNotConfigured
         }
@@ -188,8 +186,9 @@ extension ResearchInteractor {
             case .text(let piece):
                 text += piece
                 report(.text(piece))
-            case .searchRequested, .memoryRequested:
-                // No tools are offered while a report is written, so there is nothing to carry out.
+            case .searchRequested, .memoryRequested, .statistics:
+                // No tools are offered while a report is written, so there is nothing to carry out; and a
+                // report, written over many calls, keeps no figures.
                 break
             }
         }

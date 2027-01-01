@@ -70,7 +70,7 @@ struct ProjectStoreTests {
         let project = Project(
             name: "Garden",
             instructions: "Answer in metric.",
-            documents: [AttachedDocument(name: "beds.txt", text: "Four raised beds.")]
+            documents: [ProjectDocument(describing: AttachedDocument(name: "beds.txt", text: "Four raised beds."))]
         )
 
         let decoded = try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project))

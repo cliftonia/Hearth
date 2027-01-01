@@ -21,6 +21,24 @@ enum PresenterFixtures {
         MemoryStore(provider: MemoryDataProvider(load: { [] }, save: { _ in }))
     }
 
+    /// A store of saved prompts kept in memory, holding the given ones once it has loaded.
+    static func promptStore(_ stored: [SavedPrompt] = []) -> PromptStore {
+        PromptStore(provider: PromptDataProvider(load: { stored }, save: { _ in }))
+    }
+
+    /// A store of personas kept in memory, holding the given ones once it has loaded.
+    static func personaStore(_ stored: [Persona] = []) -> PersonaStore {
+        PersonaStore(provider: PersonaDataProvider(load: { stored }, save: { _ in }))
+    }
+
+    /// A fixed moment, for whatever a presenter stamps or times.
+    static let moment = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// A clipboard that holds nothing and keeps nothing.
+    static var clipboard: Clipboard {
+        Clipboard(text: { nil }, copy: { _ in }, copyImage: { _ in })
+    }
+
     static func taskStore(_ stored: [ScheduledTask] = []) -> TaskStore {
         TaskStore(provider: TaskDataProvider(loadAll: { stored }, save: { _ in }, delete: { _ in }, deleteAll: {}))
     }
@@ -90,13 +108,10 @@ enum PresenterFixtures {
         DictationProvider(requestAuthorization: { false }, start: { AsyncStream { $0.finish() } }, stop: {})
     }
 
-    /// A chat presenter over the given stores, with servers that never answer.
-    static func chatPresenter(
-        conversationStore: ConversationStore = conversationStore(),
-        cloudUsageStore: CloudUsageStore = cloudUsageStore(),
-        isSyncOn: @escaping @MainActor () -> Bool = { false }
-    ) -> ChatPresenter {
-        ChatPresenter(dependencies: ChatPresenter.Dependencies(
+    /// What a chat presenter is built from, with stores that keep nothing and servers that never answer. A test
+    /// changes the members it is about and leaves the rest.
+    static func chatDependencies() -> ChatPresenter.Dependencies {
+        ChatPresenter.Dependencies(
             chat: chat,
             speech: speech,
             image: image,
@@ -106,16 +121,36 @@ enum PresenterFixtures {
             photoLibrary: photoLibrary,
             settingsStore: settingsStore(),
             modelStore: ModelStore(fetchModels: { _ in [] }),
-            conversationStore: conversationStore,
+            conversationStore: conversationStore(),
             memoryStore: memoryStore(),
             projectStore: projectStore(),
-            cloudUsageStore: cloudUsageStore,
+            promptStore: promptStore(),
+            personaStore: personaStore(),
+            cloudUsageStore: cloudUsageStore(),
             isLocked: { false },
             isOnScreen: { true },
             announce: { _ in },
             isVoiceOverRunning: { false },
-            isSyncOn: isSyncOn
-        ))
+            isSyncOn: { false },
+            now: { Date() },
+            clipboard: clipboard,
+            chatFiles: ChatFileExporter(renderPDF: { _ in throw Unreachable() }, write: { _, _ in throw Unreachable() }, remove: { _ in })
+        )
+    }
+
+    /// A chat presenter over the given stores, with servers that never answer.
+    static func chatPresenter(
+        conversationStore: ConversationStore = conversationStore(),
+        cloudUsageStore: CloudUsageStore = cloudUsageStore(),
+        promptStore: PromptStore = promptStore(),
+        isSyncOn: @escaping @MainActor () -> Bool = { false }
+    ) -> ChatPresenter {
+        var dependencies = chatDependencies()
+        dependencies.conversationStore = conversationStore
+        dependencies.cloudUsageStore = cloudUsageStore
+        dependencies.promptStore = promptStore
+        dependencies.isSyncOn = isSyncOn
+        return ChatPresenter(dependencies: dependencies)
     }
 }
 

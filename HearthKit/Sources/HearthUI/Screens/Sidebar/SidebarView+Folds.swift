@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The headings of the sections that fold away: Pinned, Scheduled tasks and Projects.
+// The headings of the sections that fold away: Pinned, Scheduled tasks, Projects and Tags.
 extension SidebarView {
     /// Whether a section's rows are hidden. Nothing is hidden while searching, so a match is never folded out of sight.
     func isFolded(_ kind: SidebarFoldKind) -> Bool {

@@ -13,7 +13,8 @@ struct ChatLoadingTests {
 
     /// A chat presenter whose conversations cannot be read, while its projects and memories can.
     private func makeTestSubject() -> ChatPresenter {
-        let (project, memory) = (project, memory)
+        let project = project
+        let memory = memory
         let conversations = ConversationStore(provider: ConversationDataProvider(
             loadAll: { throw Unreadable() },
             save: { _ in },
@@ -22,26 +23,11 @@ struct ChatLoadingTests {
         ))
         let projects = ProjectStore(provider: ProjectDataProvider(loadAll: { [project] }, save: { _ in }, delete: { _ in }, deleteAll: {}))
         let memories = MemoryStore(provider: MemoryDataProvider(load: { [memory] }, save: { _ in }))
-        return ChatPresenter(dependencies: ChatPresenter.Dependencies(
-            chat: PresenterFixtures.chat,
-            speech: PresenterFixtures.speech,
-            image: PresenterFixtures.image,
-            research: PresenterFixtures.research,
-            dictation: PresenterFixtures.dictation,
-            notifications: NotificationsFixture().provider,
-            photoLibrary: PresenterFixtures.photoLibrary,
-            settingsStore: PresenterFixtures.settingsStore(),
-            modelStore: ModelStore(fetchModels: { _ in [] }),
-            conversationStore: conversations,
-            memoryStore: memories,
-            projectStore: projects,
-            cloudUsageStore: PresenterFixtures.cloudUsageStore(),
-            isLocked: { false },
-            isOnScreen: { true },
-            announce: { _ in },
-            isVoiceOverRunning: { false },
-            isSyncOn: { false }
-        ))
+        var dependencies = PresenterFixtures.chatDependencies()
+        dependencies.conversationStore = conversations
+        dependencies.memoryStore = memories
+        dependencies.projectStore = projects
+        return ChatPresenter(dependencies: dependencies)
     }
 
     @Test func `sending with no model chosen keeps what was written`() async {
@@ -65,14 +51,55 @@ struct ChatLoadingTests {
         #expect(subject.dependencies.memoryStore.memories.map(\.text) == ["Likes tea"])
     }
 
+    @Test func `the chats and the projects are each said to be read only when they could be`() async {
+        let subject = makeTestSubject()
+        var read: [String] = []
+        subject.onChatsLoaded = { read.append("chats") }
+        subject.onProjectsLoaded = { read.append("projects") }
+
+        await subject.loadSavedData()
+        #expect(read == ["projects"])
+
+        let whole = PresenterFixtures.chatPresenter()
+        whole.onChatsLoaded = { read.append("chats") }
+        await whole.loadSavedData()
+        #expect(read == ["projects", "chats"])
+    }
+
     @Test func `the chat still says it has loaded when part of what is saved cannot be read`() async {
         let subject = makeTestSubject()
         var loadedCount = 0
-        subject.onStoresLoaded = { loadedCount += 1 }
+        var wasComplete: Bool?
+        subject.onStoresLoaded = { isComplete in
+            loadedCount += 1
+            wasComplete = isComplete
+        }
 
         await subject.loadAction()
 
         #expect(loadedCount == 1)
+        // It is told that the reading was not whole, which is what keeps sync from beginning.
+        #expect(wasComplete == false)
         #expect(subject.dependencies.projectStore.projects.count == 1)
+    }
+
+    @Test func `projects of which some could not be read are shown, are not said to be read, and the reading is not whole`() async {
+        let project = project
+        var dependencies = PresenterFixtures.chatDependencies()
+        dependencies.projectStore = ProjectStore(provider: ProjectDataProvider(
+            loadAll: { throw ProjectsNotAllReadError(read: [project]) }, save: { _ in }, delete: { _ in }, deleteAll: {}
+        ))
+        let subject = ChatPresenter(dependencies: dependencies)
+        var read: [String] = []
+        subject.onChatsLoaded = { read.append("chats") }
+        subject.onProjectsLoaded = { read.append("projects") }
+
+        let isComplete = await subject.loadSavedData()
+
+        #expect(!isComplete)
+        #expect(subject.dependencies.projectStore.projects == [project])
+        // Searching by meaning lets go of no file while the projects are not known to be all there.
+        #expect(read == ["chats"])
+        #expect(await PresenterFixtures.chatPresenter().loadSavedData())
     }
 }

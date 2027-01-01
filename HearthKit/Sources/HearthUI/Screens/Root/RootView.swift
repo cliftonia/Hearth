@@ -16,6 +16,8 @@ struct RootView: View {
         // A menu open in the chat is drawn over everything, and a tap anywhere outside it closes it.
         .dropdownHost { coordinator.chatPresenter.viewModel.openDropdown = nil }
         .environment(\.siteIcons, coordinator.siteIcons)
+        .environment(\.citedPassages, coordinator.citedPassages)
+        .environment(\.clipboard, coordinator.clipboard)
         // This overlay covers the chat from the first frame; the lock window covers everything presented above it.
         .overlay {
             if isCovered {
@@ -39,6 +41,8 @@ struct RootView: View {
             coordinator.showLockWindow(colorScheme: colorScheme)
         }
         .modifier(SettingsPresentation(coordinator: coordinator))
+        // The welcome tour of a new install. Opened from the settings, it shows over them instead.
+        .modifier(TourPresentation(isPresented: $router.isTourPresented, coordinator: coordinator))
         .sheet(item: $router.taskSheet, onDismiss: coordinator.taskSheetDidDismiss) { sheet in
             taskSheet(sheet)
         }
@@ -53,6 +57,8 @@ struct RootView: View {
         // The canvas belongs to the chat it was opened from: it closes when its piece is no longer there.
         .onChange(of: coordinator.chatPresenter.viewModel.conversation.id) { coordinator.canvasPresenter.chatChangedAction() }
         .onChange(of: coordinator.chatPresenter.viewModel.conversation.messages.count) { coordinator.canvasPresenter.chatChangedAction() }
+        // Another version of the chat may have as many messages, but never ends with the same one.
+        .onChange(of: coordinator.chatPresenter.viewModel.conversation.messages.last?.id) { coordinator.canvasPresenter.chatChangedAction() }
         .fullScreenCover(isPresented: $router.isVoicePresented) {
             VoiceView(presenter: coordinator.voicePresenter)
         }
@@ -73,7 +79,7 @@ struct RootView: View {
         }
     }
 
-    /// The sheet that makes or edits a project, or the one that files a chat in a project.
+    /// The sheet that makes or edits a project, the one that files a chat in a project, or the one that tags a chat.
     @ViewBuilder
     private func projectSheet(_ sheet: ProjectSheetKind) -> some View {
         switch sheet {
@@ -81,6 +87,8 @@ struct RootView: View {
             ProjectView(presenter: coordinator.projectPresenter)
         case .picker:
             ProjectPickerView(presenter: coordinator.projectPickerPresenter)
+        case .tags:
+            TagsView(presenter: coordinator.tagsPresenter)
         }
     }
 

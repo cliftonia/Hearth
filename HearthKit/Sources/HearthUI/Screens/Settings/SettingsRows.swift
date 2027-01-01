@@ -65,13 +65,26 @@ struct CheckResultLine: View {
     let outcome: OutcomeKind
 
     var body: some View {
-        Label(text, systemImage: systemImage)
+        OutcomeLabel(outcome: outcome)
             .font(.hearth(.footnote))
-            .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, HearthSpacing.s16)
             .padding(.bottom, outcome == .idle ? 0 : HearthSpacing.s12)
             .folded(outcome == .idle)
+    }
+}
+
+/// How something stands, as a line of words after a mark, in the colour that suits it: the one place that says how
+/// an outcome reads. It draws something for every outcome, so whoever shows it folds it away while there is
+/// nothing to say.
+struct OutcomeLabel: View {
+    let outcome: CheckResultLine.OutcomeKind
+    /// What is said while the work is under way.
+    var checkingText = Strings.checking
+
+    var body: some View {
+        Label(text, systemImage: systemImage)
+            .foregroundStyle(color)
     }
 
     private var text: String {
@@ -79,7 +92,7 @@ struct CheckResultLine: View {
         case .idle:
             ""
         case .checking:
-            Strings.checking
+            checkingText
         case .succeeded(let message), .failed(let message):
             message
         }

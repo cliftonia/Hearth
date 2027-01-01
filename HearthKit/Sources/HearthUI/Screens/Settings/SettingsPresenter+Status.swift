@@ -51,7 +51,7 @@ extension SettingsPresenter {
         let modelStore = dependencies.modelStore
         switch modelStore.reachability {
         case .reachable:
-            return Strings.connected(modelCount: modelStore.models.count)
+            return Strings.connected(modelCount: modelStore.serverModels.count)
         case .unreachable:
             return Strings.serversNotConnected
         case .unknown:

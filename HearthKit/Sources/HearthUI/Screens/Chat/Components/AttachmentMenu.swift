@@ -61,7 +61,7 @@ enum AttachmentChoiceKind: Identifiable, Hashable {
 
 /// The plus button: photos from the library or the camera for models that can see, files for any model,
 /// the switches that have the next message researched and have replies read aloud, picture mode, a scheduled task asking
-/// what is being written, and a new project.
+/// what is being written, a new project, and, before a chat begins, the persona it is given.
 ///
 /// It opens a menu of the app's own, hung from the button.
 struct AttachmentMenu: View {
@@ -83,8 +83,8 @@ struct AttachmentMenu: View {
                 }
                 .ignoresSafeArea()
             }
-            .documentImporter(isPresented: $isFileImporterPresented) { documents, unreadableCount in
-                presenter.addDocumentsAction(documents, unreadableCount: unreadableCount)
+            .documentImporter(isPresented: $isFileImporterPresented) { result in
+                presenter.addDocumentsAction(result.documents, unreadableCount: result.refusals.count)
             }
     }
 
@@ -174,11 +174,11 @@ struct AttachmentMenu: View {
 
     private var opener: some View {
         let viewModel = presenter.viewModel
-        return Button(action: { viewModel.openDropdown = viewModel.openDropdown == .attachments ? nil : .attachments }, label: { plus })
+        return Button(action: { viewModel.toggleDropdown(.attachments) }, label: { plus })
             .buttonStyle(.plain)
             // What can be added, then what can be made, then a row leading to the rest, each with its symbol.
             .dropdown(isOpen: viewModel.openDropdown == .attachments) {
-                AttachmentDropdown(additions: additions, makers: makers, rarer: rarer) { menuRow($0) }
+                AttachmentDropdown(presenter: presenter, additions: additions, makers: makers, rarer: rarer) { menuRow($0) }
             }
     }
 
@@ -191,37 +191,54 @@ struct AttachmentMenu: View {
     }
 }
 
-/// The plus button's menu: what is wanted most, and a row that leads to the rest.
+/// The plus button's menu: what is wanted most, a row that leads to the personas while one can be chosen, and a row
+/// that leads to the rest.
 private struct AttachmentDropdown<Row: View>: View {
+    /// The lists the menu can show, one at a time.
+    private enum PageKind {
+        case main
+        case personas
+        case more
+    }
+
+    let presenter: ChatPresenter
     let additions: [AttachmentChoiceKind]
     let makers: [AttachmentChoiceKind]
     let rarer: [AttachmentChoiceKind]
     let row: (AttachmentChoiceKind) -> Row
 
-    @State private var isMoreShown = false
+    @State private var page: PageKind = .main
 
     var body: some View {
         DropdownPanel {
             // Should there be too little room even so, as with very large type, the rows scroll.
-            ViewThatFits(in: .vertical) {
-                column
-                ScrollView { column }
-            }
+            FitOrScroll { column }
         }
     }
 
     /// One view, so that it is the whole column that is asked whether it fits, and not each of its rows.
     private var column: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if isMoreShown {
-                DropdownRow(title: Strings.moreChoices, systemImage: "chevron.left") { isMoreShown = false }
+            switch page {
+            case .more:
+                DropdownRow(title: Strings.moreChoices, systemImage: "chevron.left") { page = .main }
                 DropdownDivider()
                 ForEach(rarer) { row($0) }
-            } else {
+            case .personas:
+                DropdownRow(title: Strings.persona, systemImage: "chevron.left") { page = .main }
+                DropdownDivider()
+                PersonaChoiceRows(presenter: presenter)
+            case .main:
                 ForEach(additions) { row($0) }
                 DropdownDivider()
                 ForEach(makers) { row($0) }
-                DropdownRow(title: Strings.moreChoices, systemImage: "ellipsis", mark: .opens) { isMoreShown = true }
+                // A Mac chooses the persona from the row beneath its composer.
+                if presenter.offersPersonas, !MacWindow.isUsed {
+                    DropdownRow(title: Strings.persona, systemImage: PersonaSymbol.name, value: presenter.chatPersona?.name ?? "", mark: .opens) {
+                        page = .personas
+                    }
+                }
+                DropdownRow(title: Strings.moreChoices, systemImage: "ellipsis", mark: .opens) { page = .more }
             }
         }
     }

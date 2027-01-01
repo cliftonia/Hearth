@@ -49,6 +49,8 @@ extension SettingsPresenter {
         viewModel.eraseError = nil
         await stopVoicePreviewAction()
         await dependencies.quietChat()
+        // A file still being read would add its chats after the stores were emptied.
+        await settleImport()
         do {
             try await dependencies.eraser.eraseAll()
             // The screen still shows what was erased, and closing keeps what the screen shows.

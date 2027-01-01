@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The bar above the chat: the chat list at one end; at the other, the private switch until the chat begins, and
 /// from then on a new chat and the chat's own menu, with, before either, a ring that shows how much of the cloud plan
-/// is used while a cloud model is chosen and a key for asking about the plan is saved. Beneath it, for a chat in a project, the project's name, and for
-/// a chat a scheduled task filed, a line saying so.
+/// is used while a cloud model is chosen and a key for asking about the plan is saved. Beneath it, for a chat in a project, the project's name, for
+/// a chat given a persona, the persona's name, and for a chat a scheduled task filed, a line saying so.
 ///
 /// The model is chosen from the composer, where the message it will answer is written.
 struct ChatHeader: View {
@@ -22,6 +22,7 @@ struct ChatHeader: View {
             } else {
                 bar(isWide: isWide)
                 projectMark
+                personaMark
                 taskMark
             }
         }
@@ -185,6 +186,8 @@ struct ChatHeader: View {
             .fixedSize()
             .accessibilityLabel(Strings.chatOptions)
             .largeContentLabel(Strings.chatOptions, systemImage: "ellipsis")
+            // A file of the chat, asked for from this menu, is shared from here.
+            .background(shareAnchor)
         }
         .padding(.horizontal, HearthSpacing.s4)
         .frame(height: HearthSize.glassButton)
@@ -192,7 +195,8 @@ struct ChatHeader: View {
     }
 
     /// What can be done with a chat that has begun, in the same order and words as the chat list's menu: pin it;
-    /// rename it, file it in a project or take it out of one, share it; delete it.
+    /// rename it, file it in a project or take it out of one, tag it, share it; delete it. Between sharing and deleting, the
+    /// chat's own menu also offers to learn from it, and after the pin it lists the chat's bookmarked messages.
     @ViewBuilder var chatMenu: some View {
         Section {
             Button(action: {
@@ -201,6 +205,12 @@ struct ChatHeader: View {
             }, label: {
                 Label(presenter.isChatPinned ? Strings.unpin : Strings.pin, systemImage: presenter.isChatPinned ? "pin.slash" : "pin")
             })
+            // Offered only once a message of the chat is bookmarked, so there is always something to list.
+            if !presenter.bookmarks.isEmpty {
+                Button(action: presenter.bookmarksAction) {
+                    Label(Strings.bookmarks, systemImage: "bookmark")
+                }
+            }
         }
         Section {
             Button(action: presenter.renameChatAction) {
@@ -215,9 +225,29 @@ struct ChatHeader: View {
                     Label(Strings.removeFromProject, systemImage: "folder.badge.minus")
                 })
             }
-            let export = presenter.chatExport
-            ShareLink(item: export, preview: SharePreview(export.title)) {
+            // A private chat carries no tags, so it is not offered any.
+            if presenter.canTagChat {
+                Button(action: presenter.chatTagsAction) {
+                    Label(Strings.tagsEllipsis, systemImage: "tag")
+                }
+            }
+            // Share leads to the ways of sharing: the chat's text, a PDF of it, or a web page.
+            Menu {
+                shareChoices
+            } label: {
                 Label(Strings.share, systemImage: "square.and.arrow.up")
+            }
+            .accessibilityLabel(Strings.share)
+        }
+        // Learning is offered where a reply may remember: not in a private chat, nor with memory switched off, nor
+        // in a chat that holds a file, a photo or anything from the web.
+        if presenter.canLearnFromChat {
+            Section {
+                Button(action: { Task { await presenter.learnFromChatAction() } }, label: {
+                    Label(Strings.learnFromChat, systemImage: "lightbulb")
+                })
+                .disabled(presenter.viewModel.isStreaming || presenter.isLearningFromChat)
+                .accessibilityLabel(Strings.learnFromChat)
             }
         }
         Section {

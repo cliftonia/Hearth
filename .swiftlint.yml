@@ -15,12 +15,16 @@ line_length:
 
 file_length:
   warning: 400
+  error: 500
 
 function_body_length:
   warning: 50
 
 type_body_length:
   warning: 250
+
+cyclomatic_complexity:
+  ignores_case_statements: true
 
 function_parameter_count:
   warning: 5
@@ -29,13 +33,16 @@ type_name:
   excluded:
     - ID
 
+opt_in_rules:
+  - private_swiftui_state
+
 custom_rules:
   todo_format:
     name: "TODO format"
-    regex: 'TODO(?!: [A-Z]+-\d+ • )'
+    regex: '\bTODO\b(?!: \S)'
     match_kinds:
       - comment
-    message: "Write TODOs as `TODO: JIRA-1234 • Description`."
+    message: "Write TODOs as `TODO: Description`, or `TODO: JIRA-1234 • Description` where there is a ticket."
     severity: warning
   no_print:
     name: "No print"
@@ -43,6 +50,70 @@ custom_rules:
     match_kinds:
       - identifier
     message: "Log through os.Logger, never print()."
+    severity: warning
+  no_binding_get_set:
+    name: "No Binding(get:set:)"
+    regex: '(Binding\s*(<.+?>)?|\.init)\s*\(\s*get\s*:'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Bind to stored state, or give the view an action closure; never Binding(get:set:)."
+    severity: warning
+  no_observable_object:
+    name: "No ObservableObject"
+    regex: '(\bObservableObject\b|@(Published|StateObject|ObservedObject|EnvironmentObject)\b)'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Use @Observable, with @State and @Environment; not the ObservableObject family."
+    severity: warning
+  no_combine:
+    name: "No Combine"
+    regex: '^import Combine\b'
+    message: "Use async/await and AsyncStream, not Combine."
+    severity: warning
+  no_autoclosure:
+    name: "No @autoclosure"
+    regex: '@autoclosure'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Pass a value or an explicit closure, never an @autoclosure."
+    severity: warning
+  ui_imports_no_data:
+    name: "UI does not import the data layer"
+    included: '.*/HearthUI/.*\.swift'
+    regex: '^import HearthData\b'
+    message: "HearthUI reaches the data layer through HearthDomain."
+    severity: warning
+  no_ui_below_presentation:
+    name: "No UI frameworks below the UI layer"
+    included: '.*/(HearthDomain|HearthData|HearthCore)/.*\.swift'
+    regex: '^import (SwiftUI|UIKit|AppKit)\b'
+    message: "HearthDomain, HearthData and HearthCore do not import SwiftUI, UIKit or AppKit."
+    severity: warning
+  no_singletons_in_views:
+    name: "No singletons in screens and components"
+    included: '.*/HearthUI/(Screens|Components)/.*\.swift'
+    regex: '\b(UserDefaults\.standard|FileManager\.default|UIPasteboard\.general|NotificationCenter\.default)\b'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Screens and components are handed what they use: inject it rather than reaching for a singleton."
+    severity: warning
+  injected_clock_and_ids:
+    name: "Injected clock and identifiers"
+    included: '.*(Presenter|ViewModel|Coordinator)[^/]*\.swift'
+    # A test is where the fixed time and the made-up identifiers come from.
+    excluded: '.*/Tests/.*'
+    regex: '\b(Date\(\)|Date\.now|UUID\(\)|Date\.init\(\)|UUID\.init\(\)|Date\(timeIntervalSinceNow)'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Presenters, view models and coordinators take the time and new identifiers from an injected closure."
+    severity: warning
+  no_tuple_packing:
+    name: "No tuple packing"
+    # The right side is a tuple written out, to the end of the line: not a call whose result is taken apart.
+    regex: '^\s*(let |var )?\([a-zA-Z0-9_, ]+\) = \((?:[^()]|\([^()]*\))*\)\s*(//.*)?$'
+    message: "One binding to a line. A tuple pattern is for taking apart what one call returns."
+    severity: warning
+  no_default_case:
+    name: "No default case"
+    regex: '^\s*default\s*:'
+    match_kinds:
+      - keyword
+    message: "Name every case of an enum of ours. Over text, numbers or a foreign type, disable this line and say which."
     severity: warning
 
 # identifier_name rejects the backtick names Swift Testing functions are written with.

@@ -11,7 +11,7 @@ struct HearthWatchApp: App {
             return WatchSample.dependencies()
         }
         #endif
-        return WatchPresenter.Dependencies(link: .live(), recorder: .live(), speaker: .live(), preferences: .live())
+        return WatchPresenter.Dependencies(link: .live(), recorder: .live(), speaker: .live(), preferences: .live(), makeTurnID: { UUID() })
     }
 
     var body: some Scene {
@@ -55,6 +55,7 @@ private struct WatchRootView: View {
             Task { await presenter.newSessionAction() }
         case "settings":
             presenter.settingsAction()
+        // swiftlint:disable:next no_default_case - the switch is over text from the launch arguments
         default:
             break
         }

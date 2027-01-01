@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// What a notification about a finished reply says.
 public enum ReplyNoticeKind: Hashable, Sendable {
@@ -38,7 +39,7 @@ public struct ReplyNotificationPlanner: Sendable {
 
     /// The start of a reply on one line, cut at a word where it is too long.
     static func excerpt(of text: String) -> String {
-        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let line = text.collapsingWhitespace
         guard line.count > maximumExcerptLength else {
             return line
         }

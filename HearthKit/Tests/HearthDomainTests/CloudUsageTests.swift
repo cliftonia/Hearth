@@ -9,53 +9,6 @@ struct CloudUsageTests {
     /// What a Keychain that cannot be read throws.
     private struct KeychainLocked: Error {}
 
-    /// The store over a pretend service and a pretend Keychain, with a clock the test moves and a count of askings.
-    @MainActor
-    final class Fixture {
-        let key: Box<String?>
-        let failure = Box<CloudUsageError?>(nil)
-        let failsReading = Box(false)
-        let usedKeys = Box<[String]>([])
-        /// The key whose asking gets no answer until `release` is finished, and a word each time one begins to wait.
-        let heldKey = Box<String?>(nil)
-        let (waiting, didBeginWaiting) = AsyncStream.makeStream(of: Void.self)
-        let (release, releaseHeld) = AsyncStream.makeStream(of: Void.self)
-        var clock = Date(timeIntervalSince1970: 1_000_000)
-        private(set) lazy var subject = CloudUsageStore(provider: provider) { self.clock }
-
-        init(key: String? = "key") {
-            self.key = Box(key)
-        }
-
-        var askedCount: Int { usedKeys.value.count }
-
-        private var provider: CloudUsageProvider {
-            let (key, failure, failsReading, usedKeys) = (key, failure, failsReading, usedKeys)
-            let (heldKey, didBeginWaiting, release) = (heldKey, didBeginWaiting, release)
-            return CloudUsageProvider(
-                fetch: { used in
-                    usedKeys.update { $0.append(used) }
-                    if used == heldKey.value {
-                        didBeginWaiting.yield()
-                        for await _ in release {}
-                        throw Task.isCancelled ? CancellationError() : CloudUsageError.keyRefused
-                    }
-                    if let failure = failure.value {
-                        throw failure
-                    }
-                    return CloudUsage(session: CloudUsage.Limit(usedPercent: 4))
-                },
-                readKey: {
-                    if failsReading.value {
-                        throw KeychainLocked()
-                    }
-                    return key.value
-                },
-                writeKey: { key.value = $0 }
-            )
-        }
-    }
-
     private func balance(_ json: String) throws -> CloudBalanceDTO {
         try JSONDecoder().decode(CloudBalanceDTO.self, from: Data(json.utf8))
     }
@@ -318,5 +271,59 @@ struct CloudUsageTests {
         #expect(subject.usage == nil)
         #expect(subject.checkedAt == nil)
         #expect(subject.failure == nil)
+    }
+}
+
+extension CloudUsageTests {
+    /// The store over a pretend service and a pretend Keychain, with a clock the test moves and a count of askings.
+    @MainActor
+    final class Fixture {
+        let key: Box<String?>
+        let failure = Box<CloudUsageError?>(nil)
+        let failsReading = Box(false)
+        let usedKeys = Box<[String]>([])
+        /// The key whose asking gets no answer until `release` is finished, and a word each time one begins to wait.
+        let heldKey = Box<String?>(nil)
+        let (waiting, didBeginWaiting) = AsyncStream.makeStream(of: Void.self)
+        let (release, releaseHeld) = AsyncStream.makeStream(of: Void.self)
+        var clock = Date(timeIntervalSince1970: 1_000_000)
+        private(set) lazy var subject = CloudUsageStore(provider: provider) { self.clock }
+
+        init(key: String? = "key") {
+            self.key = Box(key)
+        }
+
+        var askedCount: Int { usedKeys.value.count }
+
+        private var provider: CloudUsageProvider {
+            let key = key
+            let failure = failure
+            let failsReading = failsReading
+            let usedKeys = usedKeys
+            let heldKey = heldKey
+            let didBeginWaiting = didBeginWaiting
+            let release = release
+            return CloudUsageProvider(
+                fetch: { used in
+                    usedKeys.update { $0.append(used) }
+                    if used == heldKey.value {
+                        didBeginWaiting.yield()
+                        for await _ in release {}
+                        throw Task.isCancelled ? CancellationError() : CloudUsageError.keyRefused
+                    }
+                    if let failure = failure.value {
+                        throw failure
+                    }
+                    return CloudUsage(session: CloudUsage.Limit(usedPercent: 4))
+                },
+                readKey: {
+                    if failsReading.value {
+                        throw KeychainLocked()
+                    }
+                    return key.value
+                },
+                writeKey: { key.value = $0 }
+            )
+        }
     }
 }

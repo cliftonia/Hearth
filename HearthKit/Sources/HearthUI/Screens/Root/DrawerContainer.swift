@@ -1,3 +1,4 @@
+import HearthCore
 import SwiftUI
 
 /// A panel that slides in from the leading edge over dimmed content, by button or by drag. With Reduce Motion on it
@@ -23,7 +24,7 @@ struct DrawerContainer<Drawer: View, Content: View>: View {
         GeometryReader { proxy in
             let width = min(proxy.size.width * Self.widthFraction, HearthSize.drawerMaximumWidth)
             // How far open the drawer is, from 0 to 1, following the finger while it is dragged.
-            let progress = min(max(((isOpen ? width : 0) + dragTranslationX) / width, 0), 1)
+            let progress = (((isOpen ? width : 0) + dragTranslationX) / width).clamped(to: 0...1)
             ZStack(alignment: .leading) {
                 content
                     .accessibilityHidden(isOpen)

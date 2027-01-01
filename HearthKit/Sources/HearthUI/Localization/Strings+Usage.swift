@@ -1,7 +1,8 @@
 import Foundation
 
 // How much of the cloud plan is used: the ring in the chat's bar, the sheet it opens, and the key for asking, on the
-// servers page of the settings.
+// servers page of the settings. After them, the cloud providers the user reaches with keys of their own: their page
+// in the settings, and what is said when one of them fails.
 // swiftlint:disable line_length
 extension Strings {
     static let usageTitle = String(localized: "usage.title", defaultValue: "Usage", bundle: .module)
@@ -60,6 +61,57 @@ extension Strings {
 
     static func usageAllowanceLeft(left: String, whole: String) -> String {
         String(localized: "usage.allowanceLeft", defaultValue: "\(left) of \(whole) left", bundle: .module)
+    }
+
+    static let cloudProviders = String(localized: "cloudProviders.title", defaultValue: "Cloud providers", bundle: .module)
+    static let cloudProvidersNone = String(localized: "cloudProviders.none", defaultValue: "None set up", bundle: .module)
+    static let cloudProvidersFooter = String(localized: "cloudProviders.footer", defaultValue: "Add your own key to chat with a provider's models. A chat with a cloud model sends that provider your messages, instructions, profile, memories, persona, attached files and pictures, project files, search results and research notes. The short requests Hearth makes beside a chat (titles, follow-up questions, summaries, Learn from this chat and Tidy memories) go to your own chat server when one is set, and to the provider only when none is. Keys are kept in this device's Keychain, sent only to their own provider, and never synced.", bundle: .module)
+    static let cloudProviderOpenAI = String(localized: "cloudProviders.openAI", defaultValue: "OpenAI", bundle: .module)
+    static let cloudProviderGemini = String(localized: "cloudProviders.gemini", defaultValue: "Google Gemini", bundle: .module)
+    static let cloudProviderOpenRouter = String(localized: "cloudProviders.openRouter", defaultValue: "OpenRouter", bundle: .module)
+    static let cloudProviderAnthropic = String(localized: "cloudProviders.anthropic", defaultValue: "Anthropic", bundle: .module)
+    static let cloudProviderCustom = String(localized: "cloudProviders.custom", defaultValue: "Custom", bundle: .module)
+    static let cloudProviderNoKey = String(localized: "cloudProviders.noKey", defaultValue: "No key", bundle: .module)
+    static let cloudProviderNotSetUp = String(localized: "cloudProviders.notSetUp", defaultValue: "Not set up", bundle: .module)
+    static let cloudProviderKeyless = String(localized: "cloudProviders.keyless", defaultValue: "Set up without a key", bundle: .module)
+    static let cloudProviderKeySaved = String(localized: "cloudProviders.keySaved", defaultValue: "Key saved", bundle: .module)
+    static let cloudProviderKeyRejected = String(localized: "cloudProviders.keyRejected", defaultValue: "Key rejected", bundle: .module)
+    static let cloudProviderKeyUnreadable = String(localized: "cloudProviders.keyUnreadable", defaultValue: "Key could not be read", bundle: .module)
+    static let cloudProviderUnreachable = String(localized: "cloudProviders.unreachable", defaultValue: "Could not reach", bundle: .module)
+    static let cloudProviderKeyTitle = String(localized: "cloudProviders.keyTitle", defaultValue: "API key", bundle: .module)
+    static let cloudProviderKeyOptional = String(localized: "cloudProviders.keyOptional", defaultValue: "API key (optional)", bundle: .module)
+    static let cloudProviderSave = String(localized: "cloudProviders.save", defaultValue: "Save", bundle: .module)
+    static let cloudProviderReplace = String(localized: "cloudProviders.replace", defaultValue: "Replace", bundle: .module)
+    static let cloudProviderRemove = String(localized: "cloudProviders.remove", defaultValue: "Remove", bundle: .module)
+    static let cloudProviderRemoveProvider = String(localized: "cloudProviders.removeProvider", defaultValue: "Remove provider", bundle: .module)
+    static let cloudProviderTest = String(localized: "cloudProviders.test", defaultValue: "Test", bundle: .module)
+    static let cloudProviderName = String(localized: "cloudProviders.name", defaultValue: "Name", bundle: .module)
+    static let cloudProviderNamePlaceholder = String(localized: "cloudProviders.namePlaceholder", defaultValue: "My provider", bundle: .module)
+    static let cloudProviderAddress = String(localized: "cloudProviders.address", defaultValue: "Address", bundle: .module)
+    static let cloudProviderAddressFooter = String(localized: "cloudProviders.addressFooter", defaultValue: "The address its paths are under, such as https://example.com/v1. The service must speak the OpenAI chat format.", bundle: .module)
+    static let cloudProviderPlainWarning = String(localized: "cloudProviders.plainWarning", defaultValue: "This address is not encrypted. Your key and messages are sent as plain text, which is only safe on your own network.", bundle: .module)
+    static let cloudProviderInvalidKey = String(localized: "cloudProviders.invalidKey", defaultValue: "A key cannot be empty or have spaces in it.", bundle: .module)
+    static let cloudProviderInvalidAddress = String(localized: "cloudProviders.invalidAddress", defaultValue: "That address is not valid.", bundle: .module)
+    static let cloudProviderMissingName = String(localized: "cloudProviders.missingName", defaultValue: "Give the provider a name.", bundle: .module)
+    static let cloudFailureNotSetUp = String(localized: "cloudFailure.notSetUp", defaultValue: "This model's provider is not set up. Add its key in Settings, under Cloud providers.", bundle: .module)
+    static let cloudFailureKeyRejected = String(localized: "cloudFailure.keyRejected", defaultValue: "The provider rejected the key. Check it in Settings, under Cloud providers.", bundle: .module)
+    static let cloudFailureLimitReached = String(localized: "cloudFailure.limitReached", defaultValue: "The provider's rate limit or quota was reached. Try again later, or check your plan with the provider.", bundle: .module)
+    static let cloudFailureModelNotFound = String(localized: "cloudFailure.modelNotFound", defaultValue: "The provider does not have this model, or your key cannot use it. Choose another model.", bundle: .module)
+    static let cloudFailureProviderTrouble = String(localized: "cloudFailure.providerTrouble", defaultValue: "The provider had a problem of its own. Try again in a moment.", bundle: .module)
+    static let cloudFailureAddressRefused = String(localized: "cloudFailure.addressRefused", defaultValue: "The address must use HTTPS, unless it is on your own network.", bundle: .module)
+    static let cloudFailureKeyUnreadable = String(localized: "cloudFailure.keyUnreadable", defaultValue: "The saved key could not be read. Unlock this device and try again.", bundle: .module)
+    static let cloudFailureUnreachable = String(localized: "cloudFailure.unreachable", defaultValue: "Could not reach the provider. Check your internet connection.", bundle: .module)
+
+    static func cloudProvidersCount(number: Int) -> String {
+        String(localized: "cloudProviders.count", defaultValue: "\(number) set up", bundle: .module)
+    }
+
+    static func cloudProviderKeySaved(hint: String) -> String {
+        String(localized: "cloudProviders.keySavedHint", defaultValue: "Key saved ••••\(hint)", bundle: .module)
+    }
+
+    static func cloudProviderWorks(modelCount: Int) -> String {
+        String(localized: "cloudProviders.works", defaultValue: "It works · \(modelCount) models", bundle: .module) // one: "It works · \(modelCount) model"
     }
 }
 // swiftlint:enable line_length

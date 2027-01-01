@@ -20,14 +20,14 @@ struct ModelChip: View {
         let viewModel = presenter.viewModel
         let name = viewModel.isPictureMode
             ? presenter.selectedPictureModel?.name ?? Strings.pictures
-            : viewModel.selectedModel?.displayName ?? Strings.noModel
+            : viewModel.selectedModel.map { presenter.modelLabels[$0.id] ?? $0.displayName } ?? Strings.noModel
         let effort = viewModel.isPictureMode ? "" : presenter.effortChipTitle
         // At the accessibility sizes the chip has a row to itself, and the name and the effort a line each.
         let isLarge = dynamicTypeSize.isAccessibilitySize
         let chip = layoutChip(name: name, effort: effort, isLarge: isLarge)
         #if targetEnvironment(macCatalyst)
         // On a Mac the choices drop from the chip as a menu, as they do from the plus button beside it.
-        Button(action: { viewModel.openDropdown = viewModel.openDropdown == .models ? nil : .models }, label: { chip })
+        Button(action: { viewModel.toggleDropdown(.models) }, label: { chip })
             .buttonStyle(.plain)
             .dropdown(isOpen: viewModel.openDropdown == .models, isTrailing: true) {
                 ModelDropdown(presenter: presenter)

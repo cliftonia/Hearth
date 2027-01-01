@@ -61,26 +61,14 @@ struct ChatTurnOrderTests {
                 complete: { _, _ in "" }
             )
             let settings = ServerSettings(ollamaAddress: "https://ollama.example", isFollowUpsEnabled: false)
-            let subject = ChatPresenter(dependencies: ChatPresenter.Dependencies(
-                chat: ChatInteractor(chat: chat, search: SearchDataProvider { _, _ in [] }),
-                speech: PresenterFixtures.speech,
-                image: PresenterFixtures.image,
-                research: PresenterFixtures.research,
-                dictation: dictation.provider,
-                notifications: NotificationsFixture(permission: .denied).provider,
-                photoLibrary: PresenterFixtures.photoLibrary,
-                settingsStore: PresenterFixtures.settingsStore(settings),
-                modelStore: ModelStore(fetchModels: { _ in [Fixture.model] }),
-                conversationStore: conversationStore,
-                memoryStore: PresenterFixtures.memoryStore(),
-                projectStore: PresenterFixtures.projectStore(),
-                cloudUsageStore: PresenterFixtures.cloudUsageStore(),
-                isLocked: { false },
-                isOnScreen: { true },
-                announce: { _ in },
-                isVoiceOverRunning: { false },
-                isSyncOn: { false }
-            ))
+            var dependencies = PresenterFixtures.chatDependencies()
+            dependencies.chat = ChatInteractor(chat: chat, search: SearchDataProvider { _, _ in [] })
+            dependencies.dictation = dictation.provider
+            dependencies.notifications = NotificationsFixture(permission: .denied).provider
+            dependencies.settingsStore = PresenterFixtures.settingsStore(settings)
+            dependencies.modelStore = ModelStore(fetchModels: { _ in [Fixture.model] })
+            dependencies.conversationStore = conversationStore
+            let subject = ChatPresenter(dependencies: dependencies)
             subject.viewModel.selectedModel = Self.model
             return subject
         }

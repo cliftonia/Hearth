@@ -14,8 +14,9 @@ extension ChatHeader {
                 .frame(maxWidth: .infinity, alignment: .leading)
             macPrivateToggle
                 .narrowed(hasBegun)
-            let export = presenter.chatExport
-            ShareLink(item: export, preview: SharePreview(export.title)) {
+            Menu {
+                shareChoices
+            } label: {
                 Label(Strings.share, systemImage: "square.and.arrow.up")
                     .font(.hearth(.subheadline))
                     .foregroundStyle(HearthColor.ink)
@@ -24,8 +25,10 @@ extension ChatHeader {
                     .contentShape(Rectangle())
                     .hoverHighlight(RoundedRectangle(cornerRadius: HearthRadius.row, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .fixedSize()
             .accessibilityLabel(Strings.share)
+            // A file of the chat, asked for here or from the chat's menu, is shared from here.
+            .background(shareAnchor)
             .narrowed(!hasBegun)
         }
         .padding(.horizontal, HearthSpacing.s8)
@@ -36,11 +39,12 @@ extension ChatHeader {
         .animation(.snappy, value: hasBegun)
     }
 
-    /// The chat's name, its menu, and what marks it: that it is private, the project it is in, and that a scheduled
-    /// task filed it. Before the chat begins there is nothing here.
+    /// The chat's name, its menu, and what marks it: that it is private, the project it is in, the persona it was
+    /// given, and that a scheduled task filed it. Before the chat begins there is nothing here.
     private var macTitle: some View {
         let conversation = presenter.viewModel.conversation
         let project = presenter.chatProject?.name
+        let persona = presenter.chatPersona?.name
         return HStack(spacing: HearthSpacing.s4) {
             Text(conversation.title.isEmpty ? Strings.newChat : conversation.title)
                 .font(.hearth(.subheadline))
@@ -66,6 +70,9 @@ extension ChatHeader {
             macMark(project ?? "", systemImage: "folder", tint: HearthColor.mute)
                 .accessibilityLabel(Strings.chatInProject(project ?? ""))
                 .narrowed(project == nil)
+            macMark(persona ?? "", systemImage: PersonaSymbol.name, tint: HearthColor.mute)
+                .accessibilityLabel(Strings.chatPersona(persona ?? ""))
+                .narrowed(persona == nil)
             macMark(Strings.scheduledTaskMark, systemImage: "clock", tint: HearthColor.mute)
                 .narrowed(conversation.taskID == nil)
         }

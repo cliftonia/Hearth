@@ -2,6 +2,30 @@ import Foundation
 @testable import HearthDomain
 import Testing
 
+/// The cutter as it was first written, counting the whole of what is left each time round: what the cutter must
+/// still give for every text, however it comes by it.
+private func passagesAsFirstWritten(of text: String, passageLength: Int) -> [String] {
+    var passages: [String] = []
+    var current = ""
+    let lines = text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().map { $0.offset == 0 ? String($0.element) : "\n" + $0.element }
+    for line in lines {
+        var rest = Substring(line)
+        while !rest.isEmpty {
+            if rest.count <= passageLength - current.count {
+                current += rest
+                rest = ""
+            } else if !current.isEmpty {
+                passages.append(current)
+                current = ""
+            } else {
+                passages.append(String(rest.prefix(passageLength)))
+                rest = rest.dropFirst(passageLength)
+            }
+        }
+    }
+    return current.isEmpty ? passages : passages + [current]
+}
+
 /// Choosing the passages of long files that bear on a question, and how the model is given them.
 struct PassageFinderTests {
     private struct PassageCase: Decodable {
@@ -32,6 +56,34 @@ struct PassageFinderTests {
         #expect(passages.allSatisfy { !$0.isEmpty && $0.count <= 16 })
     }
 
+    @Test(arguments: [
+        "", "one line", "a\n\nb\n", "\n\nleading", String(repeating: "word ", count: 90), "naïve 🙂\n" + String(repeating: "é", count: 50),
+        "kept as it came\r\nfrom Windows\r\n" + String(repeating: "line\r\n", count: 40), "exactly sixteen!!\nand then sixteen.", "old Mac\rline ends\r"
+    ])
+    func `the cutter gives what it always gave, for texts with line feeds, without, and with the line ends of other systems`(text: String) {
+        for length in [1, 5, 16, 1200] {
+            #expect(PassageFinder(passageLength: length).passages(of: text) == passagesAsFirstWritten(of: text, passageLength: length))
+        }
+    }
+
+    @Test func `a text of a million characters on one line is cut in a moment, as is one whose lines end as on Windows`() {
+        let oneLine = String(repeating: "abcdefghi ", count: 100_000)
+        let windows = String(repeating: "abcdefgh\r\n", count: 111_112)
+        var passages: [[String]] = []
+
+        let taken = ProcessorTime.seconds {
+            passages = [oneLine, windows].map(PassageFinder().passages(of:))
+        }
+
+        #expect(passages.map(\.count) == [834, 834])
+        #expect(passages[0].joined() == oneLine && passages[1].joined() == windows)
+        // While the cutter counted all that was left each time round, the time grew with the square of the length:
+        // most of a second for each of these in a build made for speed, and many seconds in one made for tests.
+        // Now it grows with the length. The bound is generous for a build made for tests, and it is of the
+        // processor's time, not the clock's, so a busy machine does not make it longer.
+        #expect(taken < 3)
+    }
+
     @Test func `the words searched by leave out the commonest and a plural's ending`() {
         #expect(PassageFinder().terms(in: "What are the Beds for? A glass of 2 x") == ["bed", "glass"])
     }
@@ -43,7 +95,7 @@ struct PassageFinderTests {
             AttachedDocument(name: "paint.txt", text: "The shed is painted green.")
         ]
         let history = [Message(role: .user, text: "What happened to the lettuce?")]
-        let builder = PromptBuilder(instructions: "", project: Project(name: "Garden", documents: documents), projectFence: "FENCE")
+        let builder = PromptBuilder(instructions: "", project: .holding(documents), projectFiles: .texts(documents), projectFence: "FENCE")
 
         let system = try #require(builder.messages(history: history, sources: [], style: .chat, now: now).first?.text)
 

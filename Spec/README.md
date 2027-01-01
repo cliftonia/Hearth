@@ -18,11 +18,11 @@ Spec/
 ```
 
 **`vectors/`**, one file per function, each `{"about": "...", "cases": [...]}` (the prompt file also gives the
-shared settings: the time, the time zone and the project fence):
+shared settings: the time, the time zone and the project fence; the tag file a second list, `inUse`):
 
 | File | What it pins down |
 |---|---|
-| `prompt_system.json` | The system message, paragraph by paragraph, for several settings (memory and search offered or not, a project, a private chat, voice). |
+| `prompt_system.json` | The system message, paragraph by paragraph, for several settings (memory and search offered or not, a project, a persona, a private chat, voice). |
 | `prompt_date.json` | The date line every prompt carries, research prompts included: `Monday 16 November 2026`, in English, in the device's time zone. |
 | `passages.json` | Which passages of long files are chosen for a question, and how they are joined: `[…]` where text was left out; nothing when there is nothing to choose by. |
 | `search_query.json` | What is searched for: the latest user message on one line, blank lines left out, at most 200 characters; nothing when it is only white space. |
@@ -33,12 +33,13 @@ shared settings: the time, the time zone and the project fence):
 | `follow_ups.json` | The follow-up questions read out of a model's answer. |
 | `math.json` | LaTeX written out as plain text. |
 | `sync_decisions.json` | What sync does with a received version, from the stamps alone. |
+| `tag_rule.json` | What is typed becomes a chat's tags: where it is cut, what is taken out, NFC, the cut at 24 scalars by whole characters, the key two tags are the same by, eight to a chat; and under `inUse` the count, spelling and order of the tags in use. Everything in Unicode scalars, compared scalar by scalar. |
 
 **`wire/`**, one item per file: `{"about", "kind", "id", "put", "expect"}`. `put` is the body of
 `PUT /v1/items/<kind>/<id>` exactly as the hub's `docs/WIRE_FORMAT.md` describes it; `expect` is what a reader
 makes of it (defaults filled in, identifiers in lowercase, the fields it does not know). They cover the examples of
 WIRE_FORMAT.md and the edge cases: fields missing and the same fields `null` (read alike), unknown fields at body,
-message and document level and on the envelope, a tombstone, and identifiers written in capitals.
+message and document level (in the body's own messages and in those of a branch) and on the envelope, a tombstone, and identifiers written in capitals.
 
 ## Who reads it
 
@@ -76,6 +77,11 @@ Some things are allowed to differ, and the vectors keep clear of them:
   at a different place on each. The vectors put only plain characters at a cut.
 - **Line breaks and white space.** Swift's newlines include U+2028, U+2029, U+0085, vertical tab and form feed;
   Kotlin's `lines()` breaks only at `\n`, `\r` and `\r\n`. The vectors use `\n` and `\r\n`.
+- **Tags are the exception to the three above.** `tag_rule.json` counts scalars, names its separators and its
+  white space one by one, and lowers each scalar alone, so that both apps agree exactly; its cases do put emoji,
+  accents, `ß`, a final sigma and U+0130 at the edges. One thing still rests on each platform's own tables: where
+  one character (extended grapheme cluster) ends, which the cut at 24 scalars asks. The cases keep to clusters
+  both agree on.
 - **Case and accents.** Foundation's case- and accent-insensitive comparison and Kotlin's
   NFD-strip-marks-lowercase agree on ordinary letters with accents; they can differ on letters such as `ß` that change
   length when their case changes. The vectors keep to the ordinary ones.

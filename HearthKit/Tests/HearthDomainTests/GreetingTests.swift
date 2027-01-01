@@ -48,7 +48,11 @@ struct GreetingTests {
         ("My name is Mary Jane Watson", "Mary"),
         ("User is called Sam and lives in Brisbane", "Sam"),
         ("Name: Priya", "Priya"),
-        ("Likes to go by Alex at work", "Alex")
+        ("Likes to go by Alex at work", "Alex"),
+        ("Call me Jo.", "Jo"),
+        ("The user is called Dana", "Dana"),
+        ("User goes by Riley", "Riley"),
+        ("Lives in Perth. The user's preferred name is Kit.", "Kit")
     ])
     func `a name said in a memory is found, first name only`(text: String, name: String) {
         #expect(UserNameFinder().name(in: [memory("Prefers tea"), memory(text)]) == name)
@@ -59,5 +63,18 @@ struct GreetingTests {
 
         #expect(finder.name(in: []) == nil)
         #expect(finder.name(in: [memory("Lives in Brisbane"), memory("The dog's name is rex")]) == nil)
+    }
+
+    @Test(arguments: [
+        "The user's sister is called Marta.",
+        "Has a dog called Pip",
+        "The user's dog's name is Rex.",
+        "Their manager's name is Priya",
+        "Has a brother; call him Tom",
+        "Partner goes by Sam",
+        "Works at a company called Acme"
+    ])
+    func `a memory that names someone or something else gives no name for the user`(text: String) {
+        #expect(UserNameFinder().name(in: [memory(text)]) == nil)
     }
 }

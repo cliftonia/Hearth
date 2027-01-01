@@ -90,9 +90,9 @@ extension ChatPresenter {
         guard let asked = history.last, asked.role == .user else {
             return
         }
-        let reply = previous?.startingNewVersion() ?? Message(role: .assistant, text: "", isResearch: true)
-        let request = ResearchInteractor.Request(question: asked.text, context: Array(history.dropLast()), model: model, settings: settings)
-        viewModel.conversation = viewModel.conversation.updating(messages: history + [reply], updatedAt: Date())
+        let reply = previous?.startingNewVersion(writtenBy: model.id) ?? Message(role: .assistant, text: "", isResearch: true, modelID: model.id)
+        let request = ResearchInteractor.Request(question: asked.text, context: Array(history.dropLast()), model: model, settings: turnSettings)
+        viewModel.conversation = viewModel.conversation.updating(messages: history + [reply], updatedAt: dependencies.now())
         beginTurn()
         viewModel.researchStatus = Self.status(for: .planning)
         let events = dependencies.research.run(request)
@@ -109,7 +109,7 @@ extension ChatPresenter {
 
     /// Applies each event of the run to the report, and turns a failure into an error the user can read.
     private func consume(_ events: AsyncThrowingStream<ResearchInteractor.Event, any Error>, reportID: Message.ID) async {
-        let startedAt = Date()
+        let startedAt = dependencies.now()
         var isFinished = false
         do {
             for try await event in events {
@@ -150,7 +150,7 @@ extension ChatPresenter {
             let isFirstText = message.text.isEmpty && !message.thinking.isEmpty
             updated = message.updating(
                 text: message.text + delta,
-                thinkingSeconds: isFirstText ? Int(Date().timeIntervalSince(startedAt).rounded()) : nil
+                thinkingSeconds: isFirstText ? Int(dependencies.now().timeIntervalSince(startedAt).rounded()) : nil
             )
         case .finished(let report):
             updated = message.updating(text: report.text, sources: report.sources)

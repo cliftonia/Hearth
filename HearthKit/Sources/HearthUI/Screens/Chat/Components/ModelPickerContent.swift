@@ -1,8 +1,8 @@
 import HearthDomain
 import SwiftUI
 
-/// The models to choose from, as the model picker lists them in its sheet and in a Mac's popover: the server's own
-/// and then the cloud's, or the picture models while pictures are being made. Choosing one closes whichever shows it.
+/// The models to choose from, as the model picker lists them in its sheet and in a Mac's popover: the server's own,
+/// then the cloud's, then each cloud provider's, or the picture models while pictures are being made. Choosing one closes whichever shows it.
 struct ModelPickerModels: View {
     let presenter: ChatPresenter
 
@@ -21,10 +21,8 @@ struct ModelPickerModels: View {
 
     // MARK: Chat models
 
-    /// The models on the server, then those in the cloud.
+    /// The models on the server, then those in the cloud, then those of each cloud provider.
     @ViewBuilder private var chatModels: some View {
-        let local = presenter.models.filter { !$0.isCloud }
-        let cloud = presenter.models.filter(\.isCloud)
         if presenter.models.isEmpty {
             Text(Strings.noModel)
                 .font(.hearth(.subheadline))
@@ -32,22 +30,21 @@ struct ModelPickerModels: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, HearthSpacing.s24)
         }
-        if !local.isEmpty {
-            group(title: Strings.localModels, models: local)
-        }
-        if !cloud.isEmpty {
-            group(title: Strings.cloudModels, models: cloud)
+        // Worked out once for the whole list: a name for each model that no other in the list has.
+        let labels = presenter.modelLabels
+        ForEach(presenter.modelGroups) { group in
+            self.group(title: group.source.title(custom: presenter.customProviderName), models: group.models, labels: labels)
         }
     }
 
-    private func group(title: String, models: [ChatModel]) -> some View {
+    private func group(title: String, models: [ChatModel], labels: [ChatModel.ID: String]) -> some View {
         VStack(alignment: .leading, spacing: HearthSpacing.s6) {
             SectionHeading(title: title)
                 .padding(.horizontal, HearthSpacing.s4)
             VStack(spacing: 0) {
                 ForEach(models) { model in
                     row(
-                        title: model.displayName,
+                        title: labels[model.id] ?? model.displayName,
                         detail: Self.detail(for: model),
                         isSelected: model == presenter.viewModel.selectedModel,
                         action: { presenter.selectModelAction(model) }
@@ -65,7 +62,7 @@ struct ModelPickerModels: View {
     private static func detail(for model: ChatModel) -> String {
         [
             model.canThink ? Strings.modelThinks : "",
-            model.canSee ? Strings.modelSees : "",
+            model.isKnownToSee ? Strings.modelSees : "",
             model.canUseTools ? Strings.modelSearches : ""
         ]
         .filter { !$0.isEmpty }

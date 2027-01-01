@@ -3,8 +3,8 @@ import HearthCore
 import HearthDomain
 import os
 
-/// What the settings tell the coordinator: that the sheet should close, that the chat server changed, and that
-/// everything was erased.
+/// What the settings tell the coordinator: that the sheet should close, that the chat server changed, that
+/// everything was erased, and that the welcome tour is wanted.
 @MainActor
 protocol SettingsPresenterDelegate: AnyObject {
     func settingsPresenterDidFinish(_ presenter: SettingsPresenter)
@@ -12,6 +12,8 @@ protocol SettingsPresenterDelegate: AnyObject {
     func settingsPresenterDidChangeChatServer(_ presenter: SettingsPresenter)
     /// Everything on the device has been erased; the app is to start again as on first launch.
     func settingsPresenterDidErase(_ presenter: SettingsPresenter)
+    /// The welcome tour is wanted again.
+    func settingsPresenterDidRequestTour(_ presenter: SettingsPresenter)
 }
 
 /// Runs the settings, which keep every change as it is made, as the system's Settings app does.
@@ -22,21 +24,32 @@ protocol SettingsPresenterDelegate: AnyObject {
 /// the voices or what the picture server can do, only once it has been typed. Three things are kept their own way:
 /// the lock, which is only turned on once the owner has shown they can open it, the notification switches, which
 /// may ask the system for permission, and the sync page, which is in `+Sync`. The work is spread over `+Servers`,
-/// `+Status`, `+Profile`, `+Notifications`, `+Sync` and `+CloudUsage`.
+/// `+Status`, `+Profile`, `+Notifications`, `+Prompts`, `+Personas`, `+Sync`, `+Import`, `+MemoryTidy`, `+CloudUsage`, `+CloudProviders` and
+/// `+MeaningSearch`.
 @MainActor
 final class SettingsPresenter {
     /// What the settings are built from.
     struct Dependencies {
         let settingsStore: SettingsStore
         let memoryStore: MemoryStore
+        /// The saved prompts, added, changed and deleted on their own page.
+        let promptStore: PromptStore
+        /// The personas, added, changed and deleted on their own page.
+        let personaStore: PersonaStore
         let profileStore: ProfileStore
         /// The models the chat server offers, and whether it was reached, for the Servers row.
         let modelStore: ModelStore
         /// How much of the cloud plan is used, and the key that lets it be asked about.
         let cloudUsageStore: CloudUsageStore
+        /// Searching the chats by what they mean: the server's embedding models, and how much has been read.
+        let meaningSearch: MeaningSearchStore
+        /// Asks a model what it would change to make the list of memories tidier; `nil` when it proposes nothing.
+        let tidyPlan: @Sendable ([Memory], ChatModel, ServerSettings) async throws -> MemoryTidyPlan?
         let speech: SpeechInteractor
         let image: ImageInteractor
         let eraser: EraseInteractor
+        /// Brings in the chats of the ChatGPT export at the given address, and says how many.
+        let importChats: @MainActor (URL) async throws -> ChatImportInteractor.Outcome
         let authentication: AuthenticationProvider
         let notifications: NotificationProvider
         /// Counts the models the given settings can reach, without changing any shared state.
@@ -57,6 +70,8 @@ final class SettingsPresenter {
     let dependencies: Dependencies
     let logger = Logger(for: SettingsPresenter.self)
     var previewTask: Task<Void, Never>?
+    /// The reading of a ChatGPT export, kept so that it can be given up and waited out before everything is erased.
+    var importTask: Task<Void, Never>?
     /// The server addresses as last acted on, so that a change is noticed once, whenever it is kept.
     var actedOnAddresses = ServerAddresses()
     /// Reading aloud and the picture model as the settings last showed or kept them. The chat changes both too,
@@ -64,7 +79,7 @@ final class SettingsPresenter {
     private var shown: (isAutoReadEnabled: Bool, imageModel: ImageModelKind?) = (false, nil)
 
     var settingsStore: SettingsStore { dependencies.settingsStore }
-    private var memoryStore: MemoryStore { dependencies.memoryStore }
+    var memoryStore: MemoryStore { dependencies.memoryStore }
 
     init(dependencies: Dependencies) {
         self.dependencies = dependencies
@@ -79,6 +94,7 @@ final class SettingsPresenter {
         await loadProfilePhoto()
         await loadVoicesAction()
         await loadImageModelsAction()
+        await refreshCloudProvidersAction()
     }
 
     /// Sets every control to what is saved.
@@ -94,8 +110,11 @@ final class SettingsPresenter {
         viewModel.isHapticsEnabled = settings.isHapticsEnabled
         viewModel.isReplyNotificationsEnabled = settings.isReplyNotificationsEnabled
         viewModel.isTaskNotificationsEnabled = settings.isTaskNotificationsEnabled
+        viewModel.isMeaningSearchEnabled = settings.isMeaningSearchEnabled
+        viewModel.embeddingModel = settings.embeddingModel
         viewModel.profileError = nil
         viewModel.eraseError = nil
+        resetChatImport()
         viewModel.voice = settings.voice
         viewModel.appearance = settings.appearance
         viewModel.customInstructions = settings.customInstructions
@@ -106,6 +125,9 @@ final class SettingsPresenter {
         viewModel.isPageReadingEnabled = settings.isPageReadingEnabled
         viewModel.isMemoryEnabled = settings.isMemoryEnabled
         viewModel.newMemoryText = ""
+        resetMemoryTidy()
+        cancelPromptEditAction()
+        cancelPersonaEditAction()
         viewModel.connectionCheck = .idle
         viewModel.voicePreview = .idle
         viewModel.unlockWording = UnlockWording(biometry: dependencies.authentication.biometry())
@@ -178,12 +200,31 @@ final class SettingsPresenter {
         }
     }
 
+    // MARK: Outcomes
+
+    /// Says how a piece of work ended, where the page shows it and to VoiceOver: tidying the memories and bringing
+    /// chats in both end this way.
+    func finish(_ outcome: CheckResultLine.OutcomeKind, at state: ReferenceWritableKeyPath<SettingsViewModel, CheckResultLine.OutcomeKind>) {
+        viewModel[keyPath: state] = outcome
+        switch outcome {
+        case .succeeded(let message), .failed(let message):
+            dependencies.announce(message)
+        case .idle, .checking:
+            break
+        }
+    }
+
     // MARK: Closing
 
     /// Keeps what was being typed and asks for the sheet to close.
     func closeAction() async {
         await finishEditingAction()
         delegate?.settingsPresenterDidFinish(self)
+    }
+
+    /// Asks for the welcome tour, which opens over the settings.
+    func tourAction() {
+        delegate?.settingsPresenterDidRequestTour(self)
     }
 
     /// The sheet has gone, by Close or by a swipe: what was being typed is kept, the voice sample stops, and the
@@ -231,7 +272,9 @@ final class SettingsPresenter {
             isMemoryEnabled: viewModel.isMemoryEnabled,
             isHapticsEnabled: viewModel.isHapticsEnabled,
             isReplyNotificationsEnabled: saved.isReplyNotificationsEnabled,
-            isTaskNotificationsEnabled: saved.isTaskNotificationsEnabled
+            isTaskNotificationsEnabled: saved.isTaskNotificationsEnabled,
+            isMeaningSearchEnabled: viewModel.isMeaningSearchEnabled,
+            embeddingModel: viewModel.embeddingModel
         )
     }
 

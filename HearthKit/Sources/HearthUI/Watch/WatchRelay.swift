@@ -20,7 +20,8 @@ final class WatchRelay {
         let newChat: @MainActor () async -> Void
         /// Opens a saved conversation; `false` if it is no longer there.
         let openChat: @MainActor (String) async -> Bool
-        let chooseModel: @MainActor (String) -> Void
+        /// Chooses a model by the name it was listed by and, from a watch that knows it, its identifier.
+        let chooseModel: @MainActor (_ name: String, _ id: String?) -> Void
         /// Sends the words to the chat; the closure receives the reply piece by piece.
         let runTurn: @MainActor (String, @escaping @MainActor (String) -> Void) async -> Void
         /// Stops a reply that is still on its way.
@@ -86,8 +87,8 @@ final class WatchRelay {
             turnTask = Task { await self.answer(turnID: turnID, audio: audio) }
         case .stop:
             await cutTurnShort()
-        case .chooseModel(let name):
-            dependencies.chat.chooseModel(name)
+        case .chooseModel(let name, let id):
+            dependencies.chat.chooseModel(name, id)
             sendStatus()
         }
     }

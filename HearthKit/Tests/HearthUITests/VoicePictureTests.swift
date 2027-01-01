@@ -39,26 +39,11 @@ struct VoicePictureTests {
                 complete: { _, _ in "" }
             )
             let settings = ServerSettings(ollamaAddress: "https://ollama.example", isFollowUpsEnabled: false)
-            let subject = ChatPresenter(dependencies: ChatPresenter.Dependencies(
-                chat: ChatInteractor(chat: provider, search: SearchDataProvider { _, _ in [] }),
-                speech: PresenterFixtures.speech,
-                image: PresenterFixtures.image,
-                research: PresenterFixtures.research,
-                dictation: PresenterFixtures.dictation,
-                notifications: NotificationsFixture().provider,
-                photoLibrary: PresenterFixtures.photoLibrary,
-                settingsStore: PresenterFixtures.settingsStore(settings),
-                modelStore: ModelStore(fetchModels: { _ in [] }),
-                conversationStore: conversationStore,
-                memoryStore: PresenterFixtures.memoryStore(),
-                projectStore: PresenterFixtures.projectStore(),
-                cloudUsageStore: PresenterFixtures.cloudUsageStore(),
-                isLocked: { false },
-                isOnScreen: { true },
-                announce: { _ in },
-                isVoiceOverRunning: { false },
-                isSyncOn: { false }
-            ))
+            var dependencies = PresenterFixtures.chatDependencies()
+            dependencies.chat = ChatInteractor(chat: provider, search: SearchDataProvider { _, _ in [] })
+            dependencies.settingsStore = PresenterFixtures.settingsStore(settings)
+            dependencies.conversationStore = conversationStore
+            let subject = ChatPresenter(dependencies: dependencies)
             subject.viewModel.selectedModel = ChatModel(id: ChatModel.ID("vision"), isCloud: true, canSee: true)
             return subject
         }

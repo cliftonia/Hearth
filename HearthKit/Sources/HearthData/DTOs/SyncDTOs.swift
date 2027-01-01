@@ -91,7 +91,7 @@ struct SyncPutAnswerDTO: Decodable {
 /// A conversation's body, schema 1. Optional fields are optional here so that a body missing them still reads.
 public struct ConversationBodyDTO: Codable, Sendable, Equatable {
     public enum CodingKeys: String, CodingKey, CaseIterable {
-        case schema, title, modelId, isPinned, projectId, createdAt, lastActivityAt, messages
+        case schema, title, modelId, isPinned, projectId, createdAt, lastActivityAt, messages, branches, persona, isImported, tags
     }
 
     public let schema: Int
@@ -102,10 +102,20 @@ public struct ConversationBodyDTO: Codable, Sendable, Equatable {
     public let createdAt: Date
     public let lastActivityAt: Date?
     public let messages: [MessageDTO]?
+    /// The other versions of the chat, set aside when a message was edited; left out of a chat that has none.
+    public let branches: [MessageBranchDTO]?
+    /// The role the chat was given when a persona was chosen for it; left out of a chat that has none.
+    public let persona: ChatPersonaDTO?
+    /// Whether the chat was brought in from another service's export; left out of a chat that was not.
+    public let isImported: Bool?
+    /// The labels the user gave the chat, in the order they were added; left out of a chat that has none. An app
+    /// that does not know the field carries it back unread, as it does every field it does not know.
+    public let tags: [String]?
 
     public init(
         schema: Int, title: String?, modelId: String?, isPinned: Bool?, projectId: String?,
-        createdAt: Date, lastActivityAt: Date?, messages: [MessageDTO]?
+        createdAt: Date, lastActivityAt: Date?, messages: [MessageDTO]?, branches: [MessageBranchDTO]? = nil,
+        persona: ChatPersonaDTO? = nil, isImported: Bool? = nil, tags: [String]? = nil
     ) {
         self.schema = schema
         self.title = title
@@ -115,6 +125,35 @@ public struct ConversationBodyDTO: Codable, Sendable, Equatable {
         self.createdAt = createdAt
         self.lastActivityAt = lastActivityAt
         self.messages = messages
+        self.branches = branches
+        self.persona = persona
+        self.isImported = isImported
+        self.tags = tags
+    }
+}
+
+/// The role a chat was given: a copy of a persona's name and instructions as they stood when it was chosen.
+public struct ChatPersonaDTO: Codable, Sendable, Equatable {
+    public let name: String?
+    public let instructions: String?
+
+    public init(name: String?, instructions: String?) {
+        self.name = name
+        self.instructions = instructions
+    }
+}
+
+/// The messages that followed one point of a conversation before the first of them was edited.
+public struct MessageBranchDTO: Codable, Sendable, Equatable {
+    public let id: String
+    /// The message the branch follows; left out when it takes the place of the conversation's first message.
+    public let parentId: String?
+    public let messages: [MessageDTO]
+
+    public init(id: String, parentId: String?, messages: [MessageDTO]) {
+        self.id = id
+        self.parentId = parentId
+        self.messages = messages
     }
 }
 
@@ -122,6 +161,7 @@ public struct ConversationBodyDTO: Codable, Sendable, Equatable {
 public struct MessageDTO: Codable, Sendable, Equatable {
     public enum CodingKeys: String, CodingKey, CaseIterable {
         case id, role, text, thinking, thinkingSeconds, sources, images, documents, otherVersions, versionIndex, isResearch, createdAt
+        case contextSummary, modelId, statistics, bookmarkedAt, documentSources
     }
 
     public let id: String
@@ -137,10 +177,24 @@ public struct MessageDTO: Codable, Sendable, Equatable {
     public let versionIndex: Int?
     public let isResearch: Bool?
     public let createdAt: Date
+    /// A summary of the conversation before this message, on the message a long chat is now sent from; left out
+    /// of every other message.
+    public let contextSummary: String?
+    /// The model that wrote the shown attempt at a reply; left out of the user's messages and of older replies.
+    public let modelId: String?
+    /// How fast and how long the shown attempt was, as the server reported it; left out where it reported nothing.
+    public let statistics: ReplyStatisticsDTO?
+    /// When the user bookmarked the message; left out of a message that is not bookmarked.
+    public let bookmarkedAt: Date?
+    /// The passages of a project's reference files the shown attempt cited; left out of a message that cited none.
+    /// An app that does not know the field carries it back unread, as it does every field it does not know.
+    public let documentSources: [DocumentSourceDTO]?
 
     public init(
         id: String, role: String, text: String?, thinking: String?, thinkingSeconds: Int?, sources: [SearchSourceDTO]?, images: [Data]?,
-        documents: [DocumentDTO]?, otherVersions: [ReplyVersionDTO]?, versionIndex: Int?, isResearch: Bool?, createdAt: Date
+        documents: [DocumentDTO]?, otherVersions: [ReplyVersionDTO]?, versionIndex: Int?, isResearch: Bool?, createdAt: Date,
+        contextSummary: String? = nil, modelId: String? = nil, statistics: ReplyStatisticsDTO? = nil, bookmarkedAt: Date? = nil,
+        documentSources: [DocumentSourceDTO]? = nil
     ) {
         self.id = id
         self.role = role
@@ -154,6 +208,11 @@ public struct MessageDTO: Codable, Sendable, Equatable {
         self.versionIndex = versionIndex
         self.isResearch = isResearch
         self.createdAt = createdAt
+        self.contextSummary = contextSummary
+        self.modelId = modelId
+        self.statistics = statistics
+        self.bookmarkedAt = bookmarkedAt
+        self.documentSources = documentSources
     }
 }
 
@@ -163,12 +222,43 @@ public struct ReplyVersionDTO: Codable, Sendable, Equatable {
     public let thinking: String?
     public let thinkingSeconds: Int?
     public let sources: [SearchSourceDTO]?
+    /// The model that wrote the attempt; left out of one made before that was kept.
+    public let modelId: String?
+    /// How fast and how long the attempt was; left out where the server reported nothing.
+    public let statistics: ReplyStatisticsDTO?
+    /// The passages of a project's reference files the attempt cited; left out of one that cited none.
+    public let documentSources: [DocumentSourceDTO]?
 
-    public init(text: String?, thinking: String?, thinkingSeconds: Int?, sources: [SearchSourceDTO]?) {
+    public init(
+        text: String?, thinking: String?, thinkingSeconds: Int?, sources: [SearchSourceDTO]?, modelId: String? = nil,
+        statistics: ReplyStatisticsDTO? = nil, documentSources: [DocumentSourceDTO]? = nil
+    ) {
         self.text = text
         self.thinking = thinking
         self.thinkingSeconds = thinkingSeconds
         self.sources = sources
+        self.modelId = modelId
+        self.statistics = statistics
+        self.documentSources = documentSources
+    }
+}
+
+/// The figures a server reported for one attempt at a reply. Every one is left out where it is not known.
+public struct ReplyStatisticsDTO: Codable, Sendable, Equatable {
+    /// How many tokens the model wrote.
+    public let outputTokens: Int?
+    /// How long the model took to write them, in seconds.
+    public let generationSeconds: Double?
+    /// How many tokens the model was given to read.
+    public let promptTokens: Int?
+    /// How long the first word took to arrive after the reply was asked for, in seconds.
+    public let firstWordSeconds: Double?
+
+    public init(outputTokens: Int?, generationSeconds: Double?, promptTokens: Int?, firstWordSeconds: Double?) {
+        self.outputTokens = outputTokens
+        self.generationSeconds = generationSeconds
+        self.promptTokens = promptTokens
+        self.firstWordSeconds = firstWordSeconds
     }
 }
 
@@ -182,6 +272,31 @@ public struct SearchSourceDTO: Codable, Sendable, Equatable {
         self.title = title
         self.url = url
         self.snippet = snippet
+    }
+}
+
+/// A passage of a project's reference file that a reply cited. Every field is optional here so that a message
+/// holding one this app cannot make sense of still reads; such a one is passed over.
+public struct DocumentSourceDTO: Codable, Sendable, Equatable {
+    /// The number the reply cites it by, as `[3]`.
+    public let number: Int?
+    /// The file's identifier among the project's `documents`.
+    public let documentId: String?
+    public let name: String?
+    /// The page the passage begins on, counting from one; left out for a file without pages.
+    public let page: Int?
+    /// Where the passage stands among the file's passages, counting from one.
+    public let ordinal: Int?
+    /// The passage's first words, on one line.
+    public let excerpt: String?
+
+    public init(number: Int?, documentId: String?, name: String?, page: Int?, ordinal: Int?, excerpt: String?) {
+        self.number = number
+        self.documentId = documentId
+        self.name = name
+        self.page = page
+        self.ordinal = ordinal
+        self.excerpt = excerpt
     }
 }
 

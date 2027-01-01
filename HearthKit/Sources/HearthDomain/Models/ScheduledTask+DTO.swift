@@ -48,6 +48,7 @@ public extension TaskSchedule {
                 throw SyncMappingError.invalidSchedule
             }
             self = .once(Date(timeIntervalSince1970: at))
+        // swiftlint:disable:next no_default_case - the switch is over text from the wire
         default:
             throw SyncMappingError.invalidSchedule
         }

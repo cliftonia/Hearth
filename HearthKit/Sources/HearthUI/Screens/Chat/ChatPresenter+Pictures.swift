@@ -62,17 +62,19 @@ extension ChatPresenter {
     }
 
     /// Adds the user's message and answers it with a picture: a new one from its words, or its photo changed or enlarged.
-    func submitPicture(_ message: Message) async {
+    ///
+    /// - Parameter previous: The picture this one is another attempt at, whose bookmark it takes with it.
+    func submitPicture(_ message: Message, replacing previous: Message? = nil) async {
         await stopDictation()
         await stopSpeaking()
         // Words that carry on from the last picture, like "make it photorealistic", change that picture.
         let previousPicture = viewModel.conversation.messages.last(where: \.isPicture)?.imagesJPEG.first
         let request = ImageRequestPlanner().request(text: message.text, imagesJPEG: message.imagesJPEG, previousPictureJPEG: previousPicture)
-        let reply = Message(role: .assistant, text: "")
+        let reply = Message(role: .assistant, text: "", bookmarkedAt: previous?.bookmarkedAt)
         let conversation = viewModel.conversation
         // A chat that begins with a photo and no words is still given a name.
         let title = conversation.messages.isEmpty ? (message.text.isEmpty ? Strings.picture : Conversation.provisionalTitle(from: message.text)) : nil
-        viewModel.conversation = conversation.updating(title: title, messages: conversation.messages + [message, reply], updatedAt: Date())
+        viewModel.conversation = conversation.updating(title: title, messages: conversation.messages + [message, reply], updatedAt: dependencies.now())
         beginTurn()
         viewModel.pictureStatus = Self.status(for: request)
         backgroundActivity.begin(named: "Picture")
@@ -85,7 +87,7 @@ extension ChatPresenter {
 
     /// Has the picture made and puts it into the reply, with a line saying how it was made and how long it took.
     private func makePicture(_ request: ImageRequest, replyID: Message.ID) async {
-        let startedAt = Date()
+        let startedAt = dependencies.now()
         do {
             let png = try await dependencies.image.make(request, settings: settings) { [weak self] progress in
                 Task { @MainActor in self?.showPictureProgress(progress, for: request) }
@@ -93,7 +95,7 @@ extension ChatPresenter {
             guard let jpeg = UIImage(data: png)?.jpegData(compressionQuality: Self.pictureQuality) else {
                 throw ImageError.failed(message: "")
             }
-            let seconds = max(1, Int(Date().timeIntervalSince(startedAt).rounded()))
+            let seconds = max(1, Int(dependencies.now().timeIntervalSince(startedAt).rounded()))
             guard let reply = viewModel.conversation.messages.first(where: { $0.id == replyID }) else {
                 return
             }
@@ -102,6 +104,7 @@ extension ChatPresenter {
                 role: .assistant,
                 text: Self.caption(for: request, seconds: seconds),
                 imagesJPEG: [jpeg],
+                bookmarkedAt: reply.bookmarkedAt,
                 createdAt: reply.createdAt
             )
             viewModel.conversation = viewModel.conversation.replacing(finished)

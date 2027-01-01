@@ -35,7 +35,8 @@ struct EditorChangesTests {
         let subject = ProjectPresenter(
             projectStore: projects,
             conversationStore: conversations,
-            interactor: ProjectInteractor(projectStore: projects, conversationStore: conversations)
+            interactor: ProjectInteractor(projectStore: projects, conversationStore: conversations),
+            now: { Date() }
         )
         subject.delegate = delegate
         subject.begin()
@@ -70,8 +71,9 @@ struct EditorChangesTests {
             subject.viewModel.name = "Garden"
         case "instructions":
             subject.viewModel.instructions = "Be brief"
+        // swiftlint:disable:next no_default_case - the switch is over the test's argument, which is text
         default:
-            subject.addDocumentsAction([AttachedDocument(name: "plan.txt", text: "Beds")], unreadableCount: 0)
+            subject.addDocumentsAction(DocumentLoadResult(documents: [AttachedDocument(name: "plan.txt", text: "Beds")]))
         }
 
         subject.cancelAction()

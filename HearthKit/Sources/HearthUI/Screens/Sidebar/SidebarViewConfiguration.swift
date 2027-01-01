@@ -11,6 +11,41 @@ struct SidebarRowViewConfiguration: Hashable, Identifiable {
     let isInProject: Bool
     /// Whether the hub filed the chat as the answer to a scheduled task.
     let isFromTask: Bool
+    /// The first of the chat's tags, which are read out with it; the list shows the tags only under their own heading.
+    let tags: [String]
+}
+
+/// One chat a search found, as a row: the chat, and beneath it the line of the message that best answers the search.
+struct SidebarSearchResultViewConfiguration: Hashable, Identifiable {
+    let row: SidebarRowViewConfiguration
+    /// The message found; `nil` for a chat found by its title alone, which shows no line beneath it.
+    let match: SidebarSearchMatchViewConfiguration?
+
+    var id: Conversation.ID { row.id }
+}
+
+/// What a search found in a chat, as the line beneath the chat's title shows it: a message, or one of its tags.
+struct SidebarSearchMatchViewConfiguration: Hashable {
+    /// The message, which the chat is opened at; `nil` for a chat found by a tag, which opens where it rests.
+    let messageID: Message.ID?
+    /// Who wrote the message: the user, or the app. For a tag, the word that says it is one.
+    let speaker: String
+    /// The part of the message around the words searched for, on one line; or the tag.
+    let snippet: String
+    /// Where the words searched for stand in `snippet`, counted in characters, for showing them stronger.
+    let emphasis: [Range<Int>]
+}
+
+/// What a search is run again for: the words typed, the project or the tag being looked at, whether the list can
+/// be seen, and the chats as they stand.
+struct SidebarSearchKey: Hashable {
+    let query: String
+    let projectID: Project.ID?
+    let tag: String?
+    let isOnScreen: Bool
+    /// When each chat last changed, in the list's order; empty while nothing is searched for or the list is out
+    /// of sight.
+    let stamps: [Date]
 }
 
 /// One project, as a row: in the list above the chats, as the heading while its chats alone are shown, and in

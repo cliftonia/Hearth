@@ -23,26 +23,14 @@ struct ChatNotificationTests {
         }
 
         func makeTestSubject() -> ChatPresenter {
-            ChatPresenter(dependencies: ChatPresenter.Dependencies(
-                chat: PresenterFixtures.chat,
-                speech: PresenterFixtures.speech,
-                image: PresenterFixtures.image,
-                research: PresenterFixtures.research,
-                dictation: PresenterFixtures.dictation,
-                notifications: notifications.provider,
-                photoLibrary: PresenterFixtures.photoLibrary,
-                settingsStore: settingsStore,
-                modelStore: ModelStore(fetchModels: { _ in [] }),
-                conversationStore: conversationStore,
-                memoryStore: PresenterFixtures.memoryStore(),
-                projectStore: PresenterFixtures.projectStore(),
-                cloudUsageStore: PresenterFixtures.cloudUsageStore(),
-                isLocked: { false },
-                isOnScreen: { self.isOnScreen },
-                announce: { self.announcements.append($0) },
-                isVoiceOverRunning: { self.isVoiceOverRunning },
-                isSyncOn: { false }
-            ))
+            var dependencies = PresenterFixtures.chatDependencies()
+            dependencies.notifications = notifications.provider
+            dependencies.settingsStore = settingsStore
+            dependencies.conversationStore = conversationStore
+            dependencies.isOnScreen = { self.isOnScreen }
+            dependencies.announce = { self.announcements.append($0) }
+            dependencies.isVoiceOverRunning = { self.isVoiceOverRunning }
+            return ChatPresenter(dependencies: dependencies)
         }
     }
 
@@ -192,5 +180,18 @@ struct ChatNotificationTests {
         Haptics.play(.soft)
 
         #expect(played == [.soft])
+    }
+
+    @Test func `the end of a turn is told once, when what arrived of its reply is saved`() async {
+        let fixture = Fixture()
+        let subject = fixture.makeTestSubject()
+        subject.viewModel.conversation = conversation(reply: reply)
+        var savedCounts: [Int] = []
+        subject.onTurnEnded = { savedCounts.append(fixture.conversationStore.conversations.count) }
+
+        await subject.runTurn(replyID: reply.id, work: {}, settle: {})
+
+        #expect(savedCounts == [1])
+        #expect(!subject.viewModel.isStreaming)
     }
 }

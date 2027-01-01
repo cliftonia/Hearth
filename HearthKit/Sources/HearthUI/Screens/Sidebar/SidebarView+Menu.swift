@@ -8,7 +8,7 @@ extension SidebarView {
     static let offlineRingWidth: CGFloat = 2
 
     /// What a long press on a chat offers, in the same order and words as the chat's own menu: pin; rename, a project
-    /// to file it in or leave, share; delete.
+    /// to file it in or leave, its tags, share; delete.
     @ViewBuilder
     func conversationMenu(for row: SidebarRowViewConfiguration) -> some View {
         Section {
@@ -32,6 +32,12 @@ extension SidebarView {
             if row.isInProject {
                 Button(action: { Task { await presenter.removeFromProjectAction(row) } }, label: {
                     Label(Strings.removeFromProject, systemImage: "folder.badge.minus")
+                })
+            }
+            // A private chat carries no tags, so it is not offered any.
+            if !row.isPrivate {
+                Button(action: { presenter.tagsAction(row.id) }, label: {
+                    Label(Strings.tagsEllipsis, systemImage: "tag")
                 })
             }
             let export = presenter.export(for: row.id)

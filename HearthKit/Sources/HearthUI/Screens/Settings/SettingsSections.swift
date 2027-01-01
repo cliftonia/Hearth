@@ -1,7 +1,7 @@
 import HearthDomain
 import SwiftUI
 
-/// Memory, follow-up questions, web search and scheduled tasks.
+/// Memory, saved prompts, personas, follow-up questions, web search, search by meaning and scheduled tasks.
 struct SettingsChatsSection: View {
     let presenter: SettingsPresenter
     let tasksPresenter: ScheduledTasksPresenter
@@ -11,6 +11,8 @@ struct SettingsChatsSection: View {
         @Bindable var viewModel = presenter.viewModel
         Section {
             SettingsStatusRow(title: Strings.memory, status: presenter.memoryStatus) { openAction(.memories) }
+            SettingsStatusRow(title: Strings.prompts, status: presenter.promptsStatus) { openAction(.prompts) }
+            SettingsStatusRow(title: Strings.personas, status: presenter.personasStatus) { openAction(.personas) }
             Toggle(isOn: $viewModel.isFollowUpsEnabled) {
                 VStack(alignment: .leading, spacing: HearthSpacing.s2) {
                     Text(Strings.suggestFollowUps)
@@ -25,6 +27,7 @@ struct SettingsChatsSection: View {
             .accessibilityLabel(Strings.suggestFollowUps)
             .accessibilityHint(Strings.followUpsFooter)
             SettingsStatusRow(title: Strings.searchLabel, status: presenter.webSearchStatus) { openAction(.webSearch) }
+            SettingsStatusRow(title: Strings.meaningSearch, status: presenter.meaningSearchStatus) { openAction(.meaningSearch) }
             SettingsStatusRow(title: Strings.tasks, status: tasksPresenter.rowStatus) { openAction(.tasks) }
         } header: {
             SettingsSectionHeader(title: Strings.settingsChats)
@@ -89,7 +92,7 @@ struct SettingsAppearancePrivacySection: View {
     }
 }
 
-/// Where the servers are, and sync.
+/// Where the servers are, sync, and the cloud providers reached with the user's own keys.
 struct SettingsServersSyncSection: View {
     let presenter: SettingsPresenter
     let openAction: (SettingsPageKind) -> Void
@@ -98,6 +101,7 @@ struct SettingsServersSyncSection: View {
         Section {
             SettingsStatusRow(title: Strings.servers, status: presenter.serversStatus) { openAction(.servers) }
             SettingsStatusRow(title: Strings.sync, status: presenter.syncRowStatus) { openAction(.sync) }
+            SettingsStatusRow(title: Strings.cloudProviders, status: presenter.cloudProvidersStatus) { openAction(.cloudProviders) }
         } header: {
             SettingsSectionHeader(title: Strings.settingsServersSync)
         }

@@ -24,11 +24,17 @@ public struct AppDependencies {
     let conversationStore: ConversationStore
     let memoryStore: MemoryStore
     let projectStore: ProjectStore
+    /// The prompts the user saved to write again, kept on this device only.
+    let promptStore: PromptStore
+    /// The personas the user saved to give a chat in one tap, kept on this device only.
+    let personaStore: PersonaStore
     /// This device's copy of the scheduled tasks, which the hub runs.
     let taskStore: TaskStore
     let projects: ProjectInteractor
     let profileStore: ProfileStore
     let eraser: EraseInteractor
+    /// Brings in the chats of another app's export.
+    let chatImport: ChatImportInteractor
     let syncStore: SyncStore
     let sync: SyncInteractor
     let syncScheduler: SyncScheduler
@@ -36,36 +42,72 @@ public struct AppDependencies {
     let syncHooks: SyncHooks
     /// How much of the cloud plan is used, as the service that hosts cloud models tells it.
     let cloudUsageStore: CloudUsageStore
+    /// Searching the chats by what they mean, from an index kept on this device.
+    let meaningSearch: MeaningSearchStore
     /// The line to the watch, and the recogniser that turns what its wearer said into words.
     let watchLink: WatchLinkProvider
     let recordingTranscription: RecordingTranscriptionProvider
+    /// Whether the welcome tour was seen, and what the launch arguments ask of it.
+    let tourStore: TourStore
+    let tourLaunch: TourLaunchKind
+    /// The moment, for the presenters that stamp or time what they do.
+    let now: @Sendable () -> Date
+    /// The clipboard the screens read and write.
+    let clipboard: Clipboard
 
     /// The real thing, talking to the servers and the device. The defaults seed the settings on first launch.
     public static func live(defaults: AppDefaults) -> AppDependencies {
         let sources = AppSources.make(defaults: defaults)
+        return assemble(sources: sources, stores: Stores(sources: sources))
+    }
+
+    /// The stores of everything kept on the device, each over the source it reads and writes.
+    @MainActor
+    private struct Stores {
+        let conversations: ConversationStore
+        let projects: ProjectStore
+        let memories: MemoryStore
+        let tasks: TaskStore
+        let prompts: PromptStore
+        let personas: PersonaStore
+        let profile: ProfileStore
+        let settings: SettingsStore
+        let sync: SyncStore
+        let cloudUsage: CloudUsageStore
+        let cloudProviders: CloudProviderStore
+        let meaningSearch: MeaningSearchStore
+
+        init(sources: AppSources) {
+            conversations = ConversationStore(provider: sources.conversations)
+            projects = ProjectStore(provider: sources.projects, documents: sources.projectDocuments)
+            memories = MemoryStore(provider: sources.memories)
+            tasks = TaskStore(provider: sources.tasks)
+            prompts = PromptStore(provider: sources.prompts)
+            personas = PersonaStore(provider: sources.personas)
+            profile = ProfileStore(provider: .live())
+            settings = SettingsStore.live(defaults: sources.settings)
+            sync = SyncStore(provider: sources.syncStore, defaultHubAddress: sources.hubAddress)
+            cloudUsage = CloudUsageStore(provider: sources.cloudUsage)
+            cloudProviders = CloudProviderStore(provider: sources.cloudProviders)
+            meaningSearch = MeaningSearchStore(provider: .live(), settingsStore: settings, conversationStore: conversations)
+            // The settings are read as their store is made: the chat server's address as saved is the one acted on.
+            meaningSearch.settingsLoaded()
+            // The projects' reference files are read for searching by meaning too, and let go of as they are removed.
+            meaningSearch.documents = MeaningSearchStore.Documents(of: projects)
+            projects.onDocumentsChange = { [meaningSearch] in meaningSearch.documentsChanged(removed: $0) }
+        }
+    }
+
+    /// Builds what works over the stores, and hands the lot to the screens.
+    private static func assemble(sources: AppSources, stores: Stores) -> AppDependencies {
         let chatProvider = sources.chat
-        let conversationStore = ConversationStore(provider: sources.conversations)
-        let projectStore = ProjectStore(provider: sources.projects)
-        let memoryStore = MemoryStore(provider: sources.memories)
-        let taskStore = TaskStore(provider: sources.tasks)
-        let profileStore = ProfileStore(provider: .live())
-        let settingsStore = SettingsStore.live(defaults: sources.settings)
+        let now: @Sendable () -> Date = { Date() }
         let notifications = NotificationProvider.live()
-        let syncStore = SyncStore(provider: sources.syncStore, defaultHubAddress: sources.hubAddress)
         let syncHooks = SyncHooks()
-        let syncStores = SyncInteractor.Stores(
-            conversations: conversationStore, projects: projectStore, memories: memoryStore, tasks: taskStore, sync: syncStore
-        )
-        let (sync, syncScheduler) = makeSync(stores: syncStores, provider: sources.sync, hooks: syncHooks)
-        let siteIcons = makeSiteIcons(settingsStore: settingsStore)
-        let cloudUsageStore = CloudUsageStore(provider: sources.cloudUsage)
-        let erased = EraseInteractor.Stores(
-            conversations: conversationStore, projects: projectStore, memories: memoryStore, profile: profileStore, settings: settingsStore
-        )
-        let leftovers = Leftovers(syncScheduler: syncScheduler, taskStore: taskStore, siteIcons: siteIcons, cloudUsageStore: cloudUsageStore)
-        let eraser = makeEraser(stores: erased, notifications: notifications, leftovers: leftovers)
+        let synchronisation = makeSync(stores: stores, provider: sources.sync, hooks: syncHooks)
+        let siteIcons = makeSiteIcons(settingsStore: stores.settings)
         return AppDependencies(
-            chat: ChatInteractor(chat: chatProvider, search: .live()),
+            chat: ChatInteractor(chat: chatProvider, search: .live(), files: .live(projects: stores.projects, meaningSearch: stores.meaningSearch)),
             speech: makeSpeech(),
             image: ImageInteractor(provider: .live()),
             research: ResearchInteractor(chat: chatProvider, search: .live()),
@@ -76,40 +118,58 @@ public struct AppDependencies {
             photoLibrary: .live(),
             siteIcons: siteIcons,
             fetchModels: chatProvider.fetchModels,
-            settingsStore: settingsStore,
-            modelStore: ModelStore(fetchModels: chatProvider.fetchModels),
-            conversationStore: conversationStore,
-            memoryStore: memoryStore,
-            projectStore: projectStore,
-            taskStore: taskStore,
-            projects: ProjectInteractor(projectStore: projectStore, conversationStore: conversationStore),
-            profileStore: profileStore,
-            eraser: eraser,
-            syncStore: syncStore,
-            sync: sync,
-            syncScheduler: syncScheduler,
+            settingsStore: stores.settings,
+            modelStore: ModelStore(fetchModels: chatProvider.fetchModels, cloud: stores.cloudProviders),
+            conversationStore: stores.conversations,
+            memoryStore: stores.memories,
+            projectStore: stores.projects,
+            promptStore: stores.prompts,
+            personaStore: stores.personas,
+            taskStore: stores.tasks,
+            projects: ProjectInteractor(projectStore: stores.projects, conversationStore: stores.conversations),
+            profileStore: stores.profile,
+            eraser: makeEraser(stores: stores, notifications: notifications, syncScheduler: synchronisation.scheduler, siteIcons: siteIcons),
+            chatImport: ChatImportInteractor(store: stores.conversations, pictureLabel: Strings.importPicture, now: now),
+            syncStore: stores.sync,
+            sync: synchronisation.interactor,
+            syncScheduler: synchronisation.scheduler,
             syncHooks: syncHooks,
-            cloudUsageStore: cloudUsageStore,
-            watchLink: .live(), recordingTranscription: .live()
+            cloudUsageStore: stores.cloudUsage,
+            meaningSearch: stores.meaningSearch,
+            watchLink: .live(),
+            recordingTranscription: .live(),
+            tourStore: .live(),
+            tourLaunch: tourLaunch,
+            now: now,
+            clipboard: .system
         )
     }
 
-    /// What is kept beside the stores an erasure empties, and goes with them.
-    private struct Leftovers {
-        let syncScheduler: SyncScheduler
-        let taskStore: TaskStore
-        let siteIcons: SiteIconProvider
-        let cloudUsageStore: CloudUsageStore
-    }
-
     /// Erases the stores and everything kept beside them: the notifications shown, the schedule of syncs, this
-    /// device's copy of the tasks, the icons of sources' sites, and the key for asking about the cloud plan.
-    private static func makeEraser(stores: EraseInteractor.Stores, notifications: NotificationProvider, leftovers: Leftovers) -> EraseInteractor {
-        EraseInteractor(stores: stores, removeNotifications: notifications.removeAll) {
-            await leftovers.syncScheduler.stopAndReset()
-            await forgetTasks(leftovers.taskStore)
-            await leftovers.siteIcons.clear()
-            forgetCloudKey(leftovers.cloudUsageStore)
+    /// device's copy of the tasks, the icons of sources' sites, and the key for asking about the cloud plan. The cloud
+    /// providers' keys and the index for searching by meaning go with the stores.
+    private static func makeEraser(
+        stores: Stores,
+        notifications: NotificationProvider,
+        syncScheduler: SyncScheduler,
+        siteIcons: SiteIconProvider
+    ) -> EraseInteractor {
+        let erased = EraseInteractor.Stores(
+            conversations: stores.conversations,
+            projects: stores.projects,
+            memories: stores.memories,
+            prompts: stores.prompts,
+            personas: stores.personas,
+            profile: stores.profile,
+            settings: stores.settings,
+            cloudProviders: stores.cloudProviders,
+            meaningSearch: stores.meaningSearch
+        )
+        return EraseInteractor(stores: erased, removeNotifications: notifications.removeAll) {
+            await syncScheduler.stopAndReset()
+            await forgetTasks(stores.tasks)
+            await siteIcons.clear()
+            forgetCloudKey(stores.cloudUsage)
         }
     }
 
@@ -131,12 +191,19 @@ public struct AppDependencies {
     /// Sync against the hub, and what decides when it runs. Each store tells sync of the changes made on this
     /// device: a deletion is noted at once, and a sync follows a few seconds after any change.
     private static func makeSync(
-        stores: SyncInteractor.Stores,
+        stores: Stores,
         provider: SyncDataProvider,
         hooks: SyncHooks
-    ) -> (SyncInteractor, SyncScheduler) {
+    ) -> (interactor: SyncInteractor, scheduler: SyncScheduler) {
+        let synced = SyncInteractor.Stores(
+            conversations: stores.conversations,
+            projects: stores.projects,
+            memories: stores.memories,
+            tasks: stores.tasks,
+            sync: stores.sync
+        )
         let sync = SyncInteractor(
-            stores: stores,
+            stores: synced,
             provider: provider,
             isBusy: { hooks.isBusy($0) },
             didApplyRemote: { hooks.didApplyRemote($0) },

@@ -37,7 +37,7 @@ struct WatchRelayTests {
                     opened.append(id)
                     return savedChats.contains(id)
                 },
-                chooseModel: { [unowned self] in chosenModel = $0 },
+                chooseModel: { [unowned self] name, _ in chosenModel = name },
                 runTurn: { [unowned self] words, onDelta in
                     asked.append(words)
                     reply.forEach(onDelta)

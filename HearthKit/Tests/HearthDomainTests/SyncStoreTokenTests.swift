@@ -16,7 +16,9 @@ struct SyncStoreTokenTests {
 
         @MainActor func makeTestSubject() -> SyncStore {
             let settings = try? JSONEncoder().encode(SyncSettings(hubAddress: "https://hub.example", isEnabled: true))
-            let (token, forgetFails, journal) = (token, forgetFails, journal)
+            let token = token
+            let forgetFails = forgetFails
+            let journal = journal
             return SyncStore(provider: SyncStoreProvider(
                 loadSettings: { settings },
                 saveSettings: { _ in },

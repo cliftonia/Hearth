@@ -63,74 +63,34 @@ public enum ChatDelta: Sendable, Equatable {
     case searchRequested(SearchRequest)
     /// The model asked to change what it remembers.
     case memoryRequested(MemoryRequest)
+    /// The server's figures for the call, given as it ends: how much was written, how fast, and from how much.
+    case statistics(ReplyStatistics)
 }
 
-/// How the domain reaches the chat server.
+/// How the domain reaches whatever a model is run by: the user's chat server, or a cloud provider. The interactors
+/// ask it for a turn and do not know which answers; `ChatRouter` chooses by the model.
 public struct ChatDataProvider: Sendable {
     /// The models on the given server that can hold a conversation.
     public let fetchModels: @Sendable (URL) async throws -> [ChatModel]
     /// The reply as it is written, piece by piece.
-    public let streamChat: @Sendable (URL, ChatRequest) -> AsyncThrowingStream<ChatDelta, any Error>
+    public let streamChat: @Sendable (URL?, ChatRequest) -> AsyncThrowingStream<ChatDelta, any Error>
     /// The whole text of a reply that is not streamed, for short side requests such as a title.
-    public let complete: @Sendable (URL, ChatRequest) async throws -> String
+    public let complete: @Sendable (URL?, ChatRequest) async throws -> String
+    /// The most tokens the given model can take in at once; `nil` when it is not known.
+    public let contextLimit: @Sendable (URL?, ChatModel) async -> Int?
 
+    /// The address in each is the user's chat server's, and is `nil` when none is set: a model of a cloud
+    /// provider's is reached without it.
     public init(
         fetchModels: @escaping @Sendable (URL) async throws -> [ChatModel],
-        streamChat: @escaping @Sendable (URL, ChatRequest) -> AsyncThrowingStream<ChatDelta, any Error>,
-        complete: @escaping @Sendable (URL, ChatRequest) async throws -> String
+        streamChat: @escaping @Sendable (URL?, ChatRequest) -> AsyncThrowingStream<ChatDelta, any Error>,
+        complete: @escaping @Sendable (URL?, ChatRequest) async throws -> String,
+        contextLimit: @escaping @Sendable (URL?, ChatModel) async -> Int? = { _, _ in nil }
     ) {
         self.fetchModels = fetchModels
         self.streamChat = streamChat
         self.complete = complete
-    }
-}
-
-// MARK: - Live
-
-public extension ChatDataProvider {
-    /// Backed by an Ollama server.
-    static func live(service: OllamaService = OllamaService()) -> ChatDataProvider {
-        let contexts = ContextRoomCache { baseURL, model in
-            let shown = try await service.showModel(baseURL: baseURL, name: model.rawValue)
-            return ModelContext(limit: shown.contextLength, fixed: shown.fixedContextLength)
-        }
-        return ChatDataProvider(
-            fetchModels: { baseURL in
-                try await service.fetchModels(baseURL: baseURL).compactMap(ChatModel.init(from:))
-            },
-            streamChat: { baseURL, request in
-                AsyncThrowingStream { continuation in
-                    let task = Task {
-                        do {
-                            let room = await contexts.room(for: request, on: baseURL)
-                            let chunks = service.streamChat(baseURL: baseURL, request: OllamaChatRequestDTO(from: request, stream: true, room: room))
-                            for try await chunk in chunks {
-                                if let thinking = chunk.message?.thinking, !thinking.isEmpty {
-                                    continuation.yield(.thinking(thinking))
-                                }
-                                if let text = chunk.message?.content, !text.isEmpty {
-                                    continuation.yield(.text(text))
-                                }
-                                for call in chunk.message?.toolCalls ?? [] {
-                                    if let delta = ChatDelta(from: call) {
-                                        continuation.yield(delta)
-                                    }
-                                }
-                            }
-                            continuation.finish()
-                        } catch {
-                            continuation.finish(throwing: error)
-                        }
-                    }
-                    continuation.onTermination = { _ in task.cancel() }
-                }
-            },
-            complete: { baseURL, request in
-                let room = await contexts.room(for: request, on: baseURL)
-                let chunk = try await service.chat(baseURL: baseURL, request: OllamaChatRequestDTO(from: request, stream: false, room: room))
-                return chunk.message?.content ?? ""
-            }
-        )
+        self.contextLimit = contextLimit
     }
 }
 
@@ -188,6 +148,7 @@ extension ChatDelta {
                 return nil
             }
             self = .memoryRequested(.delete(id))
+        // swiftlint:disable:next no_default_case - the switch is over a tool's name, which is text
         default:
             return nil
         }

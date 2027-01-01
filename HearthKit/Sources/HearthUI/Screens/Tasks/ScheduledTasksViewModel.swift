@@ -38,6 +38,13 @@ struct TaskRowViewConfiguration: Hashable, Identifiable {
 @MainActor
 @Observable
 final class ScheduledTasksViewModel {
+    /// - Parameter now: The time the editor's dates stand at until a task is opened in it.
+    init(now: Date) {
+        time = now
+        onceDate = now
+        earliestOnceDate = now
+    }
+
     // MARK: Editor
 
     var isEditorPresented = false
@@ -48,14 +55,14 @@ final class ScheduledTasksViewModel {
     var modelID: ChatModel.ID?
     var scheduleKind: TaskScheduleKind = .daily
     /// The time of a daily or weekly task; only its hour and minute, on the device's clock, count.
-    var time = Date()
+    var time: Date
     /// 1 for Monday through 7 for Sunday.
     var weekday = 1
     /// When a task that runs once is to run.
-    var onceDate = Date()
+    var onceDate: Date
     /// The earliest the date of a task that runs once may be set to: now, or the task's own date if that has passed,
     /// so that opening a task that has already run does not move it to now and have it run again.
-    var earliestOnceDate = Date()
+    var earliestOnceDate: Date
     var usesWebSearch = false
     var isConfirmingDelete = false
     /// Whether to ask before letting go of changes, as when Cancel is tapped after editing.

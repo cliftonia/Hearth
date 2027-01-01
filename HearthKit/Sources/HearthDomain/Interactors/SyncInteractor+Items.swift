@@ -17,8 +17,8 @@ extension SyncInteractor {
         var adopted = Set<SyncItemKey>()
         for (index, entry) in entries.enumerated() {
             try Task.checkCancellation()
-            // Found too large at this very version before: it is not built and weighed again until it changes.
-            guard stores.sync.tooLarge[entry.key] != entry.stamp else {
+            // Too large, and known to be without building it: it is not read and weighed again until it changes.
+            guard !isKnownTooLarge(entry) else {
                 tooLarge += 1
                 continue
             }
@@ -29,6 +29,8 @@ extension SyncInteractor {
             try stopIfHubChanged(from: url)
             switch result {
             case .accepted:
+                // Sent now, whatever was found of an earlier version of it.
+                stores.sync.clearTooLarge(entry.key)
                 stores.sync.updateJournal { journal in
                     journal.seen[entry.key] = entry.stamp
                     if entry.isDeletion {
@@ -45,7 +47,7 @@ extension SyncInteractor {
                 }
             case .tooLarge:
                 tooLarge += 1
-                stores.sync.tooLarge[entry.key] = entry.stamp
+                stores.sync.markTooLarge(entry.key, at: entry.stamp)
             }
             // Progress is written now and then, and by `sync()` at the end, whether it ends well or not: writing the
             // whole journal after every item made a first sync of thousands of chats slow.
@@ -56,6 +58,25 @@ extension SyncInteractor {
         didApplyRemote(adopted)
         logger.info("Pushed \(entries.count, privacy: .public); adopted \(adopted.count, privacy: .public); too large \(tooLarge, privacy: .public)")
         return tooLarge
+    }
+
+    /// Whether an item is too large for the hub and known to be without reading it: it was found so at this very
+    /// version before, or it is a project whose files are plainly more than the hub takes, which is noted as too
+    /// large here so that its sheet says it stays on this device.
+    @MainActor
+    private func isKnownTooLarge(_ entry: SyncPlanner.PushEntry) -> Bool {
+        guard !entry.isDeletion else {
+            return false
+        }
+        if stores.sync.tooLarge[entry.key] == entry.stamp {
+            return true
+        }
+        guard entry.key.kind == .project, let uuid = entry.key.uuid,
+              stores.projects.project(for: Project.ID(uuid))?.isPlainlyTooLargeToSync == true else {
+            return false
+        }
+        stores.sync.markTooLarge(entry.key, at: entry.stamp)
+        return true
     }
 
     /// When each item that may be sent last changed. Private chats are left out here, before anything else.
@@ -95,7 +116,7 @@ extension SyncInteractor {
             }
             written = try await Task.detached { try conversation.syncBody() }.value
         case .project:
-            written = try (uuid.flatMap { stores.projects.project(for: Project.ID($0)) }).map { try SyncWire.json(from: ProjectBodyDTO(from: $0)) }
+            written = try await projectBody(for: uuid.flatMap { stores.projects.project(for: Project.ID($0)) })
         case .memory:
             written = try (stores.memories.memories.first { $0.syncID == uuid }).map { try SyncWire.json(from: MemoryBodyDTO(from: $0)) }
         case .task:
@@ -106,6 +127,22 @@ extension SyncInteractor {
         }
         let body = unknown.map { $0.merged(into: written) } ?? written
         return SyncPutDTO(updatedAt: entry.stamp.date, updatedBy: entry.stamp.writer, deleted: false, body: body)
+    }
+
+    /// A project's body with the texts of its reference files read from where they are kept, built away from
+    /// the main actor since a library of books is large; `nil` for a project that has gone, and for one of whose
+    /// files a text cannot be read, which is not sent at all: sent without it, the file would be emptied on every
+    /// other device.
+    @MainActor
+    private func projectBody(for project: Project?) async throws -> JSONValue? {
+        guard let project else {
+            return nil
+        }
+        guard let files = await stores.projects.files(of: project) else {
+            logger.error("A project was not sent: the text of one of its files could not be read")
+            return nil
+        }
+        return try await Task.detached { try SyncWire.json(from: ProjectBodyDTO(from: project, files: files)) }.value
     }
 
     // MARK: Pull
@@ -149,6 +186,9 @@ extension SyncInteractor {
         }
         let key = SyncItemKey(kind: kind, id: envelope.id)
         let stamp = SyncStamp(date: envelope.updatedAt, writer: envelope.updatedBy)
+        // What the hub holds of a project kept on this device only is an older, smaller version of it: taking
+        // that, or its deletion, would cost the files only this device has.
+        let decision = keepsLocalCopy(over: decision, key: key, uuid: uuid) ? .keepLocal : decision
         switch decision {
         case .later:
             return nil
@@ -175,6 +215,18 @@ extension SyncInteractor {
         case .apply:
             return try await apply(envelope, key: key, uuid: uuid) ? key : nil
         }
+    }
+
+    /// Whether the copy here is kept whatever the hub would have done to it: a project held here that the hub
+    /// refused as too large, or whose files are plainly more than the hub takes, is neither replaced nor deleted
+    /// by a received version, however new. Only the received stamp is noted.
+    @MainActor
+    private func keepsLocalCopy(over decision: SyncPlanner.PullDecisionKind, key: SyncItemKey, uuid: UUID) -> Bool {
+        guard key.kind == .project, decision == .apply || decision == .delete,
+              let project = stores.projects.project(for: Project.ID(uuid)) else {
+            return false
+        }
+        return stores.sync.isKeptHere(key) || project.isPlainlyTooLargeToSync
     }
 
     /// Keeps the run a received task records when this device's copy is kept over it.
@@ -228,8 +280,8 @@ extension SyncInteractor {
         switch item {
         case .conversation(let conversation):
             try await stores.conversations.applyRemote(conversation)
-        case .project(let project):
-            try await stores.projects.applyRemote(project)
+        case .project(let project, let files):
+            try await stores.projects.applyRemote(project, files: files)
         case .memory(let memory):
             try await stores.memories.applyRemote(memory)
         case .task(let task):
@@ -254,7 +306,8 @@ private struct TaskRunDTO: Decodable, Sendable {
 /// A received item read into the app's models.
 private enum ReceivedItem: Sendable {
     case conversation(Conversation)
-    case project(Project)
+    /// A project, and its reference files with their texts, which are kept apart from it.
+    case project(Project, files: [AttachedDocument])
     case memory(Memory)
     case task(ScheduledTask)
 
@@ -265,7 +318,9 @@ private enum ReceivedItem: Sendable {
             let taskID = ScheduledTask.ID(referencedBy: body)
             self = .conversation(try Conversation(from: dto, id: Conversation.ID(uuid), modifiedAt: updatedAt, taskID: taskID))
         case .project:
-            self = .project(Project(from: try SyncWire.decode(ProjectBodyDTO.self, from: body), id: Project.ID(uuid), updatedAt: updatedAt))
+            let dto = try SyncWire.decode(ProjectBodyDTO.self, from: body)
+            let files = AttachedDocument.files(from: dto)
+            self = .project(Project(from: dto, files: files, id: Project.ID(uuid), updatedAt: updatedAt), files: files)
         case .memory:
             // The handle is the store's to give; this one is a stand-in.
             let dto = try SyncWire.decode(MemoryBodyDTO.self, from: body)

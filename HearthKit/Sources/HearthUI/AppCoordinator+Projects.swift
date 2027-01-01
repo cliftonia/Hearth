@@ -1,6 +1,6 @@
 import HearthDomain
 
-// Where the project sheets lead: making and editing a project, and filing a chat in one.
+// Where the project sheets lead: making and editing a project, filing a chat in one, and tagging a chat.
 extension AppCoordinator {
     /// Opens the sheet that chooses a project for a chat, whether it was asked for from the chat list or from the
     /// open chat's menu.
@@ -9,6 +9,23 @@ extension AppCoordinator {
         let open = chatPresenter.viewModel.conversation
         projectPickerPresenter.begin(for: id, unsavedProjectID: open.id == id ? open.projectID : nil)
         router.projectSheet = .picker
+    }
+}
+
+// MARK: - TagsPresenterDelegate
+
+extension AppCoordinator: TagsPresenterDelegate {
+    /// Opens the sheet that tags a chat, whether it was asked for from the chat list or from the open chat's menu.
+    func presentTags(for id: Conversation.ID) {
+        tagsPresenter.begin(for: id)
+        router.projectSheet = .tags
+    }
+
+    func tagsPresenterDidFinish(_ presenter: TagsPresenter) {
+        // Whatever else has come up since the sheet asked to close stays up.
+        if router.projectSheet == .tags {
+            router.projectSheet = nil
+        }
     }
 }
 

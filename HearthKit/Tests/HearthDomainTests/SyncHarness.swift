@@ -123,6 +123,8 @@ final class SyncDevice {
     let taskFiles = Box<[ScheduledTask.ID: ScheduledTask]>([:])
     let journalFile = Box<Data?>(nil)
     let token = Box<String?>(nil)
+    /// The texts of the projects' reference files, kept in memory.
+    let documents = ProjectDocumentProvider.inMemory()
     /// The hub this device talks to; it can be swapped, as for a hub started afresh.
     let hub: Box<FakeHub>
     /// Milliseconds since 1970 by this device's clock.
@@ -145,7 +147,12 @@ final class SyncDevice {
     init(hub: FakeHub, now: Int64 = 1_000_000) {
         self.now = now
         self.hub = Box(hub)
-        let (conversationFiles, projectFiles, memoryFile, journalFile, token) = (conversationFiles, projectFiles, memoryFile, journalFile, token)
+        let conversationFiles = conversationFiles
+        let projectFiles = projectFiles
+        let documents = documents
+        let memoryFile = memoryFile
+        let journalFile = journalFile
+        let token = token
         let settings = Box<Data?>(try? JSONEncoder().encode(SyncSettings(hubAddress: "https://hub.example", isEnabled: true)))
         var clock: @MainActor () -> Date = { Date() }
         conversations = ConversationStore(provider: ConversationDataProvider(
@@ -159,7 +166,7 @@ final class SyncDevice {
             save: { project in projectFiles.update { $0[project.id] = project } },
             delete: { id in projectFiles.update { $0[id] = nil } },
             deleteAll: { projectFiles.value = [:] }
-        ), clock: { clock() })
+        ), documents: documents, clock: { clock() })
         memories = MemoryStore(provider: MemoryDataProvider(load: { memoryFile.value }, save: { memoryFile.value = $0 }), clock: { clock() })
         tasks = TaskStore(provider: Self.provider(for: taskFiles), clock: { clock() })
         sync = SyncStore(provider: SyncStoreProvider(
@@ -174,11 +181,7 @@ final class SyncDevice {
         let stores = SyncInteractor.Stores(conversations: conversations, projects: projects, memories: memories, tasks: tasks, sync: sync)
         interactor = SyncInteractor(
             stores: stores,
-            provider: SyncDataProvider(
-                health: { [hub = self.hub] in try await hub.value.provider.health($0) },
-                changes: { [hub = self.hub] in try await hub.value.provider.changes($0, $1, $2) },
-                put: { [hub = self.hub] in try await hub.value.provider.put($0, $1, $2, $3) }
-            ),
+            provider: Self.provider(for: self.hub),
             isBusy: { [unowned self] in self.isBusy($0) },
             didApplyRemote: { [unowned self] in self.appliedRemotely.append($0) },
             didReceiveTaskResults: { [unowned self] in self.taskResults.append($0) }
@@ -191,6 +194,15 @@ final class SyncDevice {
         projects.onLocalChange = record
         memories.onLocalChange = record
         tasks.onLocalChange = record
+    }
+
+    /// The hub in the box, whichever one that is when it is asked.
+    private static func provider(for hub: Box<FakeHub>) -> SyncDataProvider {
+        SyncDataProvider(
+            health: { try await hub.value.provider.health($0) },
+            changes: { try await hub.value.provider.changes($0, $1, $2) },
+            put: { try await hub.value.provider.put($0, $1, $2, $3) }
+        )
     }
 
     /// Tasks kept in memory, in the box given.
@@ -232,8 +244,8 @@ enum SyncSamples {
         (try? SyncWire.json(from: ConversationBodyDTO(from: conversation))) ?? .null
     }
 
-    static func body(of project: Project) -> JSONValue {
-        (try? SyncWire.json(from: ProjectBodyDTO(from: project))) ?? .null
+    static func body(of project: Project, files: [AttachedDocument] = []) -> JSONValue {
+        (try? SyncWire.json(from: ProjectBodyDTO(from: project, files: files))) ?? .null
     }
 
     static func memoryBody(_ text: String) -> JSONValue {

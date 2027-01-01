@@ -40,9 +40,23 @@ public extension SavedItemDataProvider where Item == Conversation {
 }
 
 public extension SavedItemDataProvider where Item == Project {
-    /// Projects kept as one JSON file each, in a folder of their own, on the device only.
-    static func live(service: FileStoreService = FileStoreService(directoryName: "Projects")) -> ProjectDataProvider {
-        files(in: service)
+    /// Projects kept as one JSON file each, in a folder of their own, on the device only. Reading them first moves
+    /// the texts of reference files out of any project saved while it still held them (`ProjectDocumentMigration`),
+    /// and throws `ProjectsNotAllReadError` with those that were read if one could not be moved.
+    ///
+    /// - Parameter documents: Where the texts of the projects' reference files are kept.
+    static func live(
+        service: FileStoreService = FileStoreService(directoryName: "Projects"),
+        documents: ProjectDocumentProvider = .live()
+    ) -> ProjectDataProvider {
+        let plain = files(in: service)
+        let migration = ProjectDocumentMigration(saveText: documents.save, saveProject: plain.save)
+        return ProjectDataProvider(
+            loadAll: { try await migration.projects(in: try await service.loadAll()) },
+            save: plain.save,
+            delete: plain.delete,
+            deleteAll: plain.deleteAll
+        )
     }
 }
 

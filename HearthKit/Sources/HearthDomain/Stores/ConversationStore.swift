@@ -5,12 +5,23 @@ import Observation
 @MainActor
 @Observable
 public final class ConversationStore {
-    public private(set) var conversations: [Conversation] = []
+    public internal(set) var conversations: [Conversation] = [] {
+        // The tags in use are counted off the chats, so a count made of other chats is thrown away.
+        didSet { tagsInUse = nil }
+    }
     /// Told of every change made on this device, for sync. Never told of a private chat, nor of erasing everything.
     @ObservationIgnored public var onLocalChange: (@MainActor (SyncLocalChangeKind) -> Void)?
 
     let provider: ConversationDataProvider
-    private let clock: @MainActor () -> Date
+    /// Has two writes of one chat reach the disk in the order they were asked for, so a rename, a pin, a tag or a
+    /// reply saved just after another is never undone on disk by the earlier one arriving late. Every write and
+    /// deletion of a chat goes through it.
+    let writeOrder = ItemWriteOrder<Conversation.ID>()
+    let clock: @MainActor () -> Date
+    /// The tags in use as last counted (`tags`); `nil` once the chats have changed since.
+    @ObservationIgnored var tagsInUse: [TagCount]?
+    /// How often the tags in use have been counted off the chats, for a test to see that drawing does not.
+    @ObservationIgnored private(set) var tagCountings = 0
 
     /// - Parameter clock: The time changes are stamped with.
     public init(provider: ConversationDataProvider, clock: @escaping @MainActor () -> Date = { Date() }) {
@@ -29,14 +40,14 @@ public final class ConversationStore {
 
     /// Puts the conversation at the top of the list and writes it to disk.
     ///
-    /// Whether it is pinned, and which project it is in, are the store's to decide once it has been saved, so a
-    /// copy edited elsewhere cannot undo a pin or a move. A conversation saved for the first time keeps the project
-    /// it was begun in. If the write fails the list goes back to what is on disk, and the error is passed on.
+    /// Whether it is pinned, which project it is in and which tags it carries are the store's to decide once it has
+    /// been saved, so a copy edited elsewhere cannot undo a pin, a move or a tag. A conversation saved for the first
+    /// time keeps the project it was begun in. If the write fails the list goes back to what is on disk, and the error is passed on.
     public func save(_ conversation: Conversation) async throws {
         let previous = self.conversation(for: conversation.id)
-        let saved = conversation.updating(isPinned: previous?.isPinned, project: previous.map { ProjectMembership($0.projectID) })
+        let saved = conversation.updating(isPinned: previous?.isPinned, project: previous.map { ProjectMembership($0.projectID) }, tags: previous?.tags)
             .modified(at: SyncClock.stamp(now: clock(), after: previous?.modifiedAt))
-        try await provider.write(saved, into: \.conversations, of: self) { others, item in [item] + others }
+        try await provider.write(saved, into: \.conversations, of: self, in: writeOrder) { others, item in [item] + others }
         report(.changed(.conversation(saved.id)), for: saved)
     }
 
@@ -67,23 +78,29 @@ public final class ConversationStore {
 
     /// Changes one conversation where it stands and writes it to disk. An unknown identifier is ignored.
     /// If the write fails the conversation goes back to how it was, and the error is passed on.
-    private func replace(_ id: Conversation.ID, with change: (Conversation) -> Conversation) async throws {
-        guard let index = conversations.firstIndex(where: { $0.id == id }) else {
+    func replace(_ id: Conversation.ID, with change: (Conversation) -> Conversation) async throws {
+        guard let previous = conversation(for: id) else {
             return
         }
-        let previous = conversations[index]
         let changed = change(previous).modified(at: SyncClock.stamp(now: clock(), after: previous.modifiedAt))
-        try await provider.write(changed, into: \.conversations, of: self) { others, changed in
+        try await writeInPlace(changed)
+        report(.changed(.conversation(id)), for: changed)
+    }
+
+    /// Puts a changed conversation where its old copy stands in the list and writes it to disk, as it is given.
+    func writeInPlace(_ changed: Conversation) async throws {
+        let index = conversations.firstIndex { $0.id == changed.id } ?? 0
+        try await provider.write(changed, into: \.conversations, of: self, in: writeOrder) { others, changed in
             var list = others
             list.insert(changed, at: min(index, list.count))
             return list
         }
-        report(.changed(.conversation(id)), for: changed)
     }
 
-    /// Replaces the list wholesale, for changes that arrive from another device (`ConversationStore+Sync`).
-    func replaceAll(with list: [Conversation]) {
-        conversations = list
+    /// Keeps a count of the tags in use until the chats next change (`ConversationStore+Tags`).
+    func keepTags(_ counted: [TagCount]) {
+        tagsInUse = counted
+        tagCountings += 1
     }
 
     /// Tells sync of a change, unless the conversation is private: nothing of a private chat ever leaves the device.
@@ -98,12 +115,12 @@ public final class ConversationStore {
     /// Sync is not told: erasing this device deletes nothing anywhere else.
     /// If that cannot be done the list is read again from what is left on disk, and the error is passed on.
     public func deleteAll() async throws {
-        try await provider.removeAll(from: \.conversations, of: self) { try await self.load() }
+        try await provider.removeAll(from: \.conversations, of: self, in: writeOrder) { try await self.load() }
     }
 
     /// Removes a conversation from the list and from disk. If it cannot be removed from disk it stays in the list.
     public func delete(_ id: Conversation.ID) async throws {
-        guard let removed = try await provider.remove(id, from: \.conversations, of: self) else {
+        guard let removed = try await provider.remove(id, from: \.conversations, of: self, in: writeOrder) else {
             return
         }
         report(.deleted(.conversation(id), at: SyncClock.stamp(now: clock(), after: removed.modifiedAt)), for: removed)

@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Rewrites LaTeX maths as plain Unicode text that reads well in a line: `x^2 \leq \frac{a}{b}` becomes `x² ≤ a/b`.
 ///
@@ -53,7 +54,7 @@ public struct MathTransformer: Sendable {
             Self.script(groups[1].isEmpty ? groups[2] : groups[1], table: Self.subscripts, marker: "_")
         }
         text = text.replacingOccurrences(of: "{", with: "").replacingOccurrences(of: "}", with: "")
-        return text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return text.collapsingWhitespace
     }
 
     // MARK: Helpers

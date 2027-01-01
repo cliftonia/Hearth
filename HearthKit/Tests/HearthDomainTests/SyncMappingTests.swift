@@ -55,6 +55,20 @@ struct SyncMappingTests {
         #expect(back == conversation)
     }
 
+    @Test func `the other versions of a conversation go to the wire and back, and a chat without any writes none`() throws {
+        let plain = Self.fullConversation
+        let edited = ThreadVersions.settingAside(from: plain.messages[0].id, in: plain)
+            .updating(messages: [Message(role: .user, text: "Where?", createdAt: Self.when.addingTimeInterval(30))])
+        let body = try throughTheWire(ConversationBodyDTO(from: edited))
+
+        let back = try Conversation(from: body, id: edited.id, modifiedAt: edited.modifiedAt)
+
+        #expect(back == edited)
+        #expect(back.branches.first?.parentID == nil)
+        #expect(back.branches.first?.messages == plain.messages)
+        #expect(try SyncWire.json(from: ConversationBodyDTO(from: plain)).objectValue?["branches"] == nil)
+    }
+
     @Test func `identifiers and times are written as every platform reads them`() throws {
         let conversation = Self.fullConversation
         let json = try SyncWire.json(from: ConversationBodyDTO(from: conversation)).objectValue ?? [:]
@@ -104,13 +118,15 @@ struct SyncMappingTests {
     }
 
     @Test func `a project goes to the wire and back unchanged`() throws {
+        let files = [AttachedDocument(name: "beds.txt", text: "Tomatoes")]
         let project = Project(
-            name: "Garden", instructions: "Subtropical.", documents: [AttachedDocument(name: "beds.txt", text: "Tomatoes")],
+            name: "Garden", instructions: "Subtropical.", documents: files.map(ProjectDocument.init(describing:)),
             createdAt: Self.when, updatedAt: Self.when.addingTimeInterval(5)
         )
-        let body = try throughTheWire(ProjectBodyDTO(from: project))
+        let body = try throughTheWire(ProjectBodyDTO(from: project, files: files))
 
         #expect(Project(from: body, id: project.id, updatedAt: project.updatedAt) == project)
+        #expect(AttachedDocument.files(from: body) == files)
     }
 
     @Test func `a memory goes to the wire and back, keeping this device's handle`() throws {

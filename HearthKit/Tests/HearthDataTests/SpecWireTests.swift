@@ -82,6 +82,7 @@ struct SpecWireTests {
                 checkUnknown(body, known: SyncWire.memoryFields, file.expect, name: name)
             case "task":
                 try checkTask(body, file.expect, name: name)
+            // swiftlint:disable:next no_default_case - the switch is over text from a vector file
             default:
                 Issue.record("\(name) is of a kind this app does not sync")
             }
@@ -132,6 +133,24 @@ struct SpecWireTests {
         #expect(kept.messages.values.flatMap(\.keys).sorted() == (expect.unknownMessageFields ?? []), "\(name)")
         #expect(kept.documents.values.flatMap(\.keys).sorted() == (expect.unknownDocumentFields ?? []), "\(name)")
         #expect(kept.schema == expect.schema, "\(name)")
+    }
+
+    @Test func `a field this app does not know on a branch's message, or on its document, is given back when the chat is sent again`() throws {
+        let files = Dictionary(uniqueKeysWithValues: try Self.files().map { ($0.name, $0.file) })
+        let received = try #require(files["conversation-unknown-branch-fields.json"]?.put.objectValue?["body"])
+        let kept = SyncUnknownFieldsDTO(from: received, known: SyncWire.conversationFields)
+        // What this app writes for the chat it read: the unknown fields are gone until they are put back.
+        let written = try SyncWire.json(from: try SyncWire.decode(ConversationBodyDTO.self, from: received))
+        let message: (JSONValue) -> [String: JSONValue]? = {
+            $0.objectValue?["branches"]?.arrayValue?.first?.objectValue?["messages"]?.arrayValue?.first?.objectValue
+        }
+        #expect(try #require(message(written))["reaction"] == nil)
+
+        let sent = try #require(message(kept.merged(into: written)))
+
+        #expect(sent["reaction"] == .string("thumbs-up"))
+        #expect(sent["text"] == .string("Good morning"))
+        #expect(sent["documents"]?.arrayValue?.first?.objectValue?["pages"] == .integer(2))
     }
 
     @Test func `a body with fields missing reads the same as one with them null`() throws {

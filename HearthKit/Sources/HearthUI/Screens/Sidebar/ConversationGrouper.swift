@@ -3,9 +3,13 @@ import HearthDomain
 
 /// Sorts conversations into the sidebar's dated groups, and lists the projects above them.
 struct ConversationGrouper {
-    /// The conversations whose title or messages contain the query, grouped by when they were last changed.
-    /// Pinned ones come first, whatever their age; then the chats scheduled tasks filed, newest first, which are
-    /// listed there alone rather than among the dates. Empty groups are left out.
+    /// How many of a chat's tags are read out with it.
+    static let spokenTagLimit = 2
+
+    /// The conversations grouped by when they were last changed. Pinned ones come first, whatever their age; then
+    /// the chats scheduled tasks filed, newest first, which are listed there alone rather than among the dates.
+    /// Empty groups are left out. A search does not go through here: what it finds is ranked, not grouped
+    /// (`SidebarPresenter+Search`).
     ///
     /// - Parameters:
     ///   - projectID: The project whose chats alone are wanted; `nil` for every chat, in a project or not.
@@ -15,19 +19,11 @@ struct ConversationGrouper {
         from conversations: [Conversation],
         in projectID: Project.ID? = nil,
         projects: [Project] = [],
-        query: String,
         now: Date,
         calendar: Calendar = .current
     ) -> [SidebarGroupViewConfiguration] {
-        let needle = query.trimmingCharacters(in: .whitespaces)
         let known = Set(projects.map(\.id))
-        let matching = conversations.filter { conversation in
-            guard projectID == nil || conversation.projectID == projectID else {
-                return false
-            }
-            return needle.isEmpty || conversation.title.localizedCaseInsensitiveContains(needle)
-                || conversation.messages.contains { $0.text.localizedCaseInsensitiveContains(needle) }
-        }
+        let matching = conversations.filter { projectID == nil || $0.projectID == projectID }
         let grouped = Dictionary(grouping: matching) { conversation in
             group(for: conversation, now: now, calendar: calendar)
         }
@@ -38,18 +34,23 @@ struct ConversationGrouper {
             if kind == .scheduledTasks {
                 members.sort { $0.updatedAt > $1.updatedAt }
             }
-            let rows = members.map { conversation in
-                SidebarRowViewConfiguration(
-                    id: conversation.id,
-                    title: conversation.title.isEmpty ? Strings.newChat : conversation.title,
-                    isPinned: conversation.isPinned,
-                    isPrivate: conversation.isPrivate,
-                    isInProject: conversation.projectID.map(known.contains) ?? false,
-                    isFromTask: conversation.taskID != nil
-                )
-            }
-            return SidebarGroupViewConfiguration(id: kind, title: title(for: kind), rows: rows)
+            return SidebarGroupViewConfiguration(id: kind, title: title(for: kind), rows: members.map { row(for: $0, known: known) })
         }
+    }
+
+    /// One chat as a row of the list, in a dated group or among what a search found.
+    ///
+    /// - Parameter known: The projects that exist; a chat in any other reads as an ordinary chat.
+    func row(for conversation: Conversation, known: Set<Project.ID>) -> SidebarRowViewConfiguration {
+        SidebarRowViewConfiguration(
+            id: conversation.id,
+            title: conversation.title.isEmpty ? Strings.newChat : conversation.title,
+            isPinned: conversation.isPinned,
+            isPrivate: conversation.isPrivate,
+            isInProject: conversation.projectID.map(known.contains) ?? false,
+            isFromTask: conversation.taskID != nil,
+            tags: Array(conversation.tags.prefix(Self.spokenTagLimit))
+        )
     }
 
     /// The projects to list above the chats, in the order given: all of them, or while searching those whose name
@@ -83,6 +84,7 @@ struct ConversationGrouper {
             return .yesterday
         case 2...7:
             return .previousWeek
+        // swiftlint:disable:next no_default_case - the switch is over a number of days
         default:
             return .earlier
         }

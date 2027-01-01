@@ -52,6 +52,7 @@ public struct SyncService: Sendable {
             return .conflict(try WireTime.decoder().decode(SyncPutAnswerDTO.self, from: data).item)
         case 413:
             return .tooLarge
+        // swiftlint:disable:next no_default_case - the switch is over an HTTP status, a number
         default:
             throw HTTPError.failedStatus(http.statusCode, body: data)
         }

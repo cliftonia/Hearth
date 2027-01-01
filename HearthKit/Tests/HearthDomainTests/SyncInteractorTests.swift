@@ -62,6 +62,25 @@ struct SyncInteractorTests {
         #expect(try SyncSamples.conversation(from: hub.envelope(.conversation, older.id.rawValue.uuidString)).title == "Local")
     }
 
+    @Test func `bookmarks made on two devices before either syncs are not merged: the later copy of the chat wins`() async throws {
+        let hub = FakeHub()
+        let tablet = SyncDevice(hub: hub, now: 1_000_000)
+        let phone = SyncDevice(hub: hub, now: 2_000_000)
+        let chat = SyncSamples.conversation(title: "Tides", messages: [Message(role: .user, text: "When?"), Message(role: .assistant, text: "06:12.")])
+        try await tablet.conversations.save(chat)
+        try await tablet.syncNow()
+        try await phone.syncNow()
+
+        try await tablet.conversations.save(chat.replacing(chat.messages[0].bookmarked(at: SyncSamples.created)))
+        try await phone.conversations.save(chat.replacing(chat.messages[1].bookmarked(at: SyncSamples.created)))
+        try await tablet.syncNow()
+        try await phone.syncNow()
+        try await tablet.syncNow()
+
+        #expect(phone.conversations.conversation(for: chat.id)?.messages.map(\.isBookmarked) == [false, true])
+        #expect(tablet.conversations.conversation(for: chat.id)?.messages.map(\.isBookmarked) == [false, true])
+    }
+
     @Test func `a deletion here goes to the hub as a tombstone, and one from the hub deletes here`() async throws {
         let hub = FakeHub()
         let device = SyncDevice(hub: hub)
@@ -247,6 +266,61 @@ struct SyncInteractorTests {
         #expect(uploaded["taskId"] == .string("T1"))
         #expect(uploaded["schema"] == .integer(2))
         #expect(uploaded["messages"]?.arrayValue?.first?.objectValue?["mood"] == .string("curious"))
+    }
+
+    @Test func `fields an older build kept unread are read into the chat by a build that knows them, and outlast its next change`() async throws {
+        let hub = FakeHub()
+        let asked = Message(role: .user, text: "News?", contextSummary: "Earlier.", createdAt: SyncSamples.created)
+        let statistics = ReplyStatistics(outputTokens: 5, generationSeconds: 1)
+        let reply = Message(
+            role: .assistant, text: "None.", modelID: ChatModel.ID("m:latest"), statistics: statistics,
+            bookmarkedAt: SyncSamples.created.addingTimeInterval(60), createdAt: SyncSamples.created
+        )
+        let branch = MessageBranch(parentID: nil, messages: [Message(role: .user, text: "Weather?", createdAt: SyncSamples.created)])
+        let full = SyncSamples.conversation(title: "Briefing", messages: [asked, reply]).updating(branches: [branch])
+        let body = SyncSamples.body(of: full)
+        hub.seed(.conversation(full.id), at: 5, body: body)
+        let device = SyncDevice(hub: hub)
+        try await device.syncNow()
+        // The device as an older build left it: the chat without what that build did not know, which it kept in
+        // the journal, and the same stamp, so that the chat is not pulled again.
+        let held = try #require(device.conversations.conversation(for: full.id))
+        let plain = [
+            Message(id: asked.id, role: .user, text: "News?", createdAt: asked.createdAt),
+            Message(id: reply.id, role: .assistant, text: "None.", createdAt: reply.createdAt)
+        ]
+        try await device.conversations.applyRemote(held.updating(messages: plain, branches: []))
+        let sent = body.objectValue?["messages"]?.arrayValue?.map { $0.objectValue ?? [:] } ?? []
+        let key = SyncItemKey.conversation(full.id)
+        let kept = SyncUnknownFieldsDTO(
+            body: ["branches": try #require(body.objectValue?["branches"]), "mood": .string("curious")],
+            messages: [
+                asked.id.rawValue.uuidString.lowercased(): ["contextSummary": .string("Earlier.")],
+                reply.id.rawValue.uuidString.lowercased(): [
+                    "modelId": .string("m:latest"),
+                    "statistics": try #require(sent.last?["statistics"]),
+                    "bookmarkedAt": try #require(sent.last?["bookmarkedAt"])
+                ]
+            ]
+        )
+        device.sync.updateJournal { $0.unknownFields[key] = kept }
+
+        try await device.syncNow()
+
+        let adopted = try #require(device.conversations.conversation(for: full.id))
+        #expect(adopted.branches == [branch])
+        #expect(adopted.messages == [asked, reply])
+        #expect(adopted.modifiedAt == held.modifiedAt)
+        #expect(device.sync.journal.unknownFields[key] == SyncUnknownFieldsDTO(body: ["mood": .string("curious")]))
+
+        try await device.conversations.rename(full.id, to: "Morning briefing")
+        try await device.syncNow()
+
+        let uploaded = try #require(hub.envelope(.conversation, full.id.rawValue.uuidString)?.body?.objectValue)
+        #expect(uploaded["title"] == .string("Morning briefing") && uploaded["mood"] == .string("curious"))
+        #expect(uploaded["branches"] == body.objectValue?["branches"])
+        #expect(uploaded["messages"]?.arrayValue?.first?.objectValue?["contextSummary"] == .string("Earlier."))
+        #expect(uploaded["messages"]?.arrayValue?.last?.objectValue?["bookmarkedAt"] == sent.last?["bookmarkedAt"])
     }
 
     @Test func `an item too large for the hub stays here and is counted, and the rest sync`() async throws {

@@ -57,6 +57,19 @@ final class ChatViewModel {
     var chatTitleDraft = ""
     /// Whether the sheet that shows how much of the cloud plan is used is showing.
     var isUsagePresented = false
+    /// The saved prompt whose blanks are being asked for; the sheet that asks shows for as long as there is one.
+    var promptBlanks: PromptBlanksRequest?
+    /// The reply whose versions are set beside each other; the sheet that does so shows for as long as there is one.
+    var comparedMessageID: Message.ID?
+    /// Whether the list of the chat's bookmarked messages is showing.
+    var isBookmarksPresented = false
+    /// A message the conversation has been asked to scroll to and mark, by that list or by a search across the
+    /// chats; `nil` once it has.
+    var scrollRequestID: Message.ID?
+    /// Whether a file of the open chat is being made to share, which is when another cannot be asked for.
+    var isMakingChatFile = false
+    /// The file of the chat that is ready to share; the share sheet shows for as long as there is one.
+    var sharedChatFile: URL?
     /// Whether the question that confirms deleting the open chat is showing.
     var isConfirmingDeleteChat = false
     /// Whether what is sent asks for a picture, not for a reply from the chat model.
@@ -74,6 +87,9 @@ final class ChatViewModel {
 
     // MARK: Reply
 
+    /// How hard the open chat's persona asks models to think, in place of the saved level; `nil` once the user
+    /// chooses a level themself, and in a chat whose persona asks for none.
+    var chatThinkingLevel: ThinkingLevelKind?
     /// A reply is on its way.
     var isStreaming = false
     /// The reply being read aloud, if one is.
@@ -87,6 +103,13 @@ final class ChatViewModel {
     var researchStatus: String?
     /// What was just remembered, changed or forgotten, shown under the latest reply.
     var memoryNotice: String?
+    /// The chats being learned from, so that the menu can say when the open one is.
+    var learningChatIDs: Set<Conversation.ID> = []
     /// Questions suggested under the latest reply.
     var followUps: [String] = []
+
+    /// Opens a menu of a Mac's chat, or closes it if it is the one open, as the control it drops from does.
+    func toggleDropdown(_ kind: ChatDropdownKind) {
+        openDropdown = openDropdown == kind ? nil : kind
+    }
 }

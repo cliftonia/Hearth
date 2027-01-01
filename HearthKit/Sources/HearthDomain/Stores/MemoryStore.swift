@@ -12,13 +12,13 @@ public final class MemoryStore {
     private let provider: MemoryDataProvider
     private let ledger = MemoryLedger()
     private let clock: @MainActor () -> Date
-    /// The last write asked for, which the next one waits behind.
-    @ObservationIgnored private var lastWrite: Task<Void, any Error>?
+    @ObservationIgnored private let writer: ListWriter<Memory>
 
     /// - Parameter clock: The time changes are stamped with.
     public init(provider: MemoryDataProvider, clock: @escaping @MainActor () -> Date = { Date() }) {
         self.provider = provider
         self.clock = clock
+        writer = ListWriter(save: provider.save)
     }
 
     public func load() async throws {
@@ -34,15 +34,37 @@ public final class MemoryStore {
             return result.outcome
         }
         let after = stamped(result.memories, before: before)
-        memories = after
         do {
-            try await write(after)
+            try await keep(after)
         } catch {
-            memories = before
             return .refused(.notStored)
         }
         report(from: before, to: after)
         return result.outcome
+    }
+
+    /// Makes a tidying the user approved, all of it or none: the memories marked are forgotten and the notes added
+    /// in one change, written once, which sync hears of as the additions, changes and deletions it comes to. What
+    /// may be changed so is the ledger's to say (`MemoryLedger.replacing`).
+    ///
+    /// - Returns: Whether the list is now as the tidying meant it to be. If not, it is as it was.
+    @discardableResult
+    public func replace(removing removed: [Memory], adding notes: [String]) async -> Bool {
+        let before = memories
+        guard let replaced = ledger.replacing(removed, with: notes, in: before, now: clock()) else {
+            return false
+        }
+        guard replaced != before else {
+            return true
+        }
+        let after = stamped(replaced, before: before)
+        do {
+            try await keep(after)
+        } catch {
+            return false
+        }
+        report(from: before, to: after)
+        return true
     }
 
     /// Forgets everything, as the user asks in the settings; each memory's deletion reaches the other devices.
@@ -56,14 +78,7 @@ public final class MemoryStore {
     /// Forgets everything on this device only, as when the user erases everything; sync is not told.
     /// If that cannot be written, the memories are put back and the error is thrown.
     public func eraseAll() async throws {
-        let before = memories
-        memories = []
-        do {
-            try await write([])
-        } catch {
-            memories = before
-            throw error
-        }
+        try await keep([])
     }
 
     // MARK: From another device
@@ -112,28 +127,7 @@ public final class MemoryStore {
     /// Takes the list as it now is and writes it, undoing the change if it cannot be written. The list changes
     /// before the write is waited for, so that a memory saved on this device meanwhile is added to it, not lost.
     private func keep(_ after: [Memory]) async throws {
-        let before = memories
-        memories = after
-        do {
-            try await write(after)
-        } catch {
-            memories = before
-            throw error
-        }
-    }
-
-    /// Writes the list to disk once every write asked for before it is done. Two changes can be under way at once,
-    /// as when sync brings a memory in while another is saved here, and each writes the whole list: written in the
-    /// order they were asked for, the last list is the one left on disk.
-    private func write(_ memories: [Memory]) async throws {
-        let previous = lastWrite
-        let provider = provider
-        let write = Task {
-            _ = await previous?.result
-            try await provider.save(memories)
-        }
-        lastWrite = write
-        try await write.value
+        try await writer.keep(after, replacing: memories) { memories = $0 }
     }
 
     // MARK: Sync stamps

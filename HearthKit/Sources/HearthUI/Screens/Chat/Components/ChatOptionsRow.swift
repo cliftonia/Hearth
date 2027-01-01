@@ -3,18 +3,25 @@ import SwiftUI
 
 /// The row beneath a Mac's composer, as wide as it. At its trailing end stand the model that will answer and,
 /// while a cloud model is chosen and a key for asking is saved, the small bar that shows how much of the cloud plan is
-/// used. Under a new chat its leading end holds the project the chat is to be begun in; a chat that has begun is
-/// moved from its own menu, and a line stands there saying that what is answered may be wrong.
+/// used. Under a new chat its leading end holds the project the chat is to be begun in and the persona it is to be given;
+/// a chat that has begun is moved from its own menu and keeps its persona, and a line stands there saying that what is answered may be wrong.
 struct ChatOptionsRow: View {
     let presenter: ChatPresenter
 
     var body: some View {
         HStack(spacing: HearthSpacing.s8) {
             ZStack(alignment: .leading) {
-                projectMenu
-                    .opacity(presenter.isNewChat ? 1 : 0)
-                    .allowsHitTesting(presenter.isNewChat)
-                    .accessibilityHidden(!presenter.isNewChat)
+                HStack(spacing: 0) {
+                    projectMenu
+                    // Offered only while there is a persona to choose or to remove.
+                    PersonaMenu(presenter: presenter)
+                        .opacity(presenter.offersPersonas ? 1 : 0)
+                        .allowsHitTesting(presenter.offersPersonas)
+                        .accessibilityHidden(!presenter.offersPersonas)
+                }
+                .opacity(presenter.isNewChat ? 1 : 0)
+                .allowsHitTesting(presenter.isNewChat)
+                .accessibilityHidden(!presenter.isNewChat)
                 Text(Strings.mistakesWarning)
                     .font(.hearth(.caption))
                     .foregroundStyle(HearthColor.mute)
@@ -42,27 +49,8 @@ struct ChatOptionsRow: View {
         let chosen = presenter.chatProject
         let title = chosen?.name ?? Strings.noProject
         let viewModel = presenter.viewModel
-        return Button(action: { viewModel.openDropdown = viewModel.openDropdown == .projects ? nil : .projects }, label: {
-            HStack(spacing: HearthSpacing.s6) {
-                Image(systemName: chosen == nil ? "folder" : "folder.fill")
-                    .font(.hearth(.footnote))
-                    .foregroundStyle(chosen == nil ? HearthColor.mute : HearthColor.pine)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.hearth(.footnote).weight(.medium))
-                    .foregroundStyle(chosen == nil ? HearthColor.mute : HearthColor.ink)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Image(systemName: "chevron.down")
-                    .font(.hearth(.caption2).weight(.semibold))
-                    .foregroundStyle(HearthColor.mute)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, HearthSpacing.s10)
-            .frame(minHeight: HearthSize.optionChip.height)
-            .contentShape(Capsule())
-            .minimumHitTarget()
-            .hoverHighlight(Capsule())
+        return Button(action: { viewModel.toggleDropdown(.projects) }, label: {
+            OptionMenuLabel(title: title, systemImage: chosen == nil ? "folder" : "folder.fill", isChosen: chosen != nil)
         })
         .buttonStyle(.plain)
         .dropdown(isOpen: viewModel.openDropdown == .projects) {

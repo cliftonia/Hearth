@@ -11,11 +11,12 @@ struct SettingsWindowRoot: View {
     @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        let router = coordinator.router
+        @Bindable var router = coordinator.router
         let lock = coordinator.lockPresenter.viewModel
         let isCovered = lock.isLocked || lock.isObscured
         let colorScheme = coordinator.settingsStore.settings.appearance.colorScheme
         SettingsView(presenter: coordinator.settingsPresenter, tasksPresenter: coordinator.tasksPresenter, isInWindow: true)
+            .modifier(TourPresentation(isPresented: $router.isSettingsTourPresented, coordinator: coordinator))
             .opacity(isCovered ? 0 : 1)
             .allowsHitTesting(!isCovered)
             .accessibilityHidden(isCovered)
@@ -72,6 +73,7 @@ struct SettingsPresentation: ViewModifier {
         content
             .sheet(isPresented: usesWindow ? .constant(false) : $router.isSettingsPresented, onDismiss: coordinator.settingsSheetDidDismiss) {
                 SettingsView(presenter: coordinator.settingsPresenter, tasksPresenter: coordinator.tasksPresenter, isInWindow: false)
+                    .modifier(TourPresentation(isPresented: $router.isSettingsTourPresented, coordinator: coordinator))
             }
             .onChange(of: router.isSettingsPresented) {
                 if usesWindow, router.isSettingsPresented, !router.isSettingsWindowShown {

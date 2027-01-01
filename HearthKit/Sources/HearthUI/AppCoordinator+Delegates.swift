@@ -50,18 +50,20 @@ extension AppCoordinator: ChatPresenterDelegate {
 // MARK: - SidebarPresenterDelegate
 
 extension AppCoordinator: SidebarPresenterDelegate {
-    func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID) {
+    func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID, at messageID: Message.ID?) {
         router.isSidebarOpen = false
-        Task { await chatPresenter.selectConversationAction(id) }
+        Task { await chatPresenter.openAction(id, at: messageID) }
     }
 
     /// A reply still being written to the open chat is stopped before the chat is deleted, as its last act is to
-    /// save the chat.
+    /// save the chat. Whatever is being learned from the chat is given up, open or not, so that nothing is
+    /// remembered from a chat that is gone.
     func sidebarPresenter(_ presenter: SidebarPresenter, willDelete id: Conversation.ID) async {
         if chatPresenter.viewModel.conversation.id == id {
             await chatPresenter.stopAction()
             await chatPresenter.settleNaming()
         }
+        await chatPresenter.cancelLearning(for: id)
     }
 
     /// Deleting the open chat leaves nothing to show, so a new one takes its place.
@@ -122,6 +124,12 @@ extension AppCoordinator: SettingsPresenterDelegate {
         Task { await chatPresenter.refreshModelsAction() }
     }
 
+    /// The tour opens over the settings, sheet or window, from its first page.
+    func settingsPresenterDidRequestTour(_ presenter: SettingsPresenter) {
+        tourPresenter.begin()
+        router.isSettingsTourPresented = true
+    }
+
     /// With everything erased the app goes back to how it first opened: no sheet, every chat list choice
     /// forgotten, an empty chat, and the models of the server it was built to start with.
     func settingsPresenterDidErase(_ presenter: SettingsPresenter) {
@@ -149,6 +157,7 @@ extension AppCoordinator: LockPresenterDelegate {
     func lockPresenterDidLock(_ presenter: LockPresenter) {
         let wasInVoice = router.isVoicePresented
         router.isSettingsPresented = false
+        router.closeTour()
         router.projectSheet = nil
         router.taskSheet = nil
         router.isVoicePresented = false
@@ -170,5 +179,6 @@ extension AppCoordinator: LockPresenterDelegate {
             isVoicePending = false
             startVoice()
         }
+        tourPresenter.presentIfOwedAction()
     }
 }

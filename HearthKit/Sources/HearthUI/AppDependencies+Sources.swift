@@ -11,12 +11,19 @@ struct AppSources {
     let chat: ChatDataProvider
     let conversations: ConversationDataProvider
     let projects: ProjectDataProvider
+    /// Where the texts of the projects' reference files are kept, apart from the projects.
+    let projectDocuments: ProjectDocumentProvider
     let memories: MemoryDataProvider
+    let prompts: PromptDataProvider
+    let personas: PersonaDataProvider
     let tasks: TaskDataProvider
     let syncStore: SyncStoreProvider
     let sync: SyncDataProvider
     /// The cloud service's word on the plan, and the key for asking it.
     let cloudUsage: CloudUsageProvider
+    /// The cloud providers the user reaches with keys of their own. The chat is routed through the same one, so
+    /// that what a provider says of its models is known to both.
+    let cloudProviders: CloudProviderDataProvider
 
     /// The real thing, unless a debug build in the simulator or on a Mac asked for the screenshot stand-ins.
     static func make(defaults: AppDefaults) -> AppSources {
@@ -25,6 +32,7 @@ struct AppSources {
             return screenshots()
         }
         #endif
+        let cloudProviders = CloudProviderDataProvider.live()
         return AppSources(
             settings: ServerSettings(
                 ollamaAddress: defaults.ollamaAddress,
@@ -34,14 +42,18 @@ struct AppSources {
                 defaultModelID: defaults.modelName.isEmpty ? nil : ChatModel.ID(defaults.modelName)
             ),
             hubAddress: defaults.hubAddress,
-            chat: .live(),
+            chat: .live(cloud: cloudProviders),
             conversations: .live(),
             projects: .live(),
+            projectDocuments: .live(),
             memories: .live(),
+            prompts: .live(),
+            personas: .live(),
             tasks: .live(),
             syncStore: .live(),
             sync: .live(),
-            cloudUsage: .live()
+            cloudUsage: .live(),
+            cloudProviders: cloudProviders
         )
     }
 }
@@ -71,11 +83,15 @@ extension AppSources {
             chat: .screenshots(models: ScreenshotSamples.models),
             conversations: .seeded(.live(), with: samples.conversations),
             projects: .seeded(.live(), with: samples.projects),
+            projectDocuments: .live(),
             memories: .seeded(.live(), with: samples.memories),
+            prompts: .live(),
+            personas: .live(),
             tasks: .seeded(.live(), with: samples.tasks),
             syncStore: .screenshots(settings: SyncSettings(hubAddress: hubAddress, isEnabled: true)),
             sync: .screenshots,
-            cloudUsage: .screenshots
+            cloudUsage: .screenshots,
+            cloudProviders: .inMemory()
         )
     }
 }

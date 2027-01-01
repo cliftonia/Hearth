@@ -6,7 +6,8 @@ import os
 /// What the chat list asks of the coordinator, and what it reports having done to a chat.
 @MainActor
 protocol SidebarPresenterDelegate: AnyObject {
-    func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID)
+    /// A chat is to be opened: at the given message, where a search found one, and otherwise where it rests.
+    func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID, at messageID: Message.ID?)
     /// A chat is about to be deleted; whatever is still writing to it must stop first, or its last save would
     /// bring it back.
     func sidebarPresenter(_ presenter: SidebarPresenter, willDelete id: Conversation.ID) async
@@ -26,7 +27,7 @@ protocol SidebarPresenterDelegate: AnyObject {
 
 /// Lists the projects and the saved chats, searches them, and pins, renames, files, shares and deletes chats.
 ///
-/// What it does with projects is in `SidebarPresenter+Projects`.
+/// What it does with projects is in `SidebarPresenter+Projects`, and with tags in `SidebarPresenter+Tags`.
 @MainActor
 final class SidebarPresenter {
     let viewModel = SidebarViewModel()
@@ -38,6 +39,8 @@ final class SidebarPresenter {
     private let settingsStore: SettingsStore
     /// The chat that is open, which belongs to the chat screen; the list only highlights it.
     private let selectedConversationID: @MainActor () -> Conversation.ID
+    /// The time, which the chats are sorted into dated groups against.
+    private let now: @MainActor () -> Date
     let logger = Logger(for: SidebarPresenter.self)
     /// Whether chats are being synced, in which case deleting one removes it from every device. Set by the coordinator.
     var isSyncOn: @MainActor () -> Bool = { false }
@@ -48,32 +51,40 @@ final class SidebarPresenter {
     var cloudUsagePercent: @MainActor () -> Int? = { nil }
     /// Opens the usage sheet.
     var usageAction: @MainActor () -> Void = {}
+    /// Opens the sheet that adds and removes the given chat's tags. Set by the coordinator.
+    var tagsAction: @MainActor (Conversation.ID) -> Void = { _ in }
+    /// Whether the chat list can be seen: not so while an iPhone's drawer is closed, or the list is put away on a
+    /// wide screen. Nothing is searched for meanwhile. Set by the coordinator.
+    var isOnScreen: @MainActor () -> Bool = { true }
+    /// What the chats are searched with. A test puts its own in its place.
+    var search = SidebarSearch.live()
+    /// The search under way, or the last one made: waiting for the typing to pause, then searching. Typing on
+    /// cancels it for another.
+    var searchTask: Task<Void, Never>?
 
     init(
         conversationStore: ConversationStore,
         projectStore: ProjectStore,
         modelStore: ModelStore,
         settingsStore: SettingsStore,
-        selectedConversationID: @escaping @MainActor () -> Conversation.ID
+        selectedConversationID: @escaping @MainActor () -> Conversation.ID,
+        now: @escaping @MainActor () -> Date
     ) {
+        self.now = now
         self.conversationStore = conversationStore
         self.projectStore = projectStore
         self.modelStore = modelStore
         self.settingsStore = settingsStore
         self.selectedConversationID = selectedConversationID
+        viewModel.onQueryChange = { [weak self] in self?.searchTyped() }
     }
 
     // MARK: What the list shows
 
-    /// The chats that match the search, sorted into dated groups: every chat, or those of the project being looked at.
+    /// The chats sorted into dated groups: every chat, or those of the project or with the tag being looked at.
+    /// What a search finds is listed in their place (`SidebarPresenter+Search`).
     var groups: [SidebarGroupViewConfiguration] {
-        ConversationGrouper().groups(
-            from: conversationStore.conversations,
-            in: selectedProject?.id,
-            projects: projectStore.projects,
-            query: viewModel.query,
-            now: Date()
-        )
+        ConversationGrouper().groups(from: listedConversations, in: selectedProject?.id, projects: projectStore.projects, now: now())
     }
 
     var selectedID: Conversation.ID { selectedConversationID() }
@@ -85,7 +96,7 @@ final class SidebarPresenter {
         case .reachable:
             return ServerStatusViewConfiguration(
                 host: host ?? Strings.noServer,
-                detail: Strings.connected(modelCount: modelStore.models.count),
+                detail: Strings.connected(modelCount: modelStore.serverModels.count),
                 isOnline: true
             )
         case .unreachable:
@@ -97,8 +108,9 @@ final class SidebarPresenter {
 
     // MARK: Navigation
 
-    func selectAction(_ id: Conversation.ID) {
-        delegate?.sidebarPresenter(self, didSelect: id)
+    /// Opens a chat: at the message a search found in it, if it was chosen from what a search found.
+    func selectAction(_ id: Conversation.ID, at messageID: Message.ID? = nil) {
+        delegate?.sidebarPresenter(self, didSelect: id, at: messageID)
     }
 
     /// Starts a chat. While a project's chats are being looked at, the new chat belongs to that project.
@@ -153,6 +165,7 @@ final class SidebarPresenter {
     /// is being searched for. The sections folded are the view's to forget, with the rest of what the device keeps.
     func reset() {
         allChatsAction()
+        clearTagAction()
         viewModel.query = ""
         viewModel.isSearchOpen = false
     }

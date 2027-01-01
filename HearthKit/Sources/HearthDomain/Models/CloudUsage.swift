@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// How much of the cloud plan has been used, as the service that hosts cloud models last told it.
 public struct CloudUsage: Sendable, Equatable {
@@ -11,7 +12,7 @@ public struct CloudUsage: Sendable, Equatable {
 
         /// - Parameter usedPercent: How much of it is used. Whatever is given, what is kept is from 0 to 100.
         public init(usedPercent: Int, resetsAt: Date? = nil) {
-            self.usedPercent = min(max(usedPercent, 0), CloudUsage.fullPercent)
+            self.usedPercent = usedPercent.clamped(to: 0...CloudUsage.fullPercent)
             self.resetsAt = resetsAt
         }
     }
@@ -34,7 +35,7 @@ public struct CloudUsage: Sendable, Equatable {
                 return 0
             }
             let used = (Double(CloudUsage.fullPercent) * (totalUsd - remainingUsd) / totalUsd).rounded()
-            return Int(min(max(used, 0), Double(CloudUsage.fullPercent)))
+            return Int(used.clamped(to: 0...Double(CloudUsage.fullPercent)))
         }
     }
 

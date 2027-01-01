@@ -31,13 +31,14 @@ final class ScheduledTasksPresenter {
         let calendar: @MainActor () -> Calendar
     }
 
-    let viewModel = ScheduledTasksViewModel()
+    let viewModel: ScheduledTasksViewModel
     let dependencies: Dependencies
     weak var delegate: (any ScheduledTasksPresenterDelegate)?
     private let logger = Logger(for: ScheduledTasksPresenter.self)
 
     init(dependencies: Dependencies) {
         self.dependencies = dependencies
+        viewModel = ScheduledTasksViewModel(now: dependencies.now())
     }
 
     private var taskStore: TaskStore { dependencies.taskStore }
@@ -293,14 +294,17 @@ final class ScheduledTasksPresenter {
             return false
         }
     }
+}
 
-    private static func timeOfDay(_ date: Date, calendar: Calendar) -> TaskTimeOfDay {
+// The editor's dates and a task's time of day, each made from the other.
+private extension ScheduledTasksPresenter {
+    static func timeOfDay(_ date: Date, calendar: Calendar) -> TaskTimeOfDay {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return TaskTimeOfDay(hour: parts.hour ?? 0, minute: parts.minute ?? 0) ?? .midnight
     }
 
     /// Today's date at a time on the clock, for the time picker, which shows only the hour and the minute.
-    private static func date(at time: TaskTimeOfDay, near now: Date, calendar: Calendar) -> Date {
+    static func date(at time: TaskTimeOfDay, near now: Date, calendar: Calendar) -> Date {
         calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: now) ?? now
     }
 }

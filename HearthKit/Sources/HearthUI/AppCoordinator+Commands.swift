@@ -11,6 +11,7 @@ extension AppCoordinator {
             && router.projectSheet == nil
             && router.taskSheet == nil
             && !router.isVoicePresented
+            && !router.isTourPresented
     }
 
     /// Whether the chat list is showing: beside the chat on a wide screen, as the drawer on a narrow one.

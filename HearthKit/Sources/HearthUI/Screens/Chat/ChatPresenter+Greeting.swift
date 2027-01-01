@@ -10,7 +10,7 @@ extension ChatPresenter {
     /// from the profile alone.
     var greeting: String {
         let conversation = viewModel.conversation
-        let now = Date()
+        let now = dependencies.now()
         let remembered = settings.allowsMemory(in: conversation) ? UserNameFinder().name(in: dependencies.memoryStore.memories) : nil
         let greeting = GreetingPlanner().greeting(
             name: settings.profile.preferredName ?? remembered,

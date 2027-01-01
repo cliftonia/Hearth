@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Turns a slice of microphone audio into how loud it is, from 0 for silence to 1 for a raised voice.
 ///
@@ -20,6 +21,6 @@ public enum VoiceLevelMeter {
             return 0
         }
         let decibels = 10 * log10(meanSquare)
-        return min(max((decibels - floorDecibels) / (ceilingDecibels - floorDecibels), 0), 1)
+        return ((decibels - floorDecibels) / (ceilingDecibels - floorDecibels)).clamped(to: 0...1)
     }
 }

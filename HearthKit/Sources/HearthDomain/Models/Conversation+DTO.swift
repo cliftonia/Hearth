@@ -29,14 +29,49 @@ public extension Conversation {
             title: dto.title ?? "",
             modelID: dto.modelId.map { ChatModel.ID($0) },
             messages: try (dto.messages ?? []).map(Message.init(from:)),
+            branches: try (dto.branches ?? []).compactMap { try MessageBranch(from: $0) },
             isPinned: dto.isPinned ?? false,
             isPrivate: false,
             projectID: dto.projectId.flatMap { UUID(uuidString: $0) }.map { Project.ID($0) },
             taskID: taskID,
+            persona: dto.persona.flatMap(ChatPersona.init(from:)),
+            isImported: dto.isImported ?? false,
+            tags: dto.tags ?? [],
             createdAt: dto.createdAt,
             updatedAt: dto.lastActivityAt ?? dto.createdAt,
             modifiedAt: modifiedAt
         )
+    }
+}
+
+public extension ChatPersona {
+    /// A chat's persona from its synced form; `nil` for one with no instructions, which no app writes.
+    init?(from dto: ChatPersonaDTO) {
+        guard let instructions = dto.instructions, !instructions.isEmpty else {
+            return nil
+        }
+        self.init(name: dto.name ?? "", instructions: instructions)
+    }
+}
+
+public extension MessageBranch {
+    /// A branch from its synced form; `nil` for one with no messages, which no app writes. Fails on an identifier
+    /// that is not a UUID.
+    init?(from dto: MessageBranchDTO) throws {
+        guard let uuid = UUID(uuidString: dto.id) else {
+            throw SyncMappingError.invalidIdentifier
+        }
+        let parentID = try dto.parentId.map { text in
+            guard let parent = UUID(uuidString: text) else {
+                throw SyncMappingError.invalidIdentifier
+            }
+            return Message.ID(parent)
+        }
+        let messages = try dto.messages.map(Message.init(from:))
+        guard !messages.isEmpty else {
+            return nil
+        }
+        self.init(id: ID(uuid), parentID: parentID, messages: messages)
     }
 }
 
@@ -61,6 +96,11 @@ public extension Message {
             otherVersions: (dto.otherVersions ?? []).map(ReplyVersion.init(from:)),
             versionIndex: dto.versionIndex ?? 0,
             isResearch: dto.isResearch ?? false,
+            contextSummary: dto.contextSummary,
+            modelID: dto.modelId.map { ChatModel.ID($0) },
+            statistics: dto.statistics.flatMap(ReplyStatistics.init(from:)),
+            bookmarkedAt: dto.bookmarkedAt,
+            documentSources: (dto.documentSources ?? []).compactMap(DocumentSource.init(from:)),
             createdAt: dto.createdAt
         )
     }
@@ -72,8 +112,41 @@ public extension ReplyVersion {
             text: dto.text ?? "",
             thinking: dto.thinking ?? "",
             thinkingSeconds: dto.thinkingSeconds,
-            sources: (dto.sources ?? []).compactMap(SearchSource.init(from:))
+            sources: (dto.sources ?? []).compactMap(SearchSource.init(from:)),
+            modelID: dto.modelId.map { ChatModel.ID($0) },
+            statistics: dto.statistics.flatMap(ReplyStatistics.init(from:)),
+            documentSources: (dto.documentSources ?? []).compactMap(DocumentSource.init(from:))
         )
+    }
+}
+
+public extension DocumentSource {
+    /// A cited passage from its synced form; `nil` when it has no number or place, or its file's identifier is not
+    /// a UUID, which no app writes.
+    init?(from dto: DocumentSourceDTO) {
+        guard let number = dto.number, let ordinal = dto.ordinal, let uuid = dto.documentId.flatMap(UUID.init(uuidString:)) else {
+            return nil
+        }
+        self.init(number: number, documentID: AttachedDocument.ID(uuid), name: dto.name ?? "", page: dto.page, ordinal: ordinal, excerpt: dto.excerpt ?? "")
+    }
+}
+
+public extension DocumentSourceDTO {
+    init(from source: DocumentSource) {
+        self.init(
+            number: source.number,
+            documentId: source.documentID.rawValue.uuidString.lowercased(),
+            name: source.name,
+            page: source.page,
+            ordinal: source.ordinal,
+            excerpt: source.excerpt
+        )
+    }
+
+    /// The cited passages as they are written: left out altogether where there are none, so that a message
+    /// without them is written exactly as it was before the field existed.
+    static func list(from sources: [DocumentSource]) -> [DocumentSourceDTO]? {
+        sources.isEmpty ? nil : sources.map(DocumentSourceDTO.init(from:))
     }
 }
 
@@ -131,7 +204,21 @@ public extension ConversationBodyDTO {
             projectId: conversation.projectID?.rawValue.uuidString.lowercased(),
             createdAt: conversation.createdAt,
             lastActivityAt: conversation.updatedAt,
-            messages: conversation.messages.map(MessageDTO.init(from:))
+            messages: conversation.messages.map(MessageDTO.init(from:)),
+            branches: conversation.branches.isEmpty ? nil : conversation.branches.map(MessageBranchDTO.init(from:)),
+            persona: conversation.persona.map { ChatPersonaDTO(name: $0.name, instructions: $0.instructions) },
+            isImported: conversation.isImported ? true : nil,
+            tags: conversation.tags.isEmpty ? nil : conversation.tags
+        )
+    }
+}
+
+public extension MessageBranchDTO {
+    init(from branch: MessageBranch) {
+        self.init(
+            id: branch.id.rawValue.uuidString.lowercased(),
+            parentId: branch.parentID?.rawValue.uuidString.lowercased(),
+            messages: branch.messages.map(MessageDTO.init(from:))
         )
     }
 }
@@ -150,7 +237,12 @@ public extension MessageDTO {
             otherVersions: message.otherVersions.map(ReplyVersionDTO.init(from:)),
             versionIndex: message.versionIndex,
             isResearch: message.isResearch,
-            createdAt: message.createdAt
+            createdAt: message.createdAt,
+            contextSummary: message.contextSummary,
+            modelId: message.modelID?.rawValue,
+            statistics: message.statistics.map(ReplyStatisticsDTO.init(from:)),
+            bookmarkedAt: message.bookmarkedAt,
+            documentSources: DocumentSourceDTO.list(from: message.documentSources)
         )
     }
 }
@@ -161,7 +253,10 @@ public extension ReplyVersionDTO {
             text: version.text,
             thinking: version.thinking,
             thinkingSeconds: version.thinkingSeconds,
-            sources: version.sources.map(SearchSourceDTO.init(from:))
+            sources: version.sources.map(SearchSourceDTO.init(from:)),
+            modelId: version.modelID?.rawValue,
+            statistics: version.statistics.map(ReplyStatisticsDTO.init(from:)),
+            documentSources: DocumentSourceDTO.list(from: version.documentSources)
         )
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// A row of dots drawn to the loudness of a voice: the middle one swells the most and those beside it less,
 /// so that the row bulges as someone speaks and lies flat when they stop.
@@ -20,7 +21,7 @@ struct VoiceLevelDots: Hashable {
     ///   - level: How loud the voice is, from 0 to 1. Anything outside is brought within; nonsense is silence.
     ///   - count: How many dots are in the row.
     init(level: Double, count: Int = 5) {
-        let level = level.isFinite ? min(max(level, 0), 1) : 0
+        let level = level.isFinite ? level.clamped(to: 0...1) : 0
         let middle = Double(count - 1) / 2
         dots = (0..<max(count, 0)).map { index in
             let distance = middle > 0 ? abs(Double(index) - middle) / middle : 0

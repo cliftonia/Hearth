@@ -36,7 +36,7 @@ extension SidebarView {
     /// searching, when every section is open.
     func macProjectsRow(count: Int) -> some View {
         let isFolded = isFolded(.projects)
-        let isSearching = presenter.viewModel.isSearching
+        let isSearching = presenter.viewModel.hasSearchResults
         let hasProjects = presenter.hasProjects
         // With no project to show, the row makes the first one rather than doing nothing.
         let action = { hasProjects ? toggleFold(.projects) : presenter.newProjectAction() }

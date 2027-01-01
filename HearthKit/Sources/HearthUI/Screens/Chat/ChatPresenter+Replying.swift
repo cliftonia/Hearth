@@ -8,20 +8,22 @@ extension ChatPresenter {
     ///
     /// - Parameter replacing: The reply this one is another attempt at, whose versions it keeps behind it.
     func reply(model: ChatModel, style: ReplyStyle, replacing previous: Message? = nil, onDelta: (@MainActor (String) -> Void)?) async {
-        let reply = previous?.startingNewVersion() ?? Message(role: .assistant, text: "")
+        let reply = previous?.startingNewVersion(writtenBy: model.id) ?? Message(role: .assistant, text: "", modelID: model.id)
         let usesMemory = settings.allowsMemory(in: viewModel.conversation)
         let turn = ChatInteractor.Turn(
             history: viewModel.conversation.messages,
             model: model,
-            settings: settings,
+            settings: turnSettings,
             searchMode: searchMode(for: model),
             style: style,
             memories: usesMemory ? dependencies.memoryStore.memories : [],
             remember: usesMemory ? rememberClosure : nil,
             isPrivate: viewModel.conversation.isPrivate,
-            project: chatProject
+            project: chatProject,
+            persona: viewModel.conversation.persona,
+            isImported: viewModel.conversation.isImported
         )
-        viewModel.conversation = viewModel.conversation.updating(messages: viewModel.conversation.messages + [reply], updatedAt: Date())
+        viewModel.conversation = viewModel.conversation.updating(messages: viewModel.conversation.messages + [reply], updatedAt: dependencies.now())
         beginTurn()
         let events = dependencies.chat.run(turn)
         // A reply should outlive a glance at another app, for as long as iOS allows.
@@ -69,6 +71,7 @@ extension ChatPresenter {
         }
         turnTask = task
         await task.value
+        onTurnEnded?()
         await notifyReplyFinished(replyID)
         if announcesFinish {
             announceReplyFinished(replyID)
@@ -81,7 +84,7 @@ extension ChatPresenter {
 
     /// Applies each event of the turn to the reply, and turns a failure into an error the user can read.
     func consume(_ events: AsyncThrowingStream<ChatInteractor.Event, any Error>, replyID: Message.ID, onDelta: (@MainActor (String) -> Void)?) async {
-        let startedAt = Date()
+        let startedAt = dependencies.now()
         do {
             for try await event in events {
                 apply(event, to: replyID, startedAt: startedAt)
@@ -126,8 +129,12 @@ extension ChatPresenter {
             let isFirstText = message.text.isEmpty && !message.thinking.isEmpty
             updated = message.updating(
                 text: message.text + delta,
-                thinkingSeconds: isFirstText ? Int(Date().timeIntervalSince(startedAt).rounded()) : nil
+                thinkingSeconds: isFirstText ? Int(dependencies.now().timeIntervalSince(startedAt).rounded()) : nil
             )
+        case .documentSources(let sources):
+            updated = message.citing(sources)
+        case .statistics(let statistics):
+            updated = message.keeping(statistics)
         }
         viewModel.conversation = viewModel.conversation.replacing(updated)
     }
@@ -161,7 +168,8 @@ extension ChatPresenter {
 
     /// Asks the model for a short title. The first words of the message stay as the title if it cannot.
     func nameConversation(_ id: Conversation.ID, from text: String, model: ChatModel) async {
-        guard let title = try? await dependencies.chat.title(for: text, model: model, settings: settings), !title.isEmpty,
+        guard let model = sideRequestModel(for: model),
+              let title = try? await dependencies.chat.title(for: text, model: model, settings: settings), !title.isEmpty,
               let stored = dependencies.conversationStore.conversation(for: id) else {
             return
         }
@@ -172,22 +180,51 @@ extension ChatPresenter {
     }
 
     /// Gives up a name still being asked for, and waits out one being written, so that nothing is saved to a chat
-    /// after it has been deleted or everything has been erased.
+    /// after it has been deleted or everything has been erased. Summaries on their way are given up with it. What
+    /// is being learned from a chat is given up apart: for the one chat that is deleted (`cancelLearning(for:)`),
+    /// or for all of them when everything is erased (`settleLearning`).
     func settleNaming() async {
         namingTask?.cancel()
         await namingTask?.value
         namingTask = nil
+        await settleSummaries()
     }
 
-    /// Keeps the chosen model if the server still offers it; otherwise falls back to the conversation's model,
-    /// then the one last chosen, then the first on offer.
+    /// The model a short request beside a chat is sent to: the chat's own, unless that is a cloud provider's and
+    /// there is a chat server, which then answers instead. `nil` when the request is not to be made.
+    func sideRequestModel(for model: ChatModel) -> ChatModel? {
+        SideRequestRule.model(
+            for: model,
+            isServerConfigured: settings.ollamaURL != nil,
+            serverModels: dependencies.modelStore.serverModels,
+            defaultID: settings.defaultModelID
+        )
+    }
+
+    /// Keeps the chosen model if it is still listed; otherwise settles on the one `ModelFallbackRule` allows: the
+    /// chat's own, or for a chat without one the default, and in place of either that is gone only a model on the
+    /// user's own server. With none it may use, no model is chosen, and sending says so.
     func selectAvailableModel() {
         if let selected = viewModel.selectedModel, models.contains(selected) {
             return
         }
+        viewModel.selectedModel = fallbackModel(for: viewModel.conversation)
+    }
+
+    /// The model `ModelFallbackRule` gives for the chat, by the model it was last held with and whether anything
+    /// has been said in it, from the models now listed.
+    func fallbackModel(for conversation: Conversation) -> ChatModel? {
         let store = dependencies.modelStore
-        viewModel.selectedModel = store.model(for: viewModel.conversation.modelID)
-            ?? store.model(for: settings.defaultModelID)
-            ?? models.first
+        return ModelFallbackRule.model(
+            chatID: conversation.modelID,
+            defaultID: settings.defaultModelID,
+            current: viewModel.selectedModel,
+            hasMessages: !conversation.messages.isEmpty,
+            offer: ModelFallbackRule.Offer(
+                serverModels: store.serverModels,
+                cloudModels: store.cloud.models,
+                isServerConfigured: settings.ollamaURL != nil
+            )
+        )
     }
 }

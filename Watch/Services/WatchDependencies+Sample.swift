@@ -56,7 +56,7 @@ enum WatchSample {
             stop: {}
         )
         let preferences = WatchPreferencesProvider(voiceID: { "" }, setVoiceID: { _ in }, speed: { .normal }, setSpeed: { _ in })
-        return WatchPresenter.Dependencies(link: link, recorder: recorder, speaker: speaker, preferences: preferences)
+        return WatchPresenter.Dependencies(link: link, recorder: recorder, speaker: speaker, preferences: preferences, makeTurnID: { UUID() })
     }
 }
 #endif

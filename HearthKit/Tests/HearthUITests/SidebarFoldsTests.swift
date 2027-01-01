@@ -44,7 +44,7 @@ struct SidebarFoldsTests {
 
     // MARK: Searching
 
-    @Test @MainActor func `a folded section is open while searching, and spaces alone are not a search`() {
+    @Test @MainActor func `a folded section is open once a search has answered, and spaces alone are not a search`() {
         let subject = SidebarViewModel()
         var folds = SidebarFolds(storedValue: "")
         folds.toggle(.pinned)
@@ -57,6 +57,9 @@ struct SidebarFoldsTests {
 
         subject.query = "tomatoes"
         #expect(subject.isSearching)
+        #expect(subject.isFolded(.pinned, in: folds))
+
+        subject.searchResults = []
         #expect(!subject.isFolded(.pinned, in: folds))
     }
 

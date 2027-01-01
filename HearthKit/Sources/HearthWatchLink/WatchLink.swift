@@ -16,17 +16,39 @@ public struct WatchSession: Codable, Sendable, Hashable, Identifiable {
 /// What the watch needs for its first screen and its settings: the latest conversations, and who may answer.
 public struct WatchStatus: Codable, Sendable, Equatable {
     public var sessions: [WatchSession]
+    /// What each model is called, in the order they are listed. No two read alike.
     public var modelNames: [String]
+    /// The name of the model chosen; empty when none is.
     public var modelName: String
+    /// Each model's full identifier, in the order of `modelNames`, by which the watch says which it chose. Empty
+    /// from a phone whose app is older than the identifiers.
+    public var modelIDs: [String]
     /// The voice the phone speaks replies in, which the watch then plays; empty when the phone has no speech
     /// server, and the watch speaks in a voice of its own.
     public var voiceName: String
 
-    public init(sessions: [WatchSession] = [], modelNames: [String] = [], modelName: String = "", voiceName: String = "") {
+    public init(
+        sessions: [WatchSession] = [],
+        modelNames: [String] = [],
+        modelName: String = "",
+        voiceName: String = "",
+        modelIDs: [String] = []
+    ) {
         self.sessions = sessions
         self.modelNames = modelNames
         self.modelName = modelName
         self.voiceName = voiceName
+        self.modelIDs = modelIDs
+    }
+
+    /// Read without the identifiers when an older phone sent none.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = try container.decode([WatchSession].self, forKey: .sessions)
+        modelNames = try container.decode([String].self, forKey: .modelNames)
+        modelName = try container.decode(String.self, forKey: .modelName)
+        voiceName = try container.decode(String.self, forKey: .voiceName)
+        modelIDs = try container.decodeIfPresent([String].self, forKey: .modelIDs) ?? []
     }
 }
 
@@ -43,7 +65,9 @@ public enum WatchRequest: Codable, Sendable, Equatable {
     case say(turnID: UUID, audio: Data)
     /// Gives up the reply that is on its way.
     case stop
-    case chooseModel(name: String)
+    /// Chooses the model with this identifier. The name it was listed by is sent too, and is all an older watch
+    /// sends; a phone older than the identifiers reads the name alone.
+    case chooseModel(name: String, id: String? = nil)
 }
 
 /// Why the phone could not do what was asked.

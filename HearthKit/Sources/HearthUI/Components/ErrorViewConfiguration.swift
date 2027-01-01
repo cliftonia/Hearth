@@ -32,6 +32,7 @@ struct ErrorViewConfiguration: Hashable {
             self.init(from: researchError)
         case is URLError:
             self.init(message: Strings.errorUnreachable)
+        // swiftlint:disable:next no_default_case - the switch is over any error at all
         default:
             self.init(message: error.localizedDescription)
         }
@@ -79,6 +80,42 @@ struct ErrorViewConfiguration: Hashable {
             self.init(message: Strings.errorUnreachable)
         case .server(let message):
             self.init(message: message)
+        case .cloud(let failure):
+            self.init(message: failure.words, retryActionLabel: failure.isWorthRetrying ? Strings.retry : nil)
+        }
+    }
+}
+
+extension CloudFailureKind {
+    /// Why the cloud provider could not be used, in words the user can act on.
+    var words: String {
+        switch self {
+        case .notSetUp:
+            Strings.cloudFailureNotSetUp
+        case .keyRejected:
+            Strings.cloudFailureKeyRejected
+        case .limitReached:
+            Strings.cloudFailureLimitReached
+        case .modelNotFound:
+            Strings.cloudFailureModelNotFound
+        case .providerTrouble:
+            Strings.cloudFailureProviderTrouble
+        case .addressRefused:
+            Strings.cloudFailureAddressRefused
+        case .unreachable:
+            Strings.cloudFailureUnreachable
+        case .keyUnreadable:
+            Strings.cloudFailureKeyUnreadable
+        }
+    }
+
+    /// Whether trying again might work without anything being changed first.
+    var isWorthRetrying: Bool {
+        switch self {
+        case .limitReached, .providerTrouble, .unreachable, .keyUnreadable:
+            true
+        case .notSetUp, .keyRejected, .modelNotFound, .addressRefused:
+            false
         }
     }
 }

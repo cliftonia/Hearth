@@ -19,9 +19,11 @@ extension SidebarPresenter {
         projectStore.project(for: viewModel.selectedProjectID).map { ProjectRowViewConfiguration(id: $0.id, name: $0.name) }
     }
 
-    /// Narrows the list to one project's chats.
+    /// Narrows the list to one project's chats. A tag that was being looked at is let go: the list is narrowed by
+    /// one or the other.
     func selectProjectAction(_ id: Project.ID) {
         viewModel.selectedProjectID = id
+        viewModel.selectedTag = nil
     }
 
     /// Goes back from a project's chats to every chat.

@@ -2,7 +2,8 @@ import HearthDomain
 import PhotosUI
 import SwiftUI
 
-/// The row at the top of the settings: the avatar and the name, leading to the profile page.
+/// The top of the settings: the avatar and the name, leading to the profile page, and the row that opens the
+/// welcome tour again.
 struct ProfileSection: View {
     private static let avatarDiameter: CGFloat = 44
 
@@ -30,7 +31,27 @@ struct ProfileSection: View {
                 .padding(.vertical, HearthSpacing.s4)
             })
             .accessibilityElement(children: .combine)
+            tourRow
         }
+    }
+
+    /// Opens the welcome tour again. The settings have no section for help, so it closes their first one.
+    private var tourRow: some View {
+        Button(action: presenter.tourAction) {
+            VStack(alignment: .leading, spacing: HearthSpacing.s2) {
+                Text(Strings.tourSettingsRow)
+                    .font(.hearth(.body))
+                    .foregroundStyle(HearthColor.ink)
+                Text(Strings.tourSettingsRowDetail)
+                    .font(.hearth(.footnote))
+                    .foregroundStyle(HearthColor.mute)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Strings.tourSettingsRow)
+        .accessibilityHint(Strings.tourSettingsRowDetail)
     }
 }
 

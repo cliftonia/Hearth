@@ -1,12 +1,15 @@
 import Foundation
 import Observation
 
-/// The sheets that have to do with projects. Only one shows at a time, and one may give way to the other.
+/// The sheets that have to do with projects, and the one that tags a chat. Only one shows at a time, and one may
+/// give way to the other.
 enum ProjectSheetKind: Hashable, Identifiable {
     /// The sheet that makes or edits a project.
     case editor
     /// The sheet that chooses a project for a chat.
     case picker
+    /// The sheet that adds and removes a chat's tags.
+    case tags
 
     var id: Self { self }
 }
@@ -56,6 +59,12 @@ final class AppRouter {
         isSidebarPinned = !defaults.bool(forKey: Self.sidebarHiddenKey)
     }
 
+    /// Closes the welcome tour, wherever it is showing.
+    func closeTour() {
+        isTourPresented = false
+        isSettingsTourPresented = false
+    }
+
     /// Keeps the sheet in step with the canvas and the width of the screen.
     private func matchCanvasSheet() {
         let isWanted = isCanvasOpen && !isWide
@@ -70,14 +79,19 @@ final class AppRouter {
     /// is `false` may be announced with a notification.
     var isSceneActive = true
     var isVoicePresented = false
+    /// Whether the welcome tour is showing over the chat, as on the first launch of a new install.
+    var isTourPresented = false
+    /// Whether the welcome tour is showing over the settings, opened from its row there.
+    var isSettingsTourPresented = false
     /// The project sheet that is showing, if one is.
     var projectSheet: ProjectSheetKind?
     /// The task sheet over the chat that is showing, if one is: the editor, or the notice that tasks need sync.
     var taskSheet: TaskSheetKind?
 
-    /// Closes the drawer of chats, Settings, any project sheet and any task sheet, so that the chat underneath can
-    /// be reached. Voice and the canvas are left as they are.
+    /// Closes the drawer of chats, Settings, the welcome tour, any project sheet and any task sheet, so that the chat
+    /// underneath can be reached. Voice and the canvas are left as they are.
     func closeOverlays() {
+        closeTour()
         isSidebarOpen = false
         isSettingsPresented = false
         projectSheet = nil

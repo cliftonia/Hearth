@@ -32,6 +32,8 @@ enum HearthSize {
     static let statusDot: CGFloat = 10
     /// The ring in the chat's bar that shows how much of the cloud plan is used, inside its button.
     static let usageRing: CGFloat = 30
+    /// The tallest a list in a menu grows before it scrolls.
+    static let dropdownList: CGFloat = 320
     /// The width of that ring's line.
     static let usageRingLine: CGFloat = 3
     /// The bar that shows how full one of the cloud plan's limits is.
@@ -50,6 +52,8 @@ enum HearthSize {
     static let sidebarWidth: CGFloat = 320
     /// The widest the drawer of chats opens on a narrow screen.
     static let drawerMaximumWidth: CGFloat = 340
+    /// The least width at which two versions of a reply are compared side by side; narrower, one goes above the other.
+    static let compareColumnsWidth: CGFloat = 520
     /// How far beyond its own head and foot the conversation may draw, to pass beneath the header, the composer and
     /// the edges of the screen.
     static let scrollUnderReach: CGFloat = 200

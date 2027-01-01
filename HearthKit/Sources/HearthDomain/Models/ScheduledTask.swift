@@ -98,10 +98,12 @@ public struct ScheduledTask: Identifiable, Hashable, Codable, Sendable {
     public static let automaticModelID = ChatModel.ID("auto")
 
     /// Whether a model is one the hub can run a task with: the hub's own choice (`auto`), or one the chat server
-    /// passes on to a cloud host, which it names with a `:cloud` or `-cloud` ending, in any case.
+    /// passes on to a cloud host, which it names with a `:cloud` or `-cloud` ending, in any case. Never a model of a
+    /// cloud provider's, whose key is on this device and not the hub's to use.
     public static func isCloudModel(_ id: ChatModel.ID) -> Bool {
         let name = id.rawValue.lowercased()
-        return id == automaticModelID || name.hasSuffix(":cloud") || name.hasSuffix("-cloud")
+        let isOnServer = ModelAddress(id: id).source == .server
+        return id == automaticModelID || (isOnServer && (name.hasSuffix(":cloud") || name.hasSuffix("-cloud")))
     }
 
     /// The models a task may be given, in the order given.

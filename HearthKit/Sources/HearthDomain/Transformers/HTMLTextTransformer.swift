@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Reduces a web page to the text a reader would see, for handing to a model.
 ///
@@ -20,7 +21,7 @@ public struct HTMLTextTransformer: Sendable {
         let bytes = mainContent(of: Array(html.utf8.prefix(Self.maximumInputLength)))
         let text = decodingEntities(in: String(decoding: strippingMarkup(from: bytes), as: UTF8.self))
         let lines = text.split(whereSeparator: \.isNewline)
-            .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            .map(\.collapsingWhitespace)
             .filter { !$0.isEmpty }
         return String(lines.joined(separator: "\n").prefix(maximumLength))
     }

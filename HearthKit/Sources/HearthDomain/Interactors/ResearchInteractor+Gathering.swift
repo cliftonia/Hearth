@@ -78,7 +78,8 @@ extension ResearchInteractor {
         }
         let complete = chat.complete
         let prompts = run.prompts
-        let (chatURL, model) = (run.chatURL, run.request.model)
+        let chatURL = run.chatURL
+        let model = run.request.model
         report(.step(.takingNotes(number: 1, total: pages.count)))
         let answers = try await Self.concurrently(
             pages,
@@ -125,7 +126,8 @@ extension ResearchInteractor {
             var next = 0
             var done = 0
             while next < min(max(limit, 1), items.count) {
-                let (index, item) = (next, items[next])
+                let index = next
+                let item = items[next]
                 group.addTask { (index, await work(item)) }
                 next += 1
             }
@@ -135,7 +137,8 @@ extension ResearchInteractor {
                 try Task.checkCancellation()
                 onEachDone(done)
                 if next < items.count {
-                    let (index, item) = (next, items[next])
+                    let index = next
+                    let item = items[next]
                     group.addTask { (index, await work(item)) }
                     next += 1
                 }

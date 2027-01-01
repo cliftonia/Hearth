@@ -45,6 +45,8 @@ final class WatchViewModel {
 
     var modelNames: [String] = []
     var modelName = ""
+    /// Each model's identifier, in the order of `modelNames`; empty when the phone sent none.
+    var modelIDs: [String] = []
     /// The voice the phone speaks in and the watch plays; empty when the phone has no speech server.
     var phoneVoiceName = ""
     var voices: [WatchVoice] = []

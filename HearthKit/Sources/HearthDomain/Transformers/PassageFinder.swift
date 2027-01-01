@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Each text is cut into passages of a few paragraphs, and every passage is scored by the words it shares with the
 /// question: a word counts for more the rarer it is among the passages, and a passage that says it often for more
-/// than one that says it once, with long passages given no advantage for their length (the scoring known as BM25).
+/// than one that says it once, with long passages given no advantage for their length (the scoring known as BM25,
+/// which is `WordRanking`).
 /// It matches words, not meanings, so a question must use some of the words the text does; in return it needs no
 /// model, no server and nothing stored, and gives the same answer on every device.
 public struct PassageFinder: Sendable {
@@ -19,11 +20,6 @@ public struct PassageFinder: Sendable {
         "their", "them", "then", "there", "these", "they", "this", "to", "was", "we", "were", "what", "when", "where", "which",
         "who", "why", "will", "with", "would", "you", "your"
     ]
-
-    /// How much a word said again and again in a passage goes on adding to its score.
-    private static let saturation = 1.2
-    /// How far a passage's score is evened out for its length.
-    private static let lengthWeight = 0.75
 
     /// The most characters in a passage.
     let passageLength: Int
@@ -67,13 +63,16 @@ public struct PassageFinder: Sendable {
             var rest = Substring(line)
             while !rest.isEmpty {
                 let room = passageLength - length
-                if rest.count <= room {
+                // Counted no further than the room there is: counting the whole of a text that is one line, each
+                // time round, made cutting it take the square of its length.
+                if rest.prefix(room + 1).count <= room {
                     current += rest
                     length += rest.count
                     rest = ""
                 } else if length > 0 {
                     passages.append(current)
-                    (current, length) = ("", 0)
+                    current = ""
+                    length = 0
                 } else {
                     passages.append(String(rest.prefix(passageLength)))
                     rest = rest.dropFirst(passageLength)
@@ -145,11 +144,8 @@ public struct PassageFinder: Sendable {
         return counts.map { entry in
             // Summed in the order of the words, so that the sum is the same wherever it is worked out.
             let score = entry.found.keys.sorted().reduce(0.0) { sum, word in
-                let said = Double(entry.found[word] ?? 0)
-                let held = Double(holders[word] ?? 0)
-                let rarity = log(1 + (total - held + 0.5) / (held + 0.5))
-                let evened = said + Self.saturation * (1 - Self.lengthWeight + Self.lengthWeight * Double(entry.length) / averageLength)
-                return sum + rarity * said * (Self.saturation + 1) / evened
+                let rarity = WordRanking.rarity(holders: holders[word] ?? 0, among: counts.count)
+                return sum + WordRanking.score(count: entry.found[word] ?? 0, length: entry.length, averageLength: averageLength, rarity: rarity)
             }
             return (entry.place, score)
         }

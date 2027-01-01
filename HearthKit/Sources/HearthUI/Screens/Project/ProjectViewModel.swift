@@ -11,14 +11,18 @@ final class ProjectViewModel {
     var editingID: Project.ID?
     var name = ""
     var instructions = ""
-    /// The reference files, already reduced to their text.
-    var documents: [AttachedDocument] = []
+    /// The reference files: what the project keeps of each. The texts of those added in the sheet are held by the
+    /// presenter until the project is saved.
+    var documents: [ProjectDocument] = []
 
     // MARK: Sheet state
 
     var isConfirmingDelete = false
-    /// Whether to say that some of the files picked could not be read.
-    var isShowingUnreadableFiles = false
+    /// Whether to say that some of the files picked were not added, and why each was not.
+    var isShowingRefusedFiles = false
+    var refusedFilesMessage = ""
+    /// Whether the project's files are too large for the hub, so that it stays on this device.
+    var isTooLargeToSync = false
     /// Whether to say that the project could not be saved or deleted.
     var isShowingSaveFailure = false
 

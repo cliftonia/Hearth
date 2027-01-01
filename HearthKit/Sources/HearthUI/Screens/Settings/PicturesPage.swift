@@ -44,7 +44,6 @@ struct PicturesPage: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .frame(maxWidth: .infinity, alignment: .trailing)
-            .accessibilityLabel(Strings.pictureModel)
             .onChange(of: selection.wrappedValue) { presenter.keepAction() }
         }
         .padding(.horizontal, HearthSpacing.s16)

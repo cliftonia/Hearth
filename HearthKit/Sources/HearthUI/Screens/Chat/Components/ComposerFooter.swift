@@ -58,14 +58,18 @@ struct ComposerFooter: View {
                         // A hardware keyboard's Return sends, and Shift-Return starts a new line. The on-screen
                         // keyboard sends no key presses, so on it Return still starts a new line.
                         .onKeyPress(.return, phases: .down) { press in
-                            returnKeyAction(modifiers: press.modifiers)
+                            keys.returnKeyAction(modifiers: press.modifiers)
+                        }
+                        // Escape puts the menu of saved prompts away, and is left to the system when it is not open.
+                        .onKeyPress(.escape, phases: .down) { _ in
+                            presenter.closePromptsAction() ? .handled : .ignored
                         }
                         .concealed(isHeld)
                         .overlay { holdToTalkTouchLayer }
                     leadingControls
                         .concealed(isHeld)
                     HStack(spacing: HearthSpacing.s8) {
-                        dictationButton
+                        ComposerDictationButton(presenter: presenter)
                         primaryButton
                     }
                     .concealed(isHeld)
@@ -79,6 +83,12 @@ struct ComposerFooter: View {
         .padding(.bottom, HearthSpacing.s10)
         // See-through, so the conversation that scrolls on beneath the composer shows faintly through it.
         .frostedSurface(RoundedRectangle(cornerRadius: HearthRadius.composer, style: .continuous))
+        // The saved prompts hang from the composer as a whole, and stand clear of it so that what is typed shows.
+        .background {
+            Color.clear
+                .dropdown(isOpen: viewModel.openDropdown == .prompts, isOverSurface: false) { PromptMenu(presenter: presenter) }
+                .accessibilityHidden(true)
+        }
         .dropdownSurface()
         .hearthShadow(.composer)
         // The moment a finger rests on it the composer grows a little, and stays so for as long as it is held,
@@ -96,7 +106,14 @@ struct ComposerFooter: View {
         .animation(composerAnimation, value: viewModel.editingMessageID)
         .animation(composerAnimation, value: isExpanded)
         // A Mac's field takes Return for itself and starts a new line, so the line is taken back and Return obeyed.
-        .onChange(of: viewModel.draft) { old, new in lineBreakTypedAction(from: old, to: new) }
+        // Any other change is looked at for the saved prompts: a draft that is a slash and part of a name is offered
+        // those that match it. The two are one path, in this order, so that the menu is still open, with its first
+        // prompt to choose, when Return is obeyed.
+        .onChange(of: viewModel.draft) { old, new in
+            if !keys.lineBreakTypedAction(from: old, to: new) {
+                presenter.draftChangedAction()
+            }
+        }
         // A different conversation starts with the composer at rest.
         .onChange(of: viewModel.conversation.id) {
             isFocused = false
@@ -247,24 +264,6 @@ private extension ComposerFooter {
         .allowsHitTesting(!isWriting && !isNewChatCard)
     }
 
-    /// Dictates into the field; it turns to the danger colour while the microphone is live.
-    var dictationButton: some View {
-        let isDictating = presenter.viewModel.isDictating
-        return Button(action: { Task { await presenter.dictationAction() } }, label: {
-            Image(systemName: isDictating ? "mic.fill" : "mic")
-                .font(.hearth(.subheadline).weight(.medium))
-                .iconGlyphSize()
-                .foregroundStyle(isDictating ? HearthColor.danger : HearthColor.ink)
-                .frame(size: HearthSize.composerControl)
-                .glassControlSurface(isDictating ? HearthColor.danger : nil)
-                .minimumHitTarget()
-                .hoverHighlight(Capsule())
-        })
-        .buttonStyle(.plain)
-        .accessibilityLabel(isDictating ? Strings.stopDictation : Strings.dictate)
-        .largeContentLabel(isDictating ? Strings.stopDictation : Strings.dictate, systemImage: "mic")
-    }
-
     /// Stops a reply that is streaming, sends a message that is written, and otherwise starts a voice conversation.
     var primaryButton: some View {
         let (symbol, label) = switch presenter.primaryKind {
@@ -300,29 +299,9 @@ private extension ComposerFooter {
         Task { await presenter.primaryAction() }
     }
 
-    /// Return from a hardware keyboard: sends what is written, keeping the keyboard, unless Shift is held, when the
-    /// field starts a new line as usual. A reply on its way is not stopped by it.
-    func returnKeyAction(modifiers: EventModifiers) -> KeyPress.Result {
-        switch ComposerReturnKey.outcome(modifiers: modifiers, canSend: presenter.viewModel.canSend, isStreaming: presenter.viewModel.isStreaming) {
-        case .newLine:
-            return .ignored
-        case .send:
-            sendCount += 1
-            Task { await presenter.primaryAction() }
-            return .handled
-        case .nothing:
-            return .handled
-        }
-    }
-
-    /// On a Mac, where the field hears Return before the app does: what was written before Return is put back, and
-    /// sent if it can be. Shift-Return's line break is kept.
-    func lineBreakTypedAction(from old: String, to new: String) {
-        guard MacWindow.isUsed, !Keyboard.isShiftHeld,
-              ComposerReturnKey.isReturnPressed(from: old, to: new, isReturnHeld: Keyboard.isReturnHeld) else { return }
-        // Whether or not it is sent, nothing that was written is lost: a selection Return replaced comes back too.
-        presenter.viewModel.draft = old
-        _ = returnKeyAction(modifiers: [])
+    /// What Return does in the field, which marks a message sent by it with the same tap as the button's.
+    var keys: ComposerKeys {
+        ComposerKeys(presenter: presenter) { sendCount += 1 }
     }
 
     // MARK: Arrangement at large sizes

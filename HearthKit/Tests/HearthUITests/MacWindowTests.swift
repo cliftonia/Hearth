@@ -13,7 +13,7 @@ struct MacWindowTests {
         private(set) var taskRequestCount = 0
         private(set) var newProjectRequestCount = 0
 
-        func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID) {}
+        func sidebarPresenter(_ presenter: SidebarPresenter, didSelect id: Conversation.ID, at messageID: Message.ID?) {}
         func sidebarPresenter(_ presenter: SidebarPresenter, willDelete id: Conversation.ID) async {}
         func sidebarPresenter(_ presenter: SidebarPresenter, didDelete id: Conversation.ID) {}
         func sidebarPresenter(_ presenter: SidebarPresenter, didRename id: Conversation.ID, to title: String) {}
@@ -37,7 +37,8 @@ struct MacWindowTests {
             projectStore: PresenterFixtures.projectStore(),
             modelStore: ModelStore(fetchModels: { _ in [] }),
             settingsStore: PresenterFixtures.settingsStore(settings),
-            selectedConversationID: { Conversation().id }
+            selectedConversationID: { Conversation().id },
+            now: { Date() }
         )
     }
 

@@ -20,6 +20,7 @@ enum InteractorHarness {
         rounds: [[ChatDelta]] = [[.text("Hello")]],
         failure: (any Error & Sendable)? = nil,
         page: @escaping @Sendable (URL) async throws -> String = { _ in "" },
+        files: ProjectFilesProvider = ProjectFilesProvider(),
         search: @escaping @Sendable (String) async throws -> [SearchSource] = { _ in [] }
     ) -> Fixture {
         let requests = Recorder<ChatRequest>()
@@ -45,7 +46,7 @@ enum InteractorHarness {
             kinds.record(request.kind)
             return try await search(request.query)
         }
-        let subject = ChatInteractor(chat: chat, search: searchProvider, now: { Date(timeIntervalSince1970: 1_800_000_000) })
+        let subject = ChatInteractor(chat: chat, search: searchProvider, files: files, now: { Date(timeIntervalSince1970: 1_800_000_000) })
         return Fixture(subject: subject, requests: requests, queries: queries, kinds: kinds)
     }
 

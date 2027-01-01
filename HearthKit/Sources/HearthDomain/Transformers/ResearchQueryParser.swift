@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Reads search queries out of a model's answer, however untidily it wrote them.
 ///
@@ -94,7 +95,7 @@ public struct ResearchQueryParser: Sendable {
 
     /// A query on one line, without list markers, quotes or trailing commas, and of a searchable length.
     private static func tidied(_ query: String) -> String {
-        let line = query.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let line = query.singleLine
             .trimmingCharacters(in: .whitespaces)
             .replacingOccurrences(of: #"^([-*•]|\d+[.)])\s*"#, with: "", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”‘’`*_, "))

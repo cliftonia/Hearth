@@ -1,10 +1,11 @@
 import HearthDomain
 import SwiftUI
 
-/// The chat list: the brand beside the search button, the projects, the chats grouped by day, and Settings and New
+/// The chat list: the brand beside the search button, the projects, the tags, the chats grouped by day, and Settings and New
 /// chat floating at the foot.
 ///
 /// The projects, and the heading of a project whose chats are being looked at, are drawn in `SidebarView+Projects`;
+/// the tags, and the row that says which tag's chats are listed, in `SidebarView+Tags`;
 /// the brand, the search field and its button in `SidebarView+Search`. A Mac's window has rows of navigation in place
 /// of the brand and the user's own row in place of the floating buttons, drawn in `SidebarView+Mac`.
 struct SidebarView: View {
@@ -52,7 +53,16 @@ struct SidebarView: View {
             macFoot
         }
         .background(HearthColor.paper.ignoresSafeArea())
+        // The chats are searched again when the words typed change, and when a chat does while they are searched:
+        // also as the list comes on screen, for whatever changed while it was away.
+        .onChange(of: presenter.searchKey, initial: true) {
+            presenter.searchAction()
+        }
         // Find on the keyboard, or Search Chats in the menu bar, puts the cursor in the search field.
+        // A tag that was being looked at and that no chat carries any longer is forgotten.
+        .onChange(of: presenter.selectedTag) {
+            presenter.tagsChangedAction()
+        }
         .onChange(of: viewModel.searchFocusRequestCount) {
             viewModel.isSearchOpen = true
             isSearchFocused = true
@@ -88,38 +98,53 @@ struct SidebarView: View {
         // Read once for the whole list. Among a project's own chats the project mark would say nothing, so it
         // shows only where every chat is listed.
         let isListingEveryChat = presenter.selectedProject == nil
+        let found = presenter.viewModel.searchResults
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: HearthSpacing.s2) {
                 projectsSection
                 macTasksRow
-                ForEach(groups) { group in
-                    if let fold = group.id.foldKind {
-                        foldingHeading(group.title, kind: fold, count: group.rows.count)
-                    } else {
-                        heading(group.title)
-                    }
-                    // Left out rather than folded, as folded rows would still be spaced apart in the stack.
-                    if !(group.id.foldKind.map(isFolded) ?? false) {
-                        ForEach(group.rows) { row in
-                            // Keyed by everything it shows, so a row changed by another device while it moves between
-                            // groups is drawn afresh rather than kept as it was.
-                            conversationRow(row, hasProjectMark: row.isInProject && isListingEveryChat)
-                                .id(row)
+                tagsSection
+                if let found {
+                    searchResults(found, hasProjectMarks: isListingEveryChat)
+                    relatedResults(presenter.viewModel.relatedResults, hasProjectMarks: isListingEveryChat)
+                } else {
+                    ForEach(groups) { group in
+                        if let fold = group.id.foldKind {
+                            foldingHeading(group.title, kind: fold, count: group.rows.count)
+                        } else {
+                            heading(group.title)
+                        }
+                        // Left out rather than folded, as folded rows would still be spaced apart in the stack.
+                        if !(group.id.foldKind.map(isFolded) ?? false) {
+                            ForEach(group.rows) { row in
+                                // Keyed by everything it shows, so a row changed by another device while it moves
+                                // between groups is drawn afresh rather than kept as it was.
+                                conversationRow(row, hasProjectMark: row.isInProject && isListingEveryChat)
+                                    .id(row)
+                            }
                         }
                     }
                 }
                 // The note keeps its place in the list when hidden, beneath whatever projects are listed.
-                Text(isListingEveryChat ? Strings.noChats : Strings.noProjectChats)
+                Text(emptyNote(isSearching: found != nil, isListingEveryChat: isListingEveryChat))
                     .font(.hearth(.subheadline))
                     .foregroundStyle(HearthColor.mute)
                     .frame(maxWidth: .infinity)
                     .padding(.top, HearthSpacing.s32)
-                    .folded(!groups.isEmpty)
+                    .folded(!(found == nil ? groups.isEmpty : presenter.viewModel.isSearchEmpty))
             }
             // A Mac's list ends above the user's row, which stands beneath it, so it needs only a little room.
             .padding(.bottom, MacWindow.isUsed ? HearthSpacing.s12 : listBottomClearance + Self.footerBottomGap)
         }
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// What the list says when it has no chat to show: that the search found none, or that there are none yet.
+    private func emptyNote(isSearching: Bool, isListingEveryChat: Bool) -> String {
+        if isSearching {
+            return Strings.searchNoResults
+        }
+        return isListingEveryChat ? Strings.noChats : Strings.noProjectChats
     }
 
     /// The words above a group of rows, set in from the list's edge.
@@ -131,10 +156,11 @@ struct SidebarView: View {
     }
 
     /// One chat, behind the symbol that says what kind it is. A long press offers to pin or rename it, file it in a
-    /// project, share it or delete it.
-    private func conversationRow(_ row: SidebarRowViewConfiguration, hasProjectMark: Bool) -> some View {
+    /// project, share it or delete it. A chat a search found in one of its messages has that message's line beneath
+    /// its title, and opens at that message.
+    func conversationRow(_ row: SidebarRowViewConfiguration, hasProjectMark: Bool, match: SidebarSearchMatchViewConfiguration? = nil) -> some View {
         let isSelected = row.id == presenter.selectedID
-        return Button(action: { presenter.selectAction(row.id) }, label: {
+        return Button(action: { presenter.selectAction(row.id, at: match?.messageID) }, label: {
             HStack(spacing: HearthSpacing.s8) {
                 // A clock marks the answer a scheduled task filed; every other chat has a speech bubble.
                 Image(systemName: row.isFromTask ? "clock" : "bubble.left")
@@ -142,11 +168,16 @@ struct SidebarView: View {
                     .foregroundStyle(HearthColor.mute)
                     .frame(width: rowSymbolWidth)
                     .accessibilityHidden(true)
-                Text(row.title)
-                    .font(HearthFont.listRow)
-                    .foregroundStyle(HearthColor.ink)
-                    .lineLimit(titleLineLimit)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: HearthSpacing.s2) {
+                    Text(row.title)
+                        .font(HearthFont.listRow)
+                        .foregroundStyle(HearthColor.ink)
+                        .lineLimit(titleLineLimit)
+                    if let match {
+                        snippetLine(match)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "folder")
                     .font(.hearth(.caption2))
                     .foregroundStyle(HearthColor.mute)
@@ -173,17 +204,18 @@ struct SidebarView: View {
         })
         .buttonStyle(.plain)
         .padding(.horizontal, HearthSpacing.s8)
+        .accessibilityLabel(match.map { Strings.searchResultLabel(title: row.title, speaker: $0.speaker, snippet: $0.snippet) } ?? row.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(Self.spokenMarks(for: row))
         .contextMenu { conversationMenu(for: row) }
     }
 
     /// What VoiceOver adds after a chat's title: whether it is pinned, private, in a project, filed by a scheduled
-    /// task, or several of these.
+    /// task, or several of these, and the first of its tags.
     private static func spokenMarks(for row: SidebarRowViewConfiguration) -> String {
         [
             row.isPinned ? Strings.pinned : "", row.isPrivate ? Strings.privateChat : "", row.isInProject ? Strings.inProject : "",
-            row.isFromTask ? Strings.scheduledTaskMark : ""
+            row.isFromTask ? Strings.scheduledTaskMark : "", row.tags.isEmpty ? "" : Strings.tagsSpoken(names: row.tags.joined(separator: ", "))
         ]
             .filter { !$0.isEmpty }
             .joined(separator: ", ")

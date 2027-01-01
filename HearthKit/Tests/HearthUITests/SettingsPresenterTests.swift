@@ -12,11 +12,36 @@ struct SettingsPresenterTests {
         let settingsStore: SettingsStore
         let conversationStore = PresenterFixtures.conversationStore([Conversation(title: "Holiday")])
         let profileStore = PresenterFixtures.profileStore()
-        let memoryStore = PresenterFixtures.memoryStore()
+        /// What is remembered; a test that needs writes to fail puts a store of its own here before making the subject.
+        var memoryStore = PresenterFixtures.memoryStore()
+        /// The chat server the settings ask to tidy the memories; it answers nothing until a test says otherwise.
+        var chat = PresenterFixtures.chat
+        let promptStore = PresenterFixtures.promptStore()
+        let personaStore = PresenterFixtures.personaStore()
         let syncStore = PresenterFixtures.syncStore()
         /// The key for asking about the cloud plan as the device keeps it, and how the cloud service answers with it.
         let cloud = CloudUsageFixture()
         private(set) lazy var cloudUsageStore = CloudUsageStore(provider: cloud.provider)
+        /// The embedding models the chat server lists, and what its index of meanings is kept in: the last file
+        /// written, or none.
+        var embeddingModels: [String] = []
+        let meaningFile = DeletedIDs<Data?>()
+        private(set) lazy var meaningSearch: MeaningSearchStore = {
+            let store = MeaningSearchStore(
+                provider: MeaningSearchDataProvider(
+                    embed: { _, _, texts in texts.map { _ in [1, 0] } },
+                    fetchModels: { [embeddingModels] _ in embeddingModels },
+                    save: { [meaningFile] in meaningFile.record($0) },
+                    delete: { [meaningFile] in meaningFile.record(nil) }
+                ),
+                settingsStore: settingsStore,
+                conversationStore: conversationStore
+            )
+            // Told as the app tells it, once the settings and the saved chats have been read.
+            store.settingsLoaded()
+            store.chatsLoaded()
+            return store
+        }()
         let modelStore: ModelStore
         let notifications: NotificationsFixture
         private(set) var syncNowCount = 0
@@ -33,15 +58,23 @@ struct SettingsPresenterTests {
         private(set) var announcements: [String] = []
         private(set) var didQuietChat = false
         private(set) var eraseCount = 0
+        /// What bringing in the chats of a file does; nothing is brought in until a test says otherwise.
+        var importChats: @MainActor (URL) async throws -> ChatImportInteractor.Outcome = { _ in ChatImportInteractor.Outcome(importedCount: 0) }
         private(set) var finishCount = 0
         private(set) var chatServerChangeCount = 0
+        private(set) var tourRequestCount = 0
         var now = Date(timeIntervalSince1970: 1_794_788_100)
 
-        init(settings: ServerSettings = ServerSettings(ollamaAddress: "https://a.example"), permission: NotificationPermissionKind = .notDetermined) {
+        /// - Parameter cloud: The cloud providers the settings show; left out, there are none set up and none answer.
+        init(
+            settings: ServerSettings = ServerSettings(ollamaAddress: "https://a.example"),
+            permission: NotificationPermissionKind = .notDetermined,
+            cloud: CloudProviderStore? = nil
+        ) {
             settingsStore = SettingsStore(defaults: ServerSettings(), load: { try? JSONEncoder().encode(settings) }, save: { _ in })
             notifications = NotificationsFixture(permission: permission)
             let names = ["llama3.2:latest"]
-            modelStore = ModelStore { _ in names.map { ChatModel(id: ChatModel.ID($0)) } }
+            modelStore = ModelStore(fetchModels: { _ in names.map { ChatModel(id: ChatModel.ID($0)) } }, cloud: cloud)
         }
 
         func makeTestSubject() -> SettingsPresenter {
@@ -49,18 +82,26 @@ struct SettingsPresenterTests {
                 conversations: conversationStore,
                 projects: PresenterFixtures.projectStore(),
                 memories: memoryStore,
+                prompts: promptStore,
+                personas: personaStore,
                 profile: profileStore,
-                settings: settingsStore
+                settings: settingsStore,
+                cloudProviders: modelStore.cloud
             )
             let subject = SettingsPresenter(dependencies: SettingsPresenter.Dependencies(
                 settingsStore: settingsStore,
                 memoryStore: memoryStore,
+                promptStore: promptStore,
+                personaStore: personaStore,
                 profileStore: profileStore,
                 modelStore: modelStore,
                 cloudUsageStore: cloudUsageStore,
+                meaningSearch: meaningSearch,
+                tidyPlan: { [chat] in try await chat.tidyPlan(for: $0, model: $1, settings: $2) },
                 speech: PresenterFixtures.speech,
                 image: PresenterFixtures.image,
                 eraser: EraseInteractor(stores: stores),
+                importChats: { try await self.importChats($0) },
                 authentication: AuthenticationProvider(authenticate: { await self.answer($0) }, biometry: { [biometry] in biometry }),
                 notifications: notifications.provider,
                 fetchModels: { _ in try await self.countModels() },
@@ -221,6 +262,15 @@ struct SettingsPresenterTests {
         #expect(fixture.notifications.requestCount == 1)
     }
 
+    @Test func `the tour's row asks the coordinator for the tour`() {
+        let fixture = Fixture()
+        let subject = fixture.makeTestSubject()
+
+        subject.tourAction()
+
+        #expect(fixture.tourRequestCount == 1)
+    }
+
     @Test func `erasing quiets the chat, erases through the stores, and closing afterwards writes nothing back`() async throws {
         let fixture = Fixture(settings: ServerSettings(ollamaAddress: "https://mine.example", nickname: "Sam"))
         try await fixture.conversationStore.load()
@@ -267,5 +317,9 @@ extension SettingsPresenterTests.Fixture: SettingsPresenterDelegate {
 
     func settingsPresenterDidErase(_ presenter: SettingsPresenter) {
         eraseCount += 1
+    }
+
+    func settingsPresenterDidRequestTour(_ presenter: SettingsPresenter) {
+        tourRequestCount += 1
     }
 }

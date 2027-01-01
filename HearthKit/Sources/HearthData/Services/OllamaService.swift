@@ -22,6 +22,19 @@ public struct OllamaService: Sendable {
         return try await session.decoded(OllamaModelShowDTO.self, for: request)
     }
 
+    /// The vectors the given model makes of the texts, one for each and in their order, for comparing what texts
+    /// mean. A server that answers with another number of vectors than it was sent texts has not answered.
+    public func embed(baseURL: URL, model: String, input: [String]) async throws -> [[Float]] {
+        let body = OllamaEmbedRequestDTO(model: model, input: input)
+        var request = try URLRequest.jsonPost(url: baseURL.appending(path: "api/embed"), body: body)
+        request.timeoutInterval = 60
+        let embeddings = try await session.decoded(OllamaEmbedResponseDTO.self, for: request).embeddings
+        guard embeddings.count == input.count else {
+            throw HTTPError.invalidResponse
+        }
+        return embeddings
+    }
+
     /// Asks the server to let go of every model it has loaded, so its memory is free for other work.
     /// A model that was unloaded is loaded again the next time it is spoken to.
     public func unloadModels(baseURL: URL) async throws {

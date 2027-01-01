@@ -53,6 +53,30 @@ public enum MemoryOutcome: Sendable, Equatable {
     case updated(Memory)
     case deleted(Memory)
     case refused(MemoryRefusalKind)
+
+    /// What the model is told became of its request, so that it can carry on.
+    var resultText: String {
+        switch self {
+        case .saved(let memory):
+            "Saved as \(memory.id.rawValue). Carry on with your reply."
+        case .updated(let memory):
+            "Updated \(memory.id.rawValue). Carry on with your reply."
+        case .deleted(let memory):
+            "Forgot \(memory.id.rawValue). Carry on with your reply."
+        case .refused(.empty):
+            "Nothing was saved: the memory was empty."
+        case .refused(.alreadySaved):
+            "That is already remembered. Carry on with your reply."
+        case .refused(.full):
+            "Memory is full. Update or delete an entry instead, or carry on."
+        case .refused(.notFound):
+            "There is no memory with that id. Carry on with your reply."
+        case .refused(.writtenByUser):
+            "The user wrote that memory themselves, so only they can change it, in Settings. Tell them so, then carry on."
+        case .refused(.notStored):
+            "The memory could not be stored just now. Carry on with your reply."
+        }
+    }
 }
 
 /// Why a change to what is remembered was turned down.

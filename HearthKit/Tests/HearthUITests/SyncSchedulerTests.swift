@@ -220,12 +220,34 @@ struct SyncSchedulerTests {
         let (scheduler, store) = makeTestSubject(hub: hub)
         var didLoad = false
 
-        await scheduler.backgroundSync { didLoad = true }
+        await scheduler.backgroundSync {
+            didLoad = true
+            return true
+        }
 
         #expect(didLoad)
         #expect(scheduler.isReady)
         #expect(hub.calls == 1)
         #expect(store.lastSyncedAt != nil)
         #expect(!scheduler.isPolling)
+    }
+
+    @Test func `nothing syncs at a launch at which not everything saved could be read, until a later reading is whole`() async {
+        let hub = Hub()
+        let (scheduler, store) = makeTestSubject(hub: hub)
+
+        scheduler.appDidLoad(isComplete: false)
+        await scheduler.syncNow()
+        scheduler.settingsChanged()
+        scheduler.localChangeHappened()
+        await scheduler.backgroundSync { false }
+
+        #expect(hub.calls == 0)
+        #expect(!scheduler.isReady && !scheduler.isPolling)
+        #expect(store.lastSyncedAt == nil)
+
+        await scheduler.backgroundSync { true }
+        #expect(scheduler.isReady)
+        #expect(hub.calls == 1)
     }
 }

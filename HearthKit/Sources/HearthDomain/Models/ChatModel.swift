@@ -16,6 +16,14 @@ public struct ChatModel: Identifiable, Hashable, Codable, Sendable {
     public let canSee: Bool
     /// Whether the model can call tools, and so decide for itself when to search the web.
     public let canUseTools: Bool
+    /// Whether its source did not say if the model accepts pictures, as a service that lists its models by name
+    /// alone does not. Pictures may still be sent to such a model, but no screen claims that it sees them.
+    public private(set) var isUndescribed = false
+
+    /// What is written when a model is saved: what it can do, and not that nothing was said of it.
+    private enum CodingKeys: String, CodingKey {
+        case id, isCloud, parameterSize, canThink, canSee, canUseTools
+    }
 
     public init(
         id: ID,
@@ -33,9 +41,26 @@ public struct ChatModel: Identifiable, Hashable, Codable, Sendable {
         self.canUseTools = canUseTools
     }
 
-    /// The name without the tags that say nothing to a reader, such as `:latest`.
+    /// A model of which its source did not say whether it accepts pictures, often because it said nothing but the
+    /// name. It is taken to accept them, since many do and a refusal is the service's to give, and no claim is
+    /// made that it sees them.
+    ///
+    /// - Parameter canThink: Whether the model can reason, where its source said that much.
+    public static func undescribed(id: ID, canThink: Bool = false) -> ChatModel {
+        var model = ChatModel(id: id, canThink: canThink, canSee: true)
+        model.isUndescribed = true
+        return model
+    }
+
+    /// Whether a picker says of the model that it sees pictures: only where its source said so.
+    public var isKnownToSee: Bool {
+        canSee && !isUndescribed
+    }
+
+    /// The name without the tags that say nothing to a reader, such as `:latest`, and without the provider it is
+    /// reached at.
     public var displayName: String {
-        var name = id.rawValue
+        var name = ModelAddress(id: id).name
         for suffix in [":latest", ":cloud"] where name.hasSuffix(suffix) {
             name.removeLast(suffix.count)
         }

@@ -122,15 +122,48 @@ public final class SyncStore {
         case .deleted(let key, let date):
             journal.tombstones[key] = SyncStamp(date: date, writer: journal.installID)
             journal.unknownFields[key] = nil
+            clearTooLarge(key)
             persistJournal()
         }
     }
 
     // MARK: Running a sync
 
-    /// The items found too large for the hub, each at the version that was. Kept only while the app runs: after a
-    /// restart each is weighed once more.
-    @ObservationIgnored public var tooLarge: [SyncItemKey: SyncStamp] = [:]
+    /// The items found too large for the hub, each at the version that was. Kept in the journal
+    /// (`SyncJournal.refused`), so that after the app is opened again an item the hub refused is not built and
+    /// sent once more until it has changed.
+    public var tooLarge: [SyncItemKey: SyncStamp] {
+        journal.refused ?? [:]
+    }
+
+    /// Notes that an item is too large for the hub at the given version, and so is kept on this device only.
+    /// The note is written with the journal, as the sync that found it ends.
+    public func markTooLarge(_ key: SyncItemKey, at stamp: SyncStamp) {
+        guard journal.refused?[key] != stamp || journal.keptHere?.contains(key) != true else {
+            return
+        }
+        journal.refused = (journal.refused ?? [:]).merging([key: stamp]) { _, new in new }
+        journal.keptHere = (journal.keptHere ?? []).union([key])
+    }
+
+    /// Forgets that an item was too large, as once the hub has taken it or it was deleted here.
+    public func clearTooLarge(_ key: SyncItemKey) {
+        journal.refused?[key] = nil
+        if journal.refused?.isEmpty == true {
+            journal.refused = nil
+        }
+        journal.keptHere?.remove(key)
+        if journal.keptHere?.isEmpty == true {
+            journal.keptHere = nil
+        }
+    }
+
+    /// Whether an item is kept on this device only, having been too large for the hub when it was last sent,
+    /// in this run of the app or an earlier one. The copy here of such an item is never replaced or deleted by
+    /// what the hub holds of it.
+    public func isKeptHere(_ key: SyncItemKey) -> Bool {
+        journal.refused?[key] != nil || journal.keptHere?.contains(key) == true
+    }
 
     /// Changes the journal in memory; `persistJournal()` writes it.
     public func updateJournal(_ change: (inout SyncJournal) -> Void) {

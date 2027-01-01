@@ -13,6 +13,18 @@ struct OllamaDTOTests {
         #expect(chunk.error == nil)
     }
 
+    @Test func `the last line of a reply carries the server's figures, and the lines before it carry none`() throws {
+        let last = try OllamaChatChunkDTO(line: """
+        {"model":"m","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","total_duration":14500000000,\
+        "load_duration":120000000,"prompt_eval_count":1204,"prompt_eval_duration":900000000,"eval_count":512,"eval_duration":12250000000}
+        """)
+        let earlier = try OllamaChatChunkDTO(line: #"{"message":{"role":"assistant","content":"Hi"},"done":false}"#)
+
+        #expect(last.done == true)
+        #expect((last.evalCount, last.evalDurationNanoseconds, last.promptEvalCount) == (512, 12_250_000_000, 1204))
+        #expect((earlier.evalCount, earlier.evalDurationNanoseconds, earlier.promptEvalCount) == (nil, nil, nil))
+    }
+
     @Test func `an error line is decoded rather than thrown away`() throws {
         let chunk = try OllamaChatChunkDTO(line: #"{"error":"model requires more system memory"}"#)
 

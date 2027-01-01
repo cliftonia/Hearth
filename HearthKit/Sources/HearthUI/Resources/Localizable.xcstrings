@@ -1,6 +1,61 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "bookmarks.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmark"
+          }
+        }
+      }
+    },
+    "bookmarks.mark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmarked"
+          }
+        }
+      }
+    },
+    "bookmarks.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove bookmark"
+          }
+        }
+      }
+    },
+    "bookmarks.showHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the message in the chat"
+          }
+        }
+      }
+    },
+    "bookmarks.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmarks"
+          }
+        }
+      }
+    },
     "brand": {
       "extractionState": "manual",
       "localizations": {
@@ -507,6 +562,28 @@
         }
       }
     },
+    "chat.earlierSummarised": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier messages are summarised for the model"
+          }
+        }
+      }
+    },
+    "chat.earlierSummarisedLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages above this point reach the model as a summary. They are all still saved in this chat."
+          }
+        }
+      }
+    },
     "chat.followUpHint": {
       "extractionState": "manual",
       "localizations": {
@@ -650,6 +727,94 @@
         }
       }
     },
+    "cloudFailure.addressRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address must use HTTPS, unless it is on your own network."
+          }
+        }
+      }
+    },
+    "cloudFailure.keyRejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider rejected the key. Check it in Settings, under Cloud providers."
+          }
+        }
+      }
+    },
+    "cloudFailure.keyUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved key could not be read. Unlock this device and try again."
+          }
+        }
+      }
+    },
+    "cloudFailure.limitReached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider's rate limit or quota was reached. Try again later, or check your plan with the provider."
+          }
+        }
+      }
+    },
+    "cloudFailure.modelNotFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider does not have this model, or your key cannot use it. Choose another model."
+          }
+        }
+      }
+    },
+    "cloudFailure.notSetUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This model's provider is not set up. Add its key in Settings, under Cloud providers."
+          }
+        }
+      }
+    },
+    "cloudFailure.providerTrouble": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider had a problem of its own. Try again in a moment."
+          }
+        }
+      }
+    },
+    "cloudFailure.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach the provider. Check your internet connection."
+          }
+        }
+      }
+    },
     "cloudKey.create": {
       "extractionState": "manual",
       "localizations": {
@@ -745,6 +910,381 @@
           "stringUnit": {
             "state": "translated",
             "value": "Key saved. Ollama accepted it."
+          }
+        }
+      }
+    },
+    "cloudProviders.address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        }
+      }
+    },
+    "cloudProviders.addressFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address its paths are under, such as https://example.com/v1. The service must speak the OpenAI chat format."
+          }
+        }
+      }
+    },
+    "cloudProviders.anthropic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anthropic"
+          }
+        }
+      }
+    },
+    "cloudProviders.count": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld set up"
+          }
+        }
+      }
+    },
+    "cloudProviders.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        }
+      }
+    },
+    "cloudProviders.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add your own key to chat with a provider's models. A chat with a cloud model sends that provider your messages, instructions, profile, memories, persona, attached files and pictures, project files, search results and research notes. The short requests Hearth makes beside a chat (titles, follow-up questions, summaries, Learn from this chat and Tidy memories) go to your own chat server when one is set, and to the provider only when none is. Keys are kept in this device's Keychain, sent only to their own provider, and never synced."
+          }
+        }
+      }
+    },
+    "cloudProviders.gemini": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google Gemini"
+          }
+        }
+      }
+    },
+    "cloudProviders.invalidAddress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That address is not valid."
+          }
+        }
+      }
+    },
+    "cloudProviders.invalidKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A key cannot be empty or have spaces in it."
+          }
+        }
+      }
+    },
+    "cloudProviders.keyOptional": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API key (optional)"
+          }
+        }
+      }
+    },
+    "cloudProviders.keyRejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key rejected"
+          }
+        }
+      }
+    },
+    "cloudProviders.keySaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key saved"
+          }
+        }
+      }
+    },
+    "cloudProviders.keySavedHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key saved ••••%@"
+          }
+        }
+      }
+    },
+    "cloudProviders.keyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API key"
+          }
+        }
+      }
+    },
+    "cloudProviders.keyUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key could not be read"
+          }
+        }
+      }
+    },
+    "cloudProviders.keyless": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up without a key"
+          }
+        }
+      }
+    },
+    "cloudProviders.missingName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the provider a name."
+          }
+        }
+      }
+    },
+    "cloudProviders.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "cloudProviders.namePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My provider"
+          }
+        }
+      }
+    },
+    "cloudProviders.noKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No key"
+          }
+        }
+      }
+    },
+    "cloudProviders.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None set up"
+          }
+        }
+      }
+    },
+    "cloudProviders.notSetUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set up"
+          }
+        }
+      }
+    },
+    "cloudProviders.openAI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI"
+          }
+        }
+      }
+    },
+    "cloudProviders.openRouter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenRouter"
+          }
+        }
+      }
+    },
+    "cloudProviders.plainWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This address is not encrypted. Your key and messages are sent as plain text, which is only safe on your own network."
+          }
+        }
+      }
+    },
+    "cloudProviders.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
+    "cloudProviders.removeProvider": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove provider"
+          }
+        }
+      }
+    },
+    "cloudProviders.replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
+    },
+    "cloudProviders.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "cloudProviders.test": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        }
+      }
+    },
+    "cloudProviders.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud providers"
+          }
+        }
+      }
+    },
+    "cloudProviders.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach"
+          }
+        }
+      }
+    },
+    "cloudProviders.works": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It works · %lld model"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It works · %lld models"
+                }
+              }
+            }
           }
         }
       }
@@ -870,6 +1410,94 @@
         }
       }
     },
+    "compare.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare versions"
+          }
+        }
+      }
+    },
+    "compare.askAnotherModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask another model"
+          }
+        }
+      }
+    },
+    "compare.chatModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chat's model"
+          }
+        }
+      }
+    },
+    "compare.shown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown in the chat"
+          }
+        }
+      }
+    },
+    "compare.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare versions"
+          }
+        }
+      }
+    },
+    "compare.use": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this answer"
+          }
+        }
+      }
+    },
+    "compare.useFrom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the answer from %@"
+          }
+        }
+      }
+    },
+    "compare.version": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld"
+          }
+        }
+      }
+    },
     "composer.add": {
       "extractionState": "manual",
       "localizations": {
@@ -964,7 +1592,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some files could not be read. PDFs and text files are supported."
+            "value": "Some files could not be read. PDFs with text, text files, RTF and web pages are supported."
           }
         }
       }
@@ -1310,6 +1938,17 @@
         }
       }
     },
+    "error.exportFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be made. The chat is as it was."
+          }
+        }
+      }
+    },
     "error.interruptedMessage": {
       "extractionState": "manual",
       "localizations": {
@@ -1530,6 +2169,61 @@
         }
       }
     },
+    "export.fileName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "export.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported from Hearth on %@"
+          }
+        }
+      }
+    },
+    "export.pdf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF"
+          }
+        }
+      }
+    },
+    "export.pictureLeftOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture left out to keep the file small."
+          }
+        }
+      }
+    },
+    "export.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        }
+      }
+    },
     "export.user": {
       "extractionState": "manual",
       "localizations": {
@@ -1537,6 +2231,105 @@
           "stringUnit": {
             "state": "translated",
             "value": "You"
+          }
+        }
+      }
+    },
+    "export.webPage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page"
+          }
+        }
+      }
+    },
+    "fileSources.elsewhere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This passage was not found in the file as it is now. This is how it began."
+          }
+        }
+      }
+    },
+    "fileSources.gone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is no longer in the project. This is how the passage began."
+          }
+        }
+      }
+    },
+    "fileSources.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your files:"
+          }
+        }
+      }
+    },
+    "fileSources.item": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "fileSources.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passage %1$lld: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "fileSources.page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. %lld"
+          }
+        }
+      }
+    },
+    "fileSources.passage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "passage %lld"
+          }
+        }
+      }
+    },
+    "fileSources.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your files"
           }
         }
       }
@@ -1838,6 +2631,173 @@
         }
       }
     },
+    "import.alreadyHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld was already here."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld were already here."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import.capped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %lld chats are brought in at a time. Choose the file again for the rest."
+          }
+        }
+      }
+    },
+    "import.chatGPT": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from ChatGPT"
+          }
+        }
+      }
+    },
+    "import.chatGPTDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In ChatGPT, open Settings, then Data controls, then Export data. Unzip the export and choose conversations.json."
+          }
+        }
+      }
+    },
+    "import.fileTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large to import."
+          }
+        }
+      }
+    },
+    "import.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the text of your chats is brought in, and it stays on this device unless you sync. Pictures and files are left out. Choosing the same file again adds nothing twice."
+          }
+        }
+      }
+    },
+    "import.imported": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Imported %lld chat."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Imported %lld chats."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import.notAnExport": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is not a ChatGPT export. Choose conversations.json from the unzipped export."
+          }
+        }
+      }
+    },
+    "import.picture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[picture]"
+          }
+        }
+      }
+    },
+    "import.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not every chat could be saved. Choose the file again to carry on."
+          }
+        }
+      }
+    },
+    "import.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld could not be read."
+          }
+        }
+      }
+    },
+    "import.unreadableFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file could not be read."
+          }
+        }
+      }
+    },
+    "import.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing…"
+          }
+        }
+      }
+    },
     "lock.biometry.faceID": {
       "extractionState": "manual",
       "localizations": {
@@ -1948,6 +2908,138 @@
         }
       }
     },
+    "meaningSearch.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching the chat list also finds chats about what you typed, even when they share no words with it. They are listed under Related. Your chat server reads each message once to make an index, which is kept on this device only. Private chats are never read."
+          }
+        }
+      }
+    },
+    "meaningSearch.index.clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        }
+      }
+    },
+    "meaningSearch.index.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear deletes the index from this device. While search by meaning is on, it is made again in the background."
+          }
+        }
+      }
+    },
+    "meaningSearch.index.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Index"
+          }
+        }
+      }
+    },
+    "meaningSearch.index.notStarted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No messages read yet"
+          }
+        }
+      }
+    },
+    "meaningSearch.index.progress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld messages read"
+          }
+        }
+      }
+    },
+    "meaningSearch.model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Embedding model"
+          }
+        }
+      }
+    },
+    "meaningSearch.needsModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs an embedding model"
+          }
+        }
+      }
+    },
+    "meaningSearch.noModels": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an embedding model to your chat server to search by meaning."
+          }
+        }
+      }
+    },
+    "meaningSearch.noServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat server did not answer, so its embedding models could not be listed."
+          }
+        }
+      }
+    },
+    "meaningSearch.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On · %@"
+          }
+        }
+      }
+    },
+    "meaningSearch.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search by meaning"
+          }
+        }
+      }
+    },
     "memory.add": {
       "extractionState": "manual",
       "localizations": {
@@ -1981,6 +3073,28 @@
         }
       }
     },
+    "memory.error.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory is full. Delete a memory in Settings to make room."
+          }
+        }
+      }
+    },
+    "memory.error.notStored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The memory could not be saved."
+          }
+        }
+      }
+    },
     "memory.footer": {
       "extractionState": "manual",
       "localizations": {
@@ -1988,6 +3102,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lasting facts you tell a model, or ask it to remember, are kept on this device and given to every conversation. Models that cannot call tools can read memories but not add to them."
+          }
+        }
+      }
+    },
+    "memory.learn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learn from this chat"
+          }
+        }
+      }
+    },
+    "memory.learn.learned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Learned %lld way of working from this chat."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Learned %lld ways of working from this chat."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "memory.learn.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing new to learn from this chat."
+          }
+        }
+      }
+    },
+    "memory.learn.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning from this chat…"
           }
         }
       }
@@ -2054,6 +3224,149 @@
           "stringUnit": {
             "state": "translated",
             "value": "For example: I live in Brisbane"
+          }
+        }
+      }
+    },
+    "memory.tidy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy memories"
+          }
+        }
+      }
+    },
+    "memory.tidy.apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        }
+      }
+    },
+    "memory.tidy.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memories tidied."
+          }
+        }
+      }
+    },
+    "memory.tidy.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not every change could be saved. No memory was lost: check the list below."
+          }
+        }
+      }
+    },
+    "memory.tidy.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks the model chosen in the chat to merge duplicates and drop memories that a later one contradicts. Nothing changes until you approve it."
+          }
+        }
+      }
+    },
+    "memory.tidy.new": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
+          }
+        }
+      }
+    },
+    "memory.tidy.newLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New: %@"
+          }
+        }
+      }
+    },
+    "memory.tidy.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to tidy."
+          }
+        }
+      }
+    },
+    "memory.tidy.removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed"
+          }
+        }
+      }
+    },
+    "memory.tidy.removedLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed: %@"
+          }
+        }
+      }
+    },
+    "memory.tidy.reviewFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply removes the memories marked Removed and adds those marked New. Cancel changes nothing."
+          }
+        }
+      }
+    },
+    "memory.tidy.unchanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld unchanged"
+          }
+        }
+      }
+    },
+    "memory.tidy.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidying…"
           }
         }
       }
@@ -2285,6 +3598,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "message.versionPositionModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$lld of %2$lld, written by %3$@"
           }
         }
       }
@@ -2538,6 +3862,303 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications"
+          }
+        }
+      }
+    },
+    "personas.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add persona"
+          }
+        }
+      }
+    },
+    "personas.chatUses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persona %@"
+          }
+        }
+      }
+    },
+    "personas.chooser": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persona for this chat"
+          }
+        }
+      }
+    },
+    "personas.editHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes this persona"
+          }
+        }
+      }
+    },
+    "personas.effort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        }
+      }
+    },
+    "personas.error.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is room for %lld personas. Delete one to add another."
+          }
+        }
+      }
+    },
+    "personas.error.instructionsMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the persona's instructions."
+          }
+        }
+      }
+    },
+    "personas.error.instructionsTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions can be up to %lld characters."
+          }
+        }
+      }
+    },
+    "personas.error.nameMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the persona a name."
+          }
+        }
+      }
+    },
+    "personas.error.nameTaken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another persona already has that name."
+          }
+        }
+      }
+    },
+    "personas.error.nameTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name can be up to %lld characters."
+          }
+        }
+      }
+    },
+    "personas.error.notDeleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The persona could not be deleted."
+          }
+        }
+      }
+    },
+    "personas.error.notSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The persona could not be saved."
+          }
+        }
+      }
+    },
+    "personas.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a persona for a new chat from the + menu. The chat is given its instructions, and switches to its model and effort if you chose any. A chat keeps the persona it began with, even if you change or delete it here. Personas stay on this device."
+          }
+        }
+      }
+    },
+    "personas.instructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        }
+      }
+    },
+    "personas.instructionsPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The role to take on, for example: Review code for bugs first, then for clarity"
+          }
+        }
+      }
+    },
+    "personas.listFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld personas. Tap one to change it, or delete one with Edit."
+          }
+        }
+      }
+    },
+    "personas.model": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        }
+      }
+    },
+    "personas.modelUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (not available)"
+          }
+        }
+      }
+    },
+    "personas.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "personas.namePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, for example: Code reviewer"
+          }
+        }
+      }
+    },
+    "personas.noPersona": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No persona"
+          }
+        }
+      }
+    },
+    "personas.noPreference": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No preference"
+          }
+        }
+      }
+    },
+    "personas.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No personas are saved yet."
+          }
+        }
+      }
+    },
+    "personas.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persona"
+          }
+        }
+      }
+    },
+    "personas.saveChanges": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes"
+          }
+        }
+      }
+    },
+    "personas.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personas"
           }
         }
       }
@@ -2988,7 +4609,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your chats, projects, memories, profile and saved settings will be erased from this device, server addresses and sync included. Hearth will be as it was when first opened. Your hub and other devices are not changed. This cannot be undone."
+            "value": "Your chats, projects, memories, saved prompts, profile and saved settings will be erased from this device, server addresses and sync included. Hearth will be as it was when first opened. Your hub and other devices are not changed. This cannot be undone."
           }
         }
       }
@@ -3224,13 +4845,213 @@
         }
       }
     },
+    "project.files.count": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reference files · %lld"
+          }
+        }
+      }
+    },
+    "project.files.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "project.files.pages": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "project.files.reading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading… %1$lld of %2$lld passages"
+          }
+        }
+      }
+    },
+    "project.files.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        }
+      }
+    },
+    "project.files.refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files were not added"
+          }
+        }
+      }
+    },
+    "project.files.refused.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” has no text in it."
+          }
+        }
+      }
+    },
+    "project.files.refused.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And %lld more."
+          }
+        }
+      }
+    },
+    "project.files.refused.notText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is not a text file."
+          }
+        }
+      }
+    },
+    "project.files.refused.scanned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is a scanned PDF with no text to read."
+          }
+        }
+      }
+    },
+    "project.files.refused.tooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is too long. A file can hold up to 5 million characters of text."
+          }
+        }
+      }
+    },
+    "project.files.refused.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” could not be read."
+          }
+        }
+      }
+    },
+    "project.files.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        }
+      }
+    },
+    "project.files.tooLargeToSync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These files are too large to sync, so this project is kept on this device only."
+          }
+        }
+      }
+    },
+    "project.files.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to be read"
+          }
+        }
+      }
+    },
+    "project.files.words": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld word"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld words"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "project.filesFooter": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDFs and text files. Every chat in this project can draw on what they say. Swipe a file to remove it."
+            "value": "PDFs, text, Markdown, code, JSON, XML, CSV, RTF and web pages. Every chat in this project can draw on what they say. Swipe a file to remove it."
           }
         }
       }
@@ -3444,6 +5265,270 @@
         }
       }
     },
+    "prompts.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add prompt"
+          }
+        }
+      }
+    },
+    "prompts.blanks.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A blank left empty is filled with nothing."
+          }
+        }
+      }
+    },
+    "prompts.blanks.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write {{topic}} for a blank Hearth asks you to fill in. {{date}}, {{time}} and {{clipboard}} are filled in for you."
+          }
+        }
+      }
+    },
+    "prompts.blanks.insert": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert"
+          }
+        }
+      }
+    },
+    "prompts.blanks.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill in the blanks"
+          }
+        }
+      }
+    },
+    "prompts.editHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes this prompt"
+          }
+        }
+      }
+    },
+    "prompts.emptyHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved prompts yet. Add one in Settings, under Saved prompts."
+          }
+        }
+      }
+    },
+    "prompts.error.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is room for %lld prompts. Delete one to add another."
+          }
+        }
+      }
+    },
+    "prompts.error.nameMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the prompt a name."
+          }
+        }
+      }
+    },
+    "prompts.error.nameTaken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another prompt already has that name."
+          }
+        }
+      }
+    },
+    "prompts.error.nameTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name can be up to %lld characters."
+          }
+        }
+      }
+    },
+    "prompts.error.notDeleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The prompt could not be deleted."
+          }
+        }
+      }
+    },
+    "prompts.error.notSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The prompt could not be saved."
+          }
+        }
+      }
+    },
+    "prompts.error.textMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write what the prompt says."
+          }
+        }
+      }
+    },
+    "prompts.error.textTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A prompt can be up to %lld characters."
+          }
+        }
+      }
+    },
+    "prompts.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type / in a chat to choose a saved prompt, and keep typing to narrow the list by name. Saved prompts stay on this device."
+          }
+        }
+      }
+    },
+    "prompts.listFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld prompts. Tap one to change it, or delete one with Edit."
+          }
+        }
+      }
+    },
+    "prompts.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "prompts.namePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, for example: Summarise"
+          }
+        }
+      }
+    },
+    "prompts.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No prompts are saved yet."
+          }
+        }
+      }
+    },
+    "prompts.saveChanges": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes"
+          }
+        }
+      }
+    },
+    "prompts.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prompt"
+          }
+        }
+      }
+    },
+    "prompts.textPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to write, for example: Summarise this in three short points"
+          }
+        }
+      }
+    },
+    "prompts.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved prompts"
+          }
+        }
+      }
+    },
     "research.checking": {
       "extractionState": "manual",
       "localizations": {
@@ -3587,6 +5672,61 @@
         }
       }
     },
+    "search.noResults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No chats found"
+          }
+        }
+      }
+    },
+    "search.related": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Related"
+          }
+        }
+      }
+    },
+    "search.resultLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "search.results": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Results"
+          }
+        }
+      }
+    },
+    "search.speaker.you": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        }
+      }
+    },
     "settings.cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -3704,6 +5844,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        }
+      }
+    },
+    "settings.personas.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "settings.personas.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saved"
+          }
+        }
+      }
+    },
+    "settings.prompts.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "settings.prompts.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saved"
           }
         }
       }
@@ -4403,6 +6587,141 @@
         }
       }
     },
+    "statistics.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed and size"
+          }
+        }
+      }
+    },
+    "statistics.firstWord": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "first word %@ s"
+          }
+        }
+      }
+    },
+    "statistics.firstWordSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "first word after %@ seconds"
+          }
+        }
+      }
+    },
+    "statistics.prompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld in prompt"
+          }
+        }
+      }
+    },
+    "statistics.promptSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld token in the prompt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tokens in the prompt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statistics.speed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tokens/s"
+          }
+        }
+      }
+    },
+    "statistics.speedSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tokens per second"
+          }
+        }
+      }
+    },
+    "statistics.tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld token"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tokens"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statistics.tokensSpoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld token written"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tokens written"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "sync.check": {
       "extractionState": "manual",
       "localizations": {
@@ -4696,6 +7015,117 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synced, except %lld too large for the hub, which stay on this device only."
+          }
+        }
+      }
+    },
+    "tags.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a tag"
+          }
+        }
+      }
+    },
+    "tags.chatCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tags.clearFilter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear tag filter"
+          }
+        }
+      }
+    },
+    "tags.filter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag: %@"
+          }
+        }
+      }
+    },
+    "tags.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chat can have up to 8 tags."
+          }
+        }
+      }
+    },
+    "tags.mark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag"
+          }
+        }
+      }
+    },
+    "tags.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags…"
+          }
+        }
+      }
+    },
+    "tags.spoken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags: %@"
+          }
+        }
+      }
+    },
+    "tags.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags"
           }
         }
       }
@@ -5180,6 +7610,424 @@
           "stringUnit": {
             "state": "translated",
             "value": "Day"
+          }
+        }
+      }
+    },
+    "tour.answers.anotherModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Ask another model under a reply, then Compare versions to see the answers side by side."
+          }
+        }
+      }
+    },
+    "tour.answers.details": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The i button under a reply shows how fast it was written and how long it is."
+          }
+        }
+      }
+    },
+    "tour.answers.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare and improve answers"
+          }
+        }
+      }
+    },
+    "tour.answers.versions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit a message or choose Try again under a reply, then step between the versions with the arrows."
+          }
+        }
+      }
+    },
+    "tour.asking.blanks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a blank as {{topic}} in a saved prompt, and Hearth asks you to fill it in each time."
+          }
+        }
+      }
+    },
+    "tour.asking.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask it your way"
+          }
+        }
+      }
+    },
+    "tour.asking.personas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up personas in Settings, under Personas. Choose one for a new chat from the + menu."
+          }
+        }
+      }
+    },
+    "tour.asking.personas.mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up personas in Settings, under Personas. Choose one for a new chat beneath the message box."
+          }
+        }
+      }
+    },
+    "tour.asking.prompts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep prompts you use often in Settings, under Saved prompts. Type / in a chat to choose one."
+          }
+        }
+      }
+    },
+    "tour.asking.voice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the waveform button to talk out loud, or hold the message box to dictate."
+          }
+        }
+      }
+    },
+    "tour.asking.voice.mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the waveform button to talk out loud, or the microphone to dictate."
+          }
+        }
+      }
+    },
+    "tour.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "tour.continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "tour.devices.again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To see these pages again, choose Take the tour in Settings."
+          }
+        }
+      }
+    },
+    "tour.devices.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring your chats and keep them in step"
+          }
+        }
+      }
+    },
+    "tour.devices.import": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from ChatGPT, near the end of Settings, brings in the text of your earlier chats."
+          }
+        }
+      }
+    },
+    "tour.devices.sync": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync, in Settings, keeps chats, projects and memories in step between your devices through your own Hearth Hub."
+          }
+        }
+      }
+    },
+    "tour.devices.watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple Watch app talks through this iPhone, so keep the phone within reach."
+          }
+        }
+      }
+    },
+    "tour.getStarted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get started"
+          }
+        }
+      }
+    },
+    "tour.memory.facts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hearth remembers lasting facts about you and how you like things done. See its memories in Settings, under Memory."
+          }
+        }
+      }
+    },
+    "tour.memory.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It remembers and learns"
+          }
+        }
+      }
+    },
+    "tour.memory.learn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Learn from this chat in a chat's … menu to keep what worked."
+          }
+        }
+      }
+    },
+    "tour.memory.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The early part of a long chat is summarised for the model by itself. Every message stays on screen."
+          }
+        }
+      }
+    },
+    "tour.memory.tidy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy memories, in Settings under Memory, merges duplicates. Nothing changes until you approve it."
+          }
+        }
+      }
+    },
+    "tour.more.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search, pictures and tasks"
+          }
+        }
+      }
+    },
+    "tour.more.pictures": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a picture server set in Settings, choose Make a picture from the + menu."
+          }
+        }
+      }
+    },
+    "tour.more.search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a search server set in Settings, the globe by the message box searches the web before a reply."
+          }
+        }
+      }
+    },
+    "tour.more.tasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Schedule a task from the + menu to have a question asked at set times. Tasks need sync."
+          }
+        }
+      }
+    },
+    "tour.pagePosition": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "tour.server.address": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hearth talks to the models on a server you choose. Add its address in Settings, under Servers."
+          }
+        }
+      }
+    },
+    "tour.server.cloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your chats go to that server. With your own key, set under Cloud providers, a provider's models go straight to that provider instead."
+          }
+        }
+      }
+    },
+    "tour.server.heading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your assistant, on your own server"
+          }
+        }
+      }
+    },
+    "tour.server.private": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a chat that uses no memories and adds none, use the eye button at the top of a new chat."
+          }
+        }
+      }
+    },
+    "tour.server.projects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep related chats together in a project. Make one from the + menu or the chat list."
+          }
+        }
+      }
+    },
+    "tour.settingsRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the tour"
+          }
+        }
+      }
+    },
+    "tour.settingsRowDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few pages on what Hearth can do"
+          }
+        }
+      }
+    },
+    "tour.skip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "tour.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Hearth"
           }
         }
       }

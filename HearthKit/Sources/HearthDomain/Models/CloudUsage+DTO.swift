@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 import HearthData
 
 extension CloudUsage {
@@ -35,7 +36,7 @@ extension CloudUsage.Limit {
             return nil
         }
         // Clamped before it is made a whole number, so that no figure, however large, overflows one.
-        let used = min(max(Double(CloudUsage.fullPercent) - remaining, 0), Double(CloudUsage.fullPercent))
+        let used = (Double(CloudUsage.fullPercent) - remaining).clamped(to: 0...Double(CloudUsage.fullPercent))
         self.init(usedPercent: Int(used.rounded()), resetsAt: CloudUsage.moment(dto?.resetsAt))
     }
 }
@@ -71,6 +72,7 @@ extension CloudUsageError {
             self = .keyRefused
         case Self.statusTooMany:
             self = .askedTooOften
+        // swiftlint:disable:next no_default_case - the switch is over an HTTP status, a number
         default:
             self = .unavailable
         }

@@ -37,7 +37,8 @@ struct ChatDeleteConfirmationTests {
                 projectStore: PresenterFixtures.projectStore(),
                 modelStore: ModelStore(fetchModels: { _ in [] }),
                 settingsStore: PresenterFixtures.settingsStore(),
-                selectedConversationID: { ChatDeleteConfirmationTests.saved.id }
+                selectedConversationID: { ChatDeleteConfirmationTests.saved.id },
+                now: { Date() }
             )
             subject.isSyncOn = { isSyncOn }
             return subject

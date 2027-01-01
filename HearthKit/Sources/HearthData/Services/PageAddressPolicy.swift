@@ -48,6 +48,7 @@ public enum PageAddressPolicy {
             let isTeredo = bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0 && bytes[3] == 0
             let isDocumentation = bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0D && bytes[3] == 0xB8
             return !(isSixToFour || isTeredo || isDocumentation)
+        // swiftlint:disable:next no_default_case - the switch is over a count of bytes
         default:
             return false
         }
@@ -72,7 +73,8 @@ public enum PageAddressPolicy {
 
     /// Whether an IPv4 address lies outside every private, carrier-grade, local and reserved range.
     private static func isPublicIPv4(_ bytes: [UInt8]) -> Bool {
-        let (first, second) = (bytes[0], bytes[1])
+        let first = bytes[0]
+        let second = bytes[1]
         let isPrivate = first == 10 || (first == 172 && (16...31).contains(second)) || (first == 192 && second == 168)
         let isCarrierGrade = first == 100 && (64...127).contains(second)
         let isLocal = first == 0 || first == 127 || (first == 169 && second == 254)

@@ -22,7 +22,8 @@ extension ChatPresenter {
         viewModel.pendingDocuments.removeAll { $0.id == id }
     }
 
-    /// Puts a sent message back in the composer. Sending it replaces that message and everything after it.
+    /// Puts a sent message back in the composer. Sending it takes the place of that message and everything after
+    /// it, which are kept as another version of the chat.
     func editAction(_ id: Message.ID) {
         guard !viewModel.isStreaming, let message = viewModel.conversation.messages.first(where: { $0.id == id }), message.role == .user else {
             return
@@ -41,17 +42,14 @@ extension ChatPresenter {
         viewModel.pendingDocuments = []
     }
 
-    /// Drops the message being edited, and the replies that followed it, ahead of the edited one being sent.
-    func discardEditedMessages() {
+    /// Sets aside the message being edited, and all that followed it, as another version of the chat, ahead of the
+    /// edited one being sent.
+    func setAsideEditedMessages() {
         guard let id = viewModel.editingMessageID else {
             return
         }
         viewModel.editingMessageID = nil
-        let messages = viewModel.conversation.messages
-        guard let index = messages.firstIndex(where: { $0.id == id }) else {
-            return
-        }
-        viewModel.conversation = viewModel.conversation.updating(messages: Array(messages[..<index]))
+        viewModel.conversation = ThreadVersions.settingAside(from: id, in: viewModel.conversation)
     }
 
     /// Keeps the open conversation in step when it is renamed from the drawer.

@@ -11,6 +11,7 @@ struct PictureSection: View {
     let saveAction: () async -> Bool
 
     @State private var savedCount = 0
+    @Environment(\.clipboard) private var clipboard
 
     var body: some View {
         if let image = DecodedImages.image(from: pictureJPEG) {
@@ -53,7 +54,7 @@ struct PictureSection: View {
             Label(Strings.pictureSave, systemImage: "square.and.arrow.down")
         })
         Button(action: {
-            UIPasteboard.general.image = image
+            clipboard.copyImage(image)
             Haptics.play(.success)
         }, label: {
             Label(Strings.copy, systemImage: "doc.on.doc")

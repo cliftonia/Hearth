@@ -11,7 +11,7 @@ extension AppCoordinator {
             taskStore: dependencies.taskStore,
             syncStore: dependencies.syncStore,
             modelStore: dependencies.modelStore,
-            now: { Date() },
+            now: dependencies.now,
             calendar: { Calendar.current }
         ))
     }
@@ -69,8 +69,9 @@ extension AppCoordinator {
         BackgroundRefresh.schedule()
         let chatPresenter = chatPresenter
         await syncScheduler.backgroundSync {
-            await chatPresenter.loadSavedData()
+            let isComplete = await chatPresenter.loadSavedData()
             await self.loadTasks()
+            return isComplete
         }
     }
 }

@@ -18,7 +18,7 @@ struct ChatExport: Transferable {
 
     /// The conversation as Markdown.
     var markdown: String {
-        let exporter = ConversationExporter(userLabel: Strings.exportUser, assistantLabel: Strings.brand, untitled: Strings.newChat)
+        let exporter = ConversationExporter(userLabel: Strings.exportUser, assistantLabel: Strings.brand, untitled: Strings.newChat, files: .app)
         return conversation.map(exporter.markdown(for:)) ?? ""
     }
 }

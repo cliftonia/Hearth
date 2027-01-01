@@ -27,6 +27,11 @@ extension Tagged: Codable {
     }
 }
 
+// An identifier names itself, so that one can be what a sheet or a list is shown for.
+extension Tagged: Identifiable {
+    public var id: Tagged { self }
+}
+
 extension Tagged: CustomStringConvertible {
     public var description: String {
         String(describing: rawValue)

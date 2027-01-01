@@ -9,20 +9,22 @@ enum ChatDropdownKind: Hashable {
     case models
     /// The project a new chat is begun in.
     case projects
+    /// The persona a new chat is given.
+    case personas
+    /// The saved prompts that match what is typed after a slash.
+    case prompts
 }
 
 /// The model picker as a Mac shows it: a menu that drops from the model chip. The server's own models come first,
-/// each with a line saying what it can do and a tick on the one chosen; then the effort and the cloud's models, each
-/// a row that turns the menu to its own list.
+/// each with a line saying what it can do and a tick on the one chosen; then the effort, the cloud's models and each
+/// cloud provider's, each a row that turns the menu to its own list.
 struct ModelDropdown: View {
     private enum PageKind {
         case models
         case effort
-        case more
+        /// The models of one of the sources after the first.
+        case more(ModelGroup.SourceKind)
     }
-
-    /// The tallest a list of models grows before it scrolls.
-    private static let listHeight: CGFloat = 320
 
     let presenter: ChatPresenter
 
@@ -35,9 +37,9 @@ struct ModelDropdown: View {
                 modelsPage
             case .effort:
                 effortPage
-            case .more:
-                heading(Strings.cloudModelsRow)
-                list(of: presenter.models.filter(\.isCloud))
+            case .more(let source):
+                heading(rowTitle(for: source))
+                list(of: presenter.modelGroups.first { $0.source == source }?.models ?? [])
             }
         }
     }
@@ -48,19 +50,24 @@ struct ModelDropdown: View {
         if presenter.viewModel.isPictureMode {
             pictureModels
         } else {
-            let local = presenter.models.filter { !$0.isCloud }
-            let cloud = presenter.models.filter(\.isCloud)
-            // With nothing on the server, the cloud's models are the list itself.
-            list(of: local.isEmpty ? cloud : local)
+            let groups = presenter.modelGroups
+            // The first source that has models is the list itself; with nothing on the server, that is the cloud's.
+            list(of: groups.first?.models ?? [])
             if ModelPickerEffort.isOffered(by: presenter) {
                 DropdownDivider()
                 DropdownRow(title: Strings.effort, value: effortTitle(presenter.effortChoice), mark: .opens) { page = .effort }
             }
-            if !local.isEmpty, !cloud.isEmpty {
-                DropdownDivider()
-                DropdownRow(title: Strings.cloudModelsRow, mark: .opens) { page = .more }
+            DropdownDivider()
+                .folded(groups.count < 2)
+            ForEach(groups.dropFirst()) { group in
+                DropdownRow(title: rowTitle(for: group.source), mark: .opens) { page = .more(group.source) }
             }
         }
+    }
+
+    /// What the row that opens a source's models is called.
+    private func rowTitle(for source: ModelGroup.SourceKind) -> String {
+        source == .serverCloud ? Strings.cloudModelsRow : source.title(custom: presenter.customProviderName)
     }
 
     @ViewBuilder private var effortPage: some View {
@@ -90,19 +97,16 @@ struct ModelDropdown: View {
 
     /// A short list is shown whole, and the menu is no taller than it; a longer one scrolls.
     private func list(of models: [ChatModel]) -> some View {
-        HeightCap(height: Self.listHeight) {
-            ViewThatFits(in: .vertical) {
-                rows(for: models)
-                ScrollView { rows(for: models) }
-            }
-        }
+        FitOrScroll(maximumHeight: HearthSize.dropdownList) { rows(for: models) }
     }
 
     private func rows(for models: [ChatModel]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Worked out once for the whole list: a name for each model that no other model listed has.
+        let labels = presenter.modelLabels
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(models) { model in
                 DropdownRow(
-                    title: model.displayName,
+                    title: labels[model.id] ?? model.displayName,
                     detail: Self.detail(for: model),
                     mark: model == presenter.viewModel.selectedModel ? .tick : .none
                 ) {
@@ -147,7 +151,7 @@ struct ModelDropdown: View {
     static func detail(for model: ChatModel) -> String {
         [
             model.canThink ? Strings.modelThinksShort : "",
-            model.canSee ? Strings.modelSees : "",
+            model.isKnownToSee ? Strings.modelSees : "",
             model.canUseTools ? Strings.modelSearchesShort : ""
         ]
         .filter { !$0.isEmpty }
@@ -156,23 +160,5 @@ struct ModelDropdown: View {
 
     private func close() {
         presenter.viewModel.openDropdown = nil
-    }
-}
-
-/// Offers its one view no more than a given height and is itself only as tall as that view turns out, where a frame
-/// with a greatest height would grow to all it is offered and leave the view standing in empty room.
-private struct HeightCap: Layout {
-    let height: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first?.sizeThatFits(capped(proposal)) ?? .zero
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
-    }
-
-    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
-        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? height, height))
     }
 }

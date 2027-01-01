@@ -13,6 +13,9 @@ import SwiftUI
 struct DropdownEntry {
     let anchor: Anchor<CGRect>
     let isTrailing: Bool
+    /// Whether, opening upwards, the menu lies over the surface its control stands on. Otherwise it stands above
+    /// the control, which stays in view.
+    let isOverSurface: Bool
     let content: AnyView
 }
 
@@ -38,9 +41,16 @@ extension View {
     ///
     /// - Parameter isTrailing: Whether the menu's trailing edge lines up with the control's, as for a control at the
     ///   trailing end of a row; otherwise their leading edges line up.
-    func dropdown(isOpen: Bool, isTrailing: Bool = false, @ViewBuilder content: @escaping () -> some View) -> some View {
+    /// - Parameter isOverSurface: Whether a menu that opens upwards lies over the surface the control stands on, as
+    ///   the plus button's does; otherwise it stands above the control, as it must while the control is typed in.
+    func dropdown(isOpen: Bool, isTrailing: Bool = false, isOverSurface: Bool = true, @ViewBuilder content: @escaping () -> some View) -> some View {
         anchorPreference(key: DropdownPreferenceKey.self, value: .bounds) { anchor in
-            DropdownState(entries: isOpen ? [DropdownEntry(anchor: anchor, isTrailing: isTrailing, content: AnyView(content()))] : [])
+            guard isOpen else {
+                return DropdownState()
+            }
+            return DropdownState(entries: [
+                DropdownEntry(anchor: anchor, isTrailing: isTrailing, isOverSurface: isOverSurface, content: AnyView(content()))
+            ])
         }
     }
 
@@ -72,7 +82,7 @@ private struct DropdownHost: ViewModifier {
         content.overlayPreferenceValue(DropdownPreferenceKey.self) { state in
             GeometryReader { proxy in
                 if let entry = state.entries.last {
-                    menu(entry, surface: state.surface.map { proxy[$0] }, in: proxy)
+                    menu(entry, surface: entry.isOverSurface ? state.surface.map { proxy[$0] } : nil, in: proxy)
                 }
             }
         }

@@ -136,6 +136,20 @@ struct ConversationStoreTests {
         #expect(decoded == pinned)
     }
 
+    @Test func `the other versions of a chat survive a round trip through JSON, and a chat saved without any reads as having none`() throws {
+        let question = Message(role: .user, text: "One")
+        let edited = ThreadVersions.settingAside(from: question.id, in: Conversation(title: "Kept", messages: [question]))
+            .updating(messages: [Message(role: .user, text: "Two")])
+
+        let decoded = try JSONDecoder().decode(Conversation.self, from: JSONEncoder().encode(edited))
+        let plain = try JSONEncoder().encode(Conversation(title: "Plain", messages: [question]))
+
+        #expect(decoded == edited)
+        #expect(decoded.branches.map(\.messages) == [[question]])
+        #expect(!String(decoding: plain, as: UTF8.self).contains("branches"))
+        #expect(try JSONDecoder().decode(Conversation.self, from: plain).branches.isEmpty)
+    }
+
     @Test func `asking again keeps the earlier reply as a version that can be shown again`() {
         let first = Message(role: .assistant, text: "One", thinking: "Hm")
 

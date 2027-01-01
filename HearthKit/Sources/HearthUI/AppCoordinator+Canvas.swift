@@ -3,11 +3,12 @@ import HearthDomain
 // Where the canvas opens and how it is put away.
 extension AppCoordinator {
     /// The canvas reads the open chat through closures, and is told nothing else of the chat screen.
-    static func makeCanvasPresenter(chatPresenter: ChatPresenter) -> CanvasPresenter {
+    static func makeCanvasPresenter(chatPresenter: ChatPresenter, clipboard: Clipboard) -> CanvasPresenter {
         let chat = chatPresenter.viewModel
         return CanvasPresenter(
             messages: { chat.conversation.messages },
-            streamingMessageID: { chat.isStreaming ? chat.conversation.messages.last?.id : nil }
+            streamingMessageID: { chat.isStreaming ? chat.conversation.messages.last?.id : nil },
+            copy: clipboard.copy
         )
     }
 

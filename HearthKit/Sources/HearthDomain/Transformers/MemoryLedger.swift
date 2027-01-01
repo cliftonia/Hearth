@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// The rules for what may be remembered: short, few, and never the same thing twice.
 public struct MemoryLedger: Sendable {
@@ -46,9 +47,41 @@ public struct MemoryLedger: Sendable {
         }
     }
 
+    /// The memories as they stand once a tidying the user approved is made in one change: the ones marked are
+    /// forgotten and the notes added as the user's own, since they read and approved them as they do the ones
+    /// they write by hand. `nil` when the change cannot be made, in which case none of it is.
+    ///
+    /// A memory that has changed or gone since it was marked is left alone. A note that only rewords a marked
+    /// memory, in its case or accents, takes that memory's place, as the list will not hold the same thing twice;
+    /// one that says what an unmarked memory already says is as good as added. An empty note cannot be kept.
+    /// The list may not end longer than its limit, nor, where other devices have filled it past that, longer than
+    /// it began.
+    public func replacing(_ removed: [Memory], with notes: [String], in memories: [Memory], now: Date) -> [Memory]? {
+        var marked = removed.filter(memories.contains)
+        var after = memories
+        for note in notes {
+            let fact = normalised(note)
+            guard !fact.isEmpty else {
+                return nil
+            }
+            if let index = marked.firstIndex(where: { isSameFact($0.text, fact) }) {
+                let old = marked.remove(at: index)
+                guard !after.contains(where: { $0.id != old.id && isSameFact($0.text, fact) }) else {
+                    continue
+                }
+                let reworded = Memory(id: old.id, text: fact, isFromUser: true, createdAt: old.createdAt, updatedAt: now, syncID: old.syncID)
+                after = after.map { $0.id == old.id ? reworded : $0 }
+            } else if !after.contains(where: { isSameFact($0.text, fact) }) {
+                after.append(Memory(id: nextID(after: after), text: fact, isFromUser: true, createdAt: now, updatedAt: now))
+            }
+        }
+        after.removeAll(where: marked.contains)
+        return after.count <= max(memories.count, Self.maximumCount) ? after : nil
+    }
+
     /// One line, trimmed and cut to length.
     private func normalised(_ text: String) -> String {
-        String(text.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(Self.maximumLength))
+        String(text.collapsingWhitespace.prefix(Self.maximumLength))
     }
 
     /// Why a fact cannot be kept, if it cannot: it is empty, or already remembered, whatever its case or accents.
@@ -60,7 +93,7 @@ public struct MemoryLedger: Sendable {
     }
 
     /// Whether two memories say the same thing, whatever their case or accents.
-    func isSameFact(_ first: String, _ second: String) -> Bool {
+    public func isSameFact(_ first: String, _ second: String) -> Bool {
         first.compare(second, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 

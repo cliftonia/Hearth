@@ -75,6 +75,8 @@ public final class SyncInteractor: Sendable {
             throw SyncError(.notConfigured)
         }
         let token = stores.sync.token()
+        // What an older build kept unread is read first, so that nothing sent in this run writes over it.
+        await adoptKnownFields()
         do {
             try await pull(from: url, token: token)
             let tooLarge = try await push(to: url, token: token)
@@ -215,6 +217,7 @@ public final class SyncInteractor: Sendable {
                 return CancellationError()
             }
             return SyncError(.unreachable)
+        // swiftlint:disable:next no_default_case - the switch is over any error at all
         default:
             return SyncError(.unreadable)
         }

@@ -30,6 +30,7 @@ struct SettingsView: View {
                 }
                 SettingsAppearancePrivacySection(presenter: presenter)
                 SettingsServersSyncSection(presenter: presenter, openAction: openAction)
+                SettingsImportSection(presenter: presenter)
                 SettingsEraseSection(presenter: presenter)
             }
             .scrollContentBackground(.hidden)
@@ -81,8 +82,14 @@ struct SettingsView: View {
             ProfilePage(presenter: presenter)
         case .memories:
             MemoryPage(presenter: presenter)
+        case .prompts:
+            PromptsPage(presenter: presenter)
+        case .personas:
+            PersonasPage(presenter: presenter)
         case .webSearch:
             WebSearchPage(presenter: presenter)
+        case .meaningSearch:
+            MeaningSearchPage(presenter: presenter)
         case .tasks:
             ScheduledTasksPage(presenter: tasksPresenter, openAction: openAction)
         case .voice:
@@ -95,6 +102,10 @@ struct SettingsView: View {
             ServersPage(presenter: presenter)
         case .sync:
             SyncPage(presenter: presenter)
+        case .cloudProviders:
+            CloudProvidersPage(presenter: presenter, openAction: openAction)
+        case .cloudProvider(let kind):
+            CloudProviderPage(presenter: presenter, kind: kind)
         }
     }
 }

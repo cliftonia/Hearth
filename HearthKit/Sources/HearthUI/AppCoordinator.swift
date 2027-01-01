@@ -19,10 +19,12 @@ public final class AppCoordinator {
     let settingsPresenter: SettingsPresenter
     let projectPresenter: ProjectPresenter
     let projectPickerPresenter: ProjectPickerPresenter
+    let tagsPresenter: TagsPresenter
     let voicePresenter: VoicePresenter
     let lockPresenter: LockPresenter
     let canvasPresenter: CanvasPresenter
     let tasksPresenter: ScheduledTasksPresenter
+    let tourPresenter: TourPresenter
     /// Answers the watch, which talks to the models through this phone.
     let watchRelay: WatchRelay
     /// Decides when to sync with the hub.
@@ -33,6 +35,12 @@ public final class AppCoordinator {
     let notifications: NotificationProvider
     /// Read by the root view, which hands the sites' icons down to the replies' sources.
     let siteIcons: SiteIconProvider
+    /// Read by the root view, which hands it down to the passages of files listed under a reply.
+    let citedPassages: CitedPassageReader
+    /// Read by the root view, which hands the clipboard down to the Copy buttons that have no presenter.
+    let clipboard: Clipboard
+    /// Reads the chats for searching by meaning, each time the app comes forward.
+    let meaningSearch: MeaningSearchStore
     /// A voice conversation asked for while locked, begun once the owner is in.
     var isVoicePending = false
     /// Settings are to open on the sync page once the task sheet over the chat has gone.
@@ -52,32 +60,30 @@ public final class AppCoordinator {
             projectStore: dependencies.projectStore,
             modelStore: dependencies.modelStore,
             settingsStore: settingsStore,
-            selectedConversationID: { chatPresenter.viewModel.conversationID }
+            selectedConversationID: { chatPresenter.viewModel.conversationID },
+            now: dependencies.now
         )
         self.lockPresenter = lockPresenter
-        self.canvasPresenter = Self.makeCanvasPresenter(chatPresenter: chatPresenter)
+        self.canvasPresenter = Self.makeCanvasPresenter(chatPresenter: chatPresenter, clipboard: dependencies.clipboard)
         self.settingsPresenter = Self.makeSettingsPresenter(dependencies: dependencies, chatPresenter: chatPresenter)
-        let (projectStore, conversationStore) = (dependencies.projectStore, dependencies.conversationStore)
-        self.projectPresenter = ProjectPresenter(projectStore: projectStore, conversationStore: conversationStore, interactor: dependencies.projects)
+        let projectStore = dependencies.projectStore
+        let conversationStore = dependencies.conversationStore
+        self.projectPresenter = ProjectPresenter(
+            projectStore: projectStore, conversationStore: conversationStore, interactor: dependencies.projects, now: dependencies.now
+        )
         self.projectPickerPresenter = ProjectPickerPresenter(projectStore: projectStore, conversationStore: conversationStore)
-        self.voicePresenter = VoicePresenter(dependencies: VoicePresenter.Dependencies(
-            dictation: dependencies.dictation,
-            speech: dependencies.speech,
-            camera: dependencies.camera,
-            settings: { settingsStore.settings },
-            modelName: { chatPresenter.viewModel.selectedModel?.displayName ?? "" },
-            modelCanSee: { chatPresenter.viewModel.selectedModel?.canSee == true },
-            // A picture from the camera is prepared exactly as an attached photo is.
-            prepareFrame: { PhotoLoader.downscaledJPEG(from: $0) },
-            runTurn: { words, frameJPEG, onDelta in
-                await chatPresenter.submit(text: words, imagesJPEG: frameJPEG.map { [$0] } ?? [], style: .voice, onDelta: onDelta)
-            },
-            stopTurn: { await chatPresenter.stopAction() }
-        ))
+        self.tagsPresenter = TagsPresenter(conversationStore: conversationStore)
+        self.voicePresenter = Self.makeVoicePresenter(dependencies: dependencies, chatPresenter: chatPresenter)
         self.tasksPresenter = Self.makeTasksPresenter(dependencies: dependencies)
+        self.tourPresenter = Self.makeTourPresenter(dependencies: dependencies, router: router, lockPresenter: lockPresenter)
         self.watchRelay = Self.makeWatchRelay(dependencies: dependencies, chatPresenter: chatPresenter)
-        (syncScheduler, taskStore, notifications) = (dependencies.syncScheduler, dependencies.taskStore, dependencies.notifications)
+        syncScheduler = dependencies.syncScheduler
+        taskStore = dependencies.taskStore
+        notifications = dependencies.notifications
         siteIcons = dependencies.siteIcons
+        citedPassages = .live(projects: dependencies.projectStore)
+        clipboard = dependencies.clipboard
+        meaningSearch = dependencies.meaningSearch
         self.conversationStore = dependencies.conversationStore
         connect(dependencies)
     }
@@ -86,6 +92,7 @@ public final class AppCoordinator {
     private func connect(_ dependencies: AppDependencies) {
         connectDelegates()
         connectSync(dependencies)
+        connectMeaningSearch()
         listenForNotificationTaps(dependencies.notifications)
         watchRelay.start()
     }
@@ -98,26 +105,52 @@ public final class AppCoordinator {
         dependencies.syncHooks.isBusy = { chatPresenter.isWriting($0) }
         let syncStore = dependencies.syncStore
         sidebarPresenter.isSyncOn = { syncStore.settings.isActive }
+        projectPresenter.fileStatus = ProjectFileStatus(
+            isReading: { [meaningSearch] in meaningSearch.isReadingDocuments },
+            readingProgress: { [meaningSearch] in meaningSearch.documentProgress[$0] },
+            isSyncOn: { syncStore.settings.isActive },
+            isTooLargeToSync: { syncStore.isKeptHere(.project($0)) }
+        )
+        sidebarPresenter.isOnScreen = { [router] in router.isWide ? router.isSidebarPinned : router.isSidebarOpen }
         sidebarPresenter.showsCloudUsage = { [chatPresenter] in chatPresenter.showsCloudUsage }
         sidebarPresenter.cloudUsagePercent = { [chatPresenter] in chatPresenter.cloudUsageStore.usage?.mostUsedPercent }
         sidebarPresenter.usageAction = { [chatPresenter] in Task { await chatPresenter.usageAction() } }
-        dependencies.syncHooks.didApplyRemote = { keys in
+        dependencies.syncHooks.didApplyRemote = { [meaningSearch] keys in
             let ids = Set(keys.filter { $0.kind == .conversation }.compactMap(\.uuid).map { Conversation.ID($0) })
             guard !ids.isEmpty else {
                 return
             }
             Task { await chatPresenter.conversationsChangedRemotely(ids) }
+            // Chats another device added, changed or deleted are read for searching by meaning, or let go of.
+            meaningSearch.refresh()
         }
         dependencies.syncHooks.didReceiveTaskResults = { [weak self] ids in
             Task { await self?.announceTaskResults(ids) }
         }
-        chatPresenter.onStoresLoaded = { [weak self] in
+        chatPresenter.onStoresLoaded = { [weak self] isComplete in
             Task {
-                // Tasks are read before the first sync, so that what arrives is weighed against them.
+                // Tasks are read before the first sync, so that what arrives is weighed against them. Where not
+                // everything saved could be read, nothing is synced until it can be.
                 await self?.loadTasks()
-                scheduler.appDidLoad()
+                scheduler.appDidLoad(isComplete: isComplete)
+                // With the saved chats read, it is known whether this is a new install, which is shown the tour.
+                self?.tourPresenter.storesLoadedAction()
+                // With the saved chats read, those not yet read for searching by meaning can be.
+                self?.meaningSearch.refresh()
             }
         }
+    }
+
+    /// Lets the chat list ask for the chats related in meaning to what is searched for, keeps the reading of the
+    /// chats for it from asking anything of the server while a reply is being written or before the saved chats
+    /// and projects have been read, and has what a turn added read as soon as the turn is over.
+    private func connectMeaningSearch() {
+        let meaningSearch = meaningSearch
+        chatPresenter.onChatsLoaded = { meaningSearch.chatsLoaded() }
+        chatPresenter.onProjectsLoaded = { meaningSearch.projectsLoaded() }
+        sidebarPresenter.search.related = { await meaningSearch.related(to: $0, in: $1, projectID: $2, excluding: $3) }
+        meaningSearch.isReplyStreaming = { [chatPresenter] in chatPresenter.viewModel.isStreaming }
+        chatPresenter.onTurnEnded = { meaningSearch.refresh() }
     }
 
     /// The app has come to the front, stepped back from it, or gone to the background.
@@ -131,70 +164,21 @@ public final class AppCoordinator {
         switch phase {
         case .active:
             syncScheduler.appBecameActive()
+            meaningSearch.refresh()
+            tourPresenter.presentIfOwedAction()
+            // Not waited for: the lock below must not be kept waiting by a provider's answer.
+            Task { await chatPresenter.rereadCloudKeysAction() }
         case .background:
             syncScheduler.appBecameInactive()
             BackgroundRefresh.schedule()
+            // Not waited for, as above: what was read for searching by meaning is written before the app may be ended.
+            Task { await meaningSearch.saveNow() }
         case .inactive:
             break
         @unknown default:
             break
         }
         await lockPresenter.sceneAction(phase)
-    }
-
-    private static func makeChatPresenter(dependencies: AppDependencies, router: AppRouter, lockPresenter: LockPresenter) -> ChatPresenter {
-        let syncStore = dependencies.syncStore
-        return ChatPresenter(dependencies: ChatPresenter.Dependencies(
-            chat: dependencies.chat,
-            speech: dependencies.speech,
-            image: dependencies.image,
-            research: dependencies.research,
-            dictation: dependencies.dictation,
-            notifications: dependencies.notifications,
-            photoLibrary: dependencies.photoLibrary,
-            settingsStore: dependencies.settingsStore,
-            modelStore: dependencies.modelStore,
-            conversationStore: dependencies.conversationStore,
-            memoryStore: dependencies.memoryStore,
-            projectStore: dependencies.projectStore,
-            cloudUsageStore: dependencies.cloudUsageStore,
-            isLocked: { lockPresenter.viewModel.isLocked },
-            isOnScreen: { router.isSceneActive },
-            announce: { AccessibilityNotification.Announcement($0).post() },
-            isVoiceOverRunning: { UIAccessibility.isVoiceOverRunning },
-            isSyncOn: { syncStore.settings.isActive }
-        ))
-    }
-
-    private static func makeSettingsPresenter(dependencies: AppDependencies, chatPresenter: ChatPresenter) -> SettingsPresenter {
-        let fetchModels = dependencies.fetchModels
-        return SettingsPresenter(dependencies: SettingsPresenter.Dependencies(
-            settingsStore: dependencies.settingsStore,
-            memoryStore: dependencies.memoryStore,
-            profileStore: dependencies.profileStore,
-            modelStore: dependencies.modelStore,
-            cloudUsageStore: dependencies.cloudUsageStore,
-            speech: dependencies.speech,
-            image: dependencies.image,
-            eraser: dependencies.eraser,
-            authentication: dependencies.authentication,
-            notifications: dependencies.notifications,
-            fetchModels: { settings in
-                guard let baseURL = settings.ollamaURL else {
-                    throw ChatError.serverNotConfigured
-                }
-                return try await fetchModels(baseURL).count
-            },
-            quietChat: { await chatPresenter.quietAction() },
-            sync: SettingsPresenter.SyncControls(
-                store: dependencies.syncStore,
-                syncNow: { await dependencies.syncScheduler.syncNow() },
-                check: { url, token in await dependencies.sync.check(url, token: token) },
-                settingsChanged: { dependencies.syncScheduler.settingsChanged() }
-            ),
-            announce: { AccessibilityNotification.Announcement($0).post() },
-            now: { Date() }
-        ))
     }
 
     /// Opens the chat of each notification the user taps, for as long as the app runs.
@@ -220,10 +204,15 @@ public final class AppCoordinator {
         settingsPresenter.delegate = self
         projectPresenter.delegate = self
         projectPickerPresenter.delegate = self
+        tagsPresenter.delegate = self
+        // The tags sheet is asked for from the chat list and from the open chat's menu alike.
+        sidebarPresenter.tagsAction = { [weak self] in self?.presentTags(for: $0) }
+        chatPresenter.tagsAction = { [weak self] in self?.presentTags(for: $0) }
         voicePresenter.delegate = self
         lockPresenter.delegate = self
         canvasPresenter.delegate = self
         tasksPresenter.delegate = self
+        tourPresenter.delegate = self
     }
 
     /// Follows a link into the app, as a widget sends: `hearth://new` for a fresh chat, `hearth://voice` to talk.
@@ -267,6 +256,8 @@ public final class AppCoordinator {
     func settingsSheetDidDismiss() {
         // A task editor left open on the tasks page goes with the settings, so that it does not come back by itself.
         tasksPresenter.viewModel.isEditorPresented = false
+        // A tour open over the settings goes with them.
+        router.isSettingsTourPresented = false
         Task { await settingsPresenter.sheetDidDismissAction() }
     }
 

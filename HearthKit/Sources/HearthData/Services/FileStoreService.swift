@@ -19,6 +19,16 @@ public struct FileStoreService: Sendable {
         try data.write(to: directoryURL.appending(path: name), options: .atomic)
     }
 
+    /// Writes the blob as `save` does, and keeps the directory out of the device's backups: for what can be made
+    /// again from what the app holds, and is large.
+    public func saveOutsideBackups(_ data: Data, name: String) async throws {
+        try await save(data, name: name)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var directory = directoryURL
+        try directory.setResourceValues(values)
+    }
+
     /// Every blob in the directory, in no particular order; none when the directory does not exist yet. Hidden
     /// files, such as the one a Mac's Finder leaves in a folder it has shown, are not blobs and are passed over.
     public func loadAll() async throws -> [Data] {

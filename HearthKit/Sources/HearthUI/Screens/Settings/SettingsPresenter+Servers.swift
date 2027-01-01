@@ -33,6 +33,10 @@ extension SettingsPresenter {
         if addresses.chat != before.chat {
             viewModel.connectionCheck = .idle
             delegate?.settingsPresenterDidChangeChatServer(self)
+            // What was read for searching by meaning was read by the other server's model, which may be another
+            // under the same name: it is deleted, and read again by this one while the search is on.
+            await dependencies.meaningSearch.clear()
+            await loadEmbeddingModelsAction()
         }
         if addresses.speech != before.speech {
             await loadVoicesAction()

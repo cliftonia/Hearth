@@ -1,4 +1,5 @@
 import Foundation
+import HearthCore
 
 /// Who the user is, as far as they have said: their name in full and what they like to be called.
 public struct UserProfile: Hashable, Sendable {
@@ -36,6 +37,6 @@ public struct UserProfile: Hashable, Sendable {
 
     /// A name trimmed and on one line, so that it reads as a name wherever it is put.
     private static func singleLine(_ name: String) -> String {
-        name.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        name.singleLine.trimmingCharacters(in: .whitespaces)
     }
 }
