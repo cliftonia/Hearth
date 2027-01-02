@@ -42,7 +42,10 @@ extension ChatError {
         if code == 401 || code == 403 || (code == 400 && keyRejectedWords.contains { lowered.contains($0) }) {
             return .keyRejected
         }
-        if code == 402 || code == 429 {
+        if code == 402 {
+            return .outOfCredit
+        }
+        if code == 429 {
             return .limitReached
         }
         if code == 404 {

@@ -45,9 +45,11 @@ public struct ChatModel: Identifiable, Hashable, Codable, Sendable {
     /// name. It is taken to accept them, since many do and a refusal is the service's to give, and no claim is
     /// made that it sees them.
     ///
-    /// - Parameter canThink: Whether the model can reason, where its source said that much.
-    public static func undescribed(id: ID, canThink: Bool = false) -> ChatModel {
-        var model = ChatModel(id: id, canThink: canThink, canSee: true)
+    /// - Parameters:
+    ///   - canThink: Whether the model can reason, where its source said that much.
+    ///   - canUseTools: Whether it can call tools, where that much is known of it.
+    public static func undescribed(id: ID, canThink: Bool = false, canUseTools: Bool = false) -> ChatModel {
+        var model = ChatModel(id: id, canThink: canThink, canSee: true, canUseTools: canUseTools)
         model.isUndescribed = true
         return model
     }

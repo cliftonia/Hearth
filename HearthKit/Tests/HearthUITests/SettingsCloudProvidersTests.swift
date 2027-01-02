@@ -124,7 +124,8 @@ struct SettingsCloudProvidersTests {
     }
 
     @Test(arguments: [
-        (CloudFailureKind.keyRejected, false), (.limitReached, true), (.modelNotFound, false), (.providerTrouble, true), (.notSetUp, false),
+        (CloudFailureKind.keyRejected, false), (.limitReached, true), (.outOfCredit, true),
+        (.modelNotFound, false), (.providerTrouble, true), (.notSetUp, false),
         (.addressRefused, false), (.unreachable, true), (.keyUnreadable, true)
     ])
     func `each failure of a provider has words of its own, and a retry only where one might help`(failure: CloudFailureKind, retries: Bool) {

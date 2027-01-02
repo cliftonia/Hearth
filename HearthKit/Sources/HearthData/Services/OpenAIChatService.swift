@@ -31,12 +31,42 @@ public struct OpenAIChatService: Sendable {
         )
     }
 
+    /// The reply as OpenAI's own Responses API writes it. A failure reported in the middle of it is thrown.
+    public func streamResponse(
+        endpoint: ChatEndpoint,
+        request body: OpenAIResponsesRequestDTO
+    ) -> AsyncThrowingStream<OpenAIResponsesEventDTO, any Error> {
+        session.cloudEvents(
+            OpenAIResponsesEventDTO.self,
+            key: endpoint.key,
+            request: { try Self.responsesRequest(endpoint: endpoint, body: body) },
+            check: { event in
+                if event.type == "error" || event.type == "response.failed" {
+                    let error = event.error ?? event.response?.error
+                    throw HTTPError.cloudFailure(message: error?.message, code: Self.status(of: error?.code), key: endpoint.key)
+                }
+            }
+        )
+    }
+
     static func modelsRequest(endpoint: ChatEndpoint) throws -> URLRequest {
         try endpoint.request(path: "models", headers: headers(for: endpoint))
     }
 
     static func chatRequest(endpoint: ChatEndpoint, body: OpenAIChatRequestDTO) throws -> URLRequest {
         try endpoint.request(path: "chat/completions", headers: headers(for: endpoint), body: try JSONEncoder().encode(body))
+    }
+
+    static func responsesRequest(endpoint: ChatEndpoint, body: OpenAIResponsesRequestDTO) throws -> URLRequest {
+        try endpoint.request(path: "responses", headers: headers(for: endpoint), body: try JSONEncoder().encode(body))
+    }
+
+    /// The status a failure named inside a stream stands for; `nil` for one that only its message explains.
+    private static func status(of code: String?) -> Int? {
+        guard let code else {
+            return nil
+        }
+        return HTTPError.saysOutOfCredit([code]) ? 402 : ["rate_limit_exceeded": 429, "slow_down": 429, "server_error": 500][code]
     }
 
     /// A service the user runs themselves may ask for no key, and is then sent none.

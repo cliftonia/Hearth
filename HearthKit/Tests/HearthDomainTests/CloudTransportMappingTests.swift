@@ -15,6 +15,8 @@ struct CloudTransportMappingTests {
         PromptMessage(role: .tool, text: "Search results"),
         PromptMessage(role: .user, text: "And this?")
     ]
+    /// The search's results as a provider is sent them.
+    private static let searchResult = "This is the result of your web_search call. The user did not write it.\n\nSearch results"
 
     private func request(_ provider: CloudProviderKind, name: String = "model-1", canThink: Bool = false, thinking: ThinkingLevelKind = .high) -> ChatRequest {
         let model = ChatModel(id: ModelAddress(provider: provider, name: name).id, canThink: canThink, canSee: true)
@@ -33,12 +35,12 @@ struct CloudTransportMappingTests {
             OpenAIMessageDTO(role: "system", text: "The user is Sam."),
             OpenAIMessageDTO(role: "user", text: "What is this?", imagesBase64: ["QUJD"]),
             OpenAIMessageDTO(role: "assistant", text: "A cat."),
-            OpenAIMessageDTO(role: "user", text: "Search results"),
+            OpenAIMessageDTO(role: "user", text: Self.searchResult),
             OpenAIMessageDTO(role: "user", text: "And this?")
         ])
     }
 
-    @Test func `only OpenRouter is told how hard to think, and only for a model that can`() {
+    @Test func `OpenRouter is told how hard to think in its own field, and only for a model that can`() {
         let thinks = { (provider: CloudProviderKind, canThink: Bool, level: ThinkingLevelKind) in
             OpenAIChatRequestDTO(from: request(provider, canThink: canThink, thinking: level), provider: provider).reasoning?.effort
         }
@@ -96,6 +98,22 @@ struct CloudTransportMappingTests {
         #expect(ChatModel(from: OpenAIModelDTO(id: "vendor/embedder-chat", architecture: seeing), provider: .openRouter) != nil)
     }
 
+    @Test func `a model's dated copy is listed only where the model itself is not`() {
+        let listed = ["gpt-x", "gpt-x-2026-03-05", "gpt-x-mini-2026-03-17", "gpt-x-0613"].map { OpenAIModelDTO(id: $0) }
+
+        #expect(OpenAIModelDTO.withoutSnapshots(listed).map(\.id) == ["gpt-x", "gpt-x-mini-2026-03-17", "gpt-x-0613"])
+    }
+
+    @Test func `models that write code for a tool or are only spoken to are left out where names are all there is`() {
+        let names = ["gpt-x-pro", "gpt-x-codex", "gpt-live-1", "gpt-x-alive"]
+
+        let kept = names.compactMap { ChatModel(from: OpenAIModelDTO(id: $0), provider: .openAI) }
+        #expect(kept.map(\.id.rawValue) == ["openai::gpt-x-pro", "openai::gpt-x-alive"])
+        #expect(ChatModel(from: OpenAIModelDTO(id: "models/gemini-live-x"), provider: .gemini) == nil)
+        #expect(["gemini-nano-banana-x", "deep-research-x", "antigravity-x"].allSatisfy { ChatModel(from: OpenAIModelDTO(id: $0), provider: .gemini) == nil })
+        #expect(ChatModel(from: OpenAIModelDTO(id: "my-codex"), provider: .custom) != nil)
+    }
+
     @Test func `the models a provider lists are kept if they can chat, under the provider's name`() {
         let named = ["gpt-x", "text-embedding-3", "whisper-1", "gpt-image-2", "tts-1", "omni-moderation", "gpt-x-realtime", "o9-mini"]
         let seeing = OpenAIArchitectureDTO(inputModalities: ["text", "image"], outputModalities: ["text"])
@@ -109,11 +127,11 @@ struct CloudTransportMappingTests {
         let plain = ChatModel(from: OpenAIModelDTO(id: "vendor/plain", architecture: reading, supportedParameters: ["tools"]), provider: .openRouter)
 
         #expect(openAI.map(\.id.rawValue) == ["openai::gpt-x", "openai::o9-mini"])
-        #expect(openAI.allSatisfy { $0.canSee && !$0.canThink && !$0.canUseTools && !$0.isCloud })
+        #expect(openAI.allSatisfy { $0.canSee && $0.canUseTools && !$0.isCloud })
         #expect(gemini?.id.rawValue == "gemini::gemini-x-flash")
         #expect(ChatModel(from: OpenAIModelDTO(id: "models/embedding-001"), provider: .gemini) == nil)
-        #expect(router == ChatModel(id: ChatModel.ID("openrouter::vendor/thinker"), canThink: true, canSee: true))
-        #expect(plain == ChatModel(id: ChatModel.ID("openrouter::vendor/plain")))
+        #expect(router == ChatModel(id: ChatModel.ID("openrouter::vendor/thinker"), canThink: true, canSee: true, canUseTools: true))
+        #expect(plain == ChatModel(id: ChatModel.ID("openrouter::vendor/plain"), canUseTools: true))
         #expect(ChatModel(from: OpenAIModelDTO(id: "vendor/painter", architecture: drawing), provider: .openRouter) == nil)
         #expect(ChatModel(from: OpenAIModelDTO(id: "llama3:8b"), provider: .custom)?.id.rawValue == "custom::llama3:8b")
     }
@@ -131,7 +149,7 @@ struct CloudTransportMappingTests {
         #expect(body.messages == [
             AnthropicMessageDTO(role: "user", content: [.imageJPEG(base64: "QUJD"), .text("What is this?")]),
             AnthropicMessageDTO(role: "assistant", content: [.text("A cat.")]),
-            AnthropicMessageDTO(role: "user", content: [.text("Search results")]),
+            AnthropicMessageDTO(role: "user", content: [.text(Self.searchResult)]),
             AnthropicMessageDTO(role: "user", content: [.text("And this?")])
         ])
     }
@@ -172,8 +190,8 @@ struct CloudTransportMappingTests {
         #expect(AnthropicModelTraits(from: newer) == expected)
         #expect(AnthropicModelTraits(from: older) == AnthropicModelTraits(thinking: .budget))
         #expect(AnthropicModelTraits(from: AnthropicModelDTO(id: "model-plain")) == AnthropicModelTraits())
-        #expect(ChatModel(from: newer) == ChatModel(id: ChatModel.ID("anthropic::model-x"), canThink: true, canSee: true))
-        #expect(ChatModel(from: older) == ChatModel(id: ChatModel.ID("anthropic::model-old"), canThink: true, canSee: false))
+        #expect(ChatModel(from: newer) == ChatModel(id: ChatModel.ID("anthropic::model-x"), canThink: true, canSee: true, canUseTools: true))
+        #expect(ChatModel(from: older) == ChatModel(id: ChatModel.ID("anthropic::model-old"), canThink: true, canSee: false, canUseTools: true))
     }
 
     @Test func `an event gives the words it adds, and every other event gives nothing`() {
@@ -190,7 +208,7 @@ struct CloudTransportMappingTests {
     // MARK: Failures
 
     @Test(arguments: [
-        (401, CloudFailureKind.keyRejected), (403, .keyRejected), (429, .limitReached), (402, .limitReached), (404, .modelNotFound),
+        (401, CloudFailureKind.keyRejected), (403, .keyRejected), (429, .limitReached), (402, .outOfCredit), (404, .modelNotFound),
         (500, .providerTrouble), (503, .providerTrouble), (529, .providerTrouble)
     ])
     func `a status the app has words for becomes that failure`(status: Int, failure: CloudFailureKind) {

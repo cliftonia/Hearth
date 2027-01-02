@@ -105,18 +105,9 @@ extension OllamaChatRequestDTO {
             messages: request.messages.map(OllamaMessageDTO.init(from:)),
             stream: stream,
             think: request.model.canThink ? OllamaThinkDTO(from: request.thinking) : nil,
-            tools: Self.tools(for: request),
+            tools: request.tools,
             options: room.map(OllamaOptionsDTO.init(contextLength:))
         )
-    }
-
-    /// The tools offered in this request; `nil` when there are none or the model cannot call tools.
-    private static func tools(for request: ChatRequest) -> [OllamaToolDTO]? {
-        guard request.model.canUseTools else {
-            return nil
-        }
-        let tools = (request.isWebSearchOffered ? [OllamaToolDTO.webSearch] : []) + (request.isMemoryOffered ? OllamaToolDTO.memory : [])
-        return tools.isEmpty ? nil : tools
     }
 }
 

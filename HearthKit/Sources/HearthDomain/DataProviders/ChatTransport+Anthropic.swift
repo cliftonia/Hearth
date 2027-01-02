@@ -22,7 +22,7 @@ struct AnthropicModelTraits: Sendable, Equatable {
 public extension ChatTransport {
     /// Anthropic's Messages API.
     ///
-    /// Tools are not offered. What a model can do is read from the list of models and kept, since a request must
+    /// What a model can do is read from the list of models and kept, since a request must
     /// be written differently for models of different ages; a model not yet listed is sent a plain request. The
     /// token counts are the API's; the time is the app's own, from the request being sent to the reply ending.
     static func anthropic(service: AnthropicService = AnthropicService(), now: @escaping @Sendable () -> Date = { Date() }) -> ChatTransport {
@@ -67,13 +67,19 @@ private extension ChatTransport {
         timedReply(now: now) { yield in
             var promptTokens: Int?
             var outputTokens: Int?
+            var calls = ToolCallCollector()
             for try await event in service.streamMessages(endpoint: endpoint, request: body) {
                 if let delta = ChatDelta(from: event) {
                     yield(delta)
                 }
+                if event.contentBlock?.type == "tool_use" {
+                    calls.add(name: event.contentBlock?.name, arguments: nil)
+                }
+                calls.add(name: nil, arguments: event.delta?.partialJSON)
                 promptTokens = event.message?.usage?.promptTokens ?? promptTokens
                 outputTokens = event.usage?.outputTokens ?? event.message?.usage?.outputTokens ?? outputTokens
             }
+            calls.deltas.forEach(yield)
             return promptTokens != nil || outputTokens != nil ? (prompt: promptTokens, output: outputTokens) : nil
         }
     }
@@ -106,10 +112,10 @@ extension ChatModel {
         let id = ModelAddress(provider: .anthropic, name: dto.id).id
         let canThink = dto.capabilities?.thinking?.supported ?? false
         guard let canSee = dto.capabilities?.imageInput?.supported else {
-            self = .undescribed(id: id, canThink: canThink)
+            self = .undescribed(id: id, canThink: canThink, canUseTools: true)
             return
         }
-        self.init(id: id, canThink: canThink, canSee: canSee)
+        self.init(id: id, canThink: canThink, canSee: canSee, canUseTools: true)
     }
 }
 
@@ -146,7 +152,8 @@ extension AnthropicMessagesRequestDTO {
             system: system.isEmpty ? nil : system,
             messages: request.messages.compactMap(AnthropicMessageDTO.init(from:)),
             thinking: thinking,
-            effort: effort
+            effort: effort,
+            tools: request.tools?.map(AnthropicToolDTO.init(from:))
         )
     }
 
@@ -167,18 +174,13 @@ extension AnthropicMessagesRequestDTO {
 
 extension AnthropicMessageDTO {
     /// `nil` for the instructions, which are sent apart, and for a message with nothing in it, which the API
-    /// refuses. What a tool found is given as the user's, since no tools are offered here for it to answer.
+    /// refuses.
     init?(from message: PromptMessage) {
-        guard message.role != .system else {
+        guard message.role != .system, let message = message.forCloud else {
             return nil
         }
-        let isUser = message.role != .assistant
-        let pictures = isUser ? message.imagesJPEG.map { AnthropicContentBlockDTO.imageJPEG(base64: $0.base64EncodedString()) } : []
-        let content = pictures + (message.text.isEmpty ? [] : [.text(message.text)])
-        guard !content.isEmpty else {
-            return nil
-        }
-        self.init(role: (isUser ? PromptRole.user : .assistant).rawValue, content: content)
+        let pictures = message.cloudImagesBase64.map(AnthropicContentBlockDTO.imageJPEG(base64:))
+        self.init(role: message.role.rawValue, content: pictures + (message.text.isEmpty ? [] : [.text(message.text)]))
     }
 }
 

@@ -199,8 +199,25 @@ extension HTTPError {
 
     /// A provider's failure status with the message it gave, or the start of its body when no message is found.
     /// The key is taken out of the text, should the provider have repeated it.
+    ///
+    /// OpenAI answers an account with no credit as it does one that asks too often, with a 429, and tells them apart
+    /// in the body alone. Want of credit is given the status that means it, 402, as other providers give it.
     static func cloudFailure(code: Int, body: Data, key: APIKey?) -> HTTPError {
-        .status(code: code, body: cloudMessage(in: body, key: key))
+        let object = cloudObject(in: body)
+        let error = object?["error"] as? [String: Any]
+        let isOutOfCredit = code == 429 && saysOutOfCredit([error?["code"], error?["type"]].compactMap { $0 as? String })
+        return .status(code: isOutOfCredit ? 402 : code, body: cloudMessage(in: body, object: object, key: key))
+    }
+
+    /// Whether the names a refusal goes by say it is for want of credit, or for a spending limit the account has reached.
+    static func saysOutOfCredit(_ marks: [String]) -> Bool {
+        marks.contains { mark in ["insufficient_quota", "credit_balance", "spend_limit", "usage_limit"].contains { mark.contains($0) } }
+    }
+
+    /// A provider's answer as an object; some put the whole of it in a list.
+    private static func cloudObject(in body: Data) -> [String: Any]? {
+        let json = try? JSONSerialization.jsonObject(with: body)
+        return (json as? [String: Any]) ?? (json as? [[String: Any]])?.first
     }
 
     /// The message of a failure a provider reported inside a stream, without the key. With a status of its own,
@@ -213,10 +230,8 @@ extension HTTPError {
         return .server(message: text)
     }
 
-    /// Providers agree on where the message is: `error.message`, sometimes with the whole answer in a list.
-    private static func cloudMessage(in body: Data, key: APIKey?) -> String {
-        let json = try? JSONSerialization.jsonObject(with: body)
-        let object = (json as? [String: Any]) ?? (json as? [[String: Any]])?.first
+    /// Providers agree on where the message is: `error.message`.
+    private static func cloudMessage(in body: Data, object: [String: Any]?, key: APIKey?) -> String {
         let nested = (object?["error"] as? [String: Any])?["message"] as? String
         let message = nested ?? (object?["error"] as? String) ?? (object?["message"] as? String) ?? String(decoding: body, as: UTF8.self)
         return String((key?.scrubbing(message) ?? message).prefix(bodyClueLength))

@@ -96,6 +96,7 @@ extension Strings {
     static let cloudFailureNotSetUp = String(localized: "cloudFailure.notSetUp", defaultValue: "This model's provider is not set up. Add its key in Settings, under Cloud providers.", bundle: .module)
     static let cloudFailureKeyRejected = String(localized: "cloudFailure.keyRejected", defaultValue: "The provider rejected the key. Check it in Settings, under Cloud providers.", bundle: .module)
     static let cloudFailureLimitReached = String(localized: "cloudFailure.limitReached", defaultValue: "The provider's rate limit or quota was reached. Try again later, or check your plan with the provider.", bundle: .module)
+    static let cloudFailureOutOfCredit = String(localized: "cloudFailure.outOfCredit", defaultValue: "No API credit left, or spending limit reached. Add credit on the provider's website; a ChatGPT subscription does not count.", bundle: .module)
     static let cloudFailureModelNotFound = String(localized: "cloudFailure.modelNotFound", defaultValue: "The provider does not have this model, or your key cannot use it. Choose another model.", bundle: .module)
     static let cloudFailureProviderTrouble = String(localized: "cloudFailure.providerTrouble", defaultValue: "The provider had a problem of its own. Try again in a moment.", bundle: .module)
     static let cloudFailureAddressRefused = String(localized: "cloudFailure.addressRefused", defaultValue: "The address must use HTTPS, unless it is on your own network.", bundle: .module)

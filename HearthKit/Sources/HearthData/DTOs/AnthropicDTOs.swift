@@ -13,9 +13,10 @@ public struct AnthropicMessagesRequestDTO: Encodable, Sendable, Equatable {
     public let stream: Bool
     public let thinking: AnthropicThinkingDTO?
     public let outputConfig: AnthropicOutputConfigDTO?
+    public let tools: [AnthropicToolDTO]?
 
     enum CodingKeys: String, CodingKey {
-        case model, system, messages, stream, thinking
+        case model, system, messages, stream, thinking, tools
         case maxTokens = "max_tokens"
         case outputConfig = "output_config"
     }
@@ -26,7 +27,8 @@ public struct AnthropicMessagesRequestDTO: Encodable, Sendable, Equatable {
         system: String?,
         messages: [AnthropicMessageDTO],
         thinking: AnthropicThinkingDTO? = nil,
-        effort: String? = nil
+        effort: String? = nil,
+        tools: [AnthropicToolDTO]? = nil
     ) {
         self.model = model
         self.maxTokens = maxTokens
@@ -35,6 +37,25 @@ public struct AnthropicMessagesRequestDTO: Encodable, Sendable, Equatable {
         self.stream = true
         self.thinking = thinking
         self.outputConfig = effort.map(AnthropicOutputConfigDTO.init(effort:))
+        self.tools = tools
+    }
+}
+
+/// A tool offered to the model.
+public struct AnthropicToolDTO: Encodable, Sendable, Equatable {
+    public let name: String
+    public let description: String
+    public let inputSchema: OllamaToolParametersDTO
+
+    enum CodingKeys: String, CodingKey {
+        case name, description
+        case inputSchema = "input_schema"
+    }
+
+    public init(from tool: OllamaToolDTO) {
+        name = tool.function.name
+        description = tool.function.description
+        inputSchema = tool.function.parameters
     }
 }
 
@@ -104,23 +125,42 @@ public struct AnthropicStreamEventDTO: Decodable, Sendable, Equatable {
     public let message: AnthropicStreamMessageDTO?
     /// On `content_block_delta`: the words added. On `message_delta`: nothing the app reads.
     public let delta: AnthropicDeltaDTO?
+    /// On `content_block_start`: what the block is, and the tool's name when it is a tool call.
+    public let contentBlock: AnthropicBlockStartDTO?
     /// On `message_delta`: the token counts so far.
     public let usage: AnthropicUsageDTO?
     /// On `error`: what went wrong in the middle of the reply.
     public let error: AnthropicErrorDTO?
 
+    enum CodingKeys: String, CodingKey {
+        case type, message, delta, usage, error
+        case contentBlock = "content_block"
+    }
+
     public init(
         type: String,
         message: AnthropicStreamMessageDTO? = nil,
         delta: AnthropicDeltaDTO? = nil,
+        contentBlock: AnthropicBlockStartDTO? = nil,
         usage: AnthropicUsageDTO? = nil,
         error: AnthropicErrorDTO? = nil
     ) {
         self.type = type
         self.message = message
         self.delta = delta
+        self.contentBlock = contentBlock
         self.usage = usage
         self.error = error
+    }
+}
+
+public struct AnthropicBlockStartDTO: Decodable, Sendable, Equatable {
+    public let type: String
+    public let name: String?
+
+    public init(type: String, name: String? = nil) {
+        self.type = type
+        self.name = name
     }
 }
 
@@ -136,11 +176,19 @@ public struct AnthropicDeltaDTO: Decodable, Sendable, Equatable {
     public let type: String?
     public let text: String?
     public let thinking: String?
+    /// More of a tool call's arguments, which are JSON written as text.
+    public let partialJSON: String?
 
-    public init(type: String?, text: String? = nil, thinking: String? = nil) {
+    enum CodingKeys: String, CodingKey {
+        case type, text, thinking
+        case partialJSON = "partial_json"
+    }
+
+    public init(type: String?, text: String? = nil, thinking: String? = nil, partialJSON: String? = nil) {
         self.type = type
         self.text = text
         self.thinking = thinking
+        self.partialJSON = partialJSON
     }
 }
 

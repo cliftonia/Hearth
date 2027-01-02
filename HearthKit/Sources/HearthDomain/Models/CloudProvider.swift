@@ -51,8 +51,10 @@ public enum CloudFailureKind: Sendable, Equatable {
     case notSetUp
     /// The provider would not accept the key, or the key may not use the model.
     case keyRejected
-    /// Too many requests, or the account's allowance or credit is used up.
+    /// Too many requests, or the account's allowance for now is used up.
     case limitReached
+    /// The account has no credit left, or has reached its spending limit.
+    case outOfCredit
     /// The provider does not have the model asked for.
     case modelNotFound
     /// The provider itself failed or is overloaded.

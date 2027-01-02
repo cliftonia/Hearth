@@ -96,6 +96,8 @@ extension CloudFailureKind {
             Strings.cloudFailureKeyRejected
         case .limitReached:
             Strings.cloudFailureLimitReached
+        case .outOfCredit:
+            Strings.cloudFailureOutOfCredit
         case .modelNotFound:
             Strings.cloudFailureModelNotFound
         case .providerTrouble:
@@ -112,7 +114,7 @@ extension CloudFailureKind {
     /// Whether trying again might work without anything being changed first.
     var isWorthRetrying: Bool {
         switch self {
-        case .limitReached, .providerTrouble, .unreachable, .keyUnreadable:
+        case .limitReached, .outOfCredit, .providerTrouble, .unreachable, .keyUnreadable:
             true
         case .notSetUp, .keyRejected, .modelNotFound, .addressRefused:
             false

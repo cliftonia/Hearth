@@ -146,6 +146,65 @@ struct OpenAIChatServiceTests {
         }
     }
 
+    @Test(arguments: [
+        ("insufficient_quota", "insufficient_quota", 402), ("insufficient_quota", "credit_balance_exhausted", 402),
+        ("insufficient_quota", "project_spend_limit_exceeded", 402), ("requests", "rate_limit_exceeded", 429), ("rate_limit_error", "slow_down", 429)
+    ])
+    func `an account out of credit is told apart from one that asks too often`(type: String, code: String, status: Int) async throws {
+        let message = #"{"error":{"message":"No","type":"\#(type)","param":null,"code":"\#(code)"}}"#
+        let subject = makeTestSubject(ProviderStandIn.Answer(status: 429, pieces: [message]))
+
+        await #expect(throws: HTTPError.status(code: status, body: "No")) {
+            try await collected(subject.streamChat(endpoint: try endpoint(), request: request))
+        }
+    }
+
+    private func events(_ pieces: String...) async throws -> [OpenAIResponsesEventDTO] {
+        let subject = makeTestSubject(ProviderStandIn.Answer(pieces: pieces.map { "data: \($0)\n\n" }))
+        let body = OpenAIResponsesRequestDTO(model: "gpt-x", input: [
+            OpenAIResponsesMessageDTO(role: "user", text: "What is this?", imagesBase64: ["QUJD"])
+        ], tools: [OpenAIResponsesToolDTO(from: .webSearch)])
+        var events: [OpenAIResponsesEventDTO] = []
+        for try await event in subject.streamResponse(endpoint: try endpoint(), request: body) {
+            events.append(event)
+        }
+        return events
+    }
+
+    @Test func `a reply through the Responses API is asked for unkept, with its tools, and read event by event`() async throws {
+        let read = try await events(
+            #"{"type":"response.output_text.delta","delta":"Hi"}"#,
+            #"{"type":"response.output_item.done","item":{"type":"function_call","name":"web_search","arguments":"{}"}}"#,
+            #"{"type":"response.odd","delta":{"x":1},"item":4}"#,
+            #"{"type":"response.completed","response":{"error":null,"usage":{"input_tokens":9,"output_tokens":2}}}"#
+        )
+
+        let asked = try #require(ProviderStandIn.state(host: Self.host).asked.first)
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(ProviderStandIn.body(host: Self.host).utf8)) as? [String: Any])
+        let parts = try #require((json["input"] as? [[String: Any]])?.first?["content"] as? [[String: Any]])
+        let tool = try #require((json["tools"] as? [[String: Any]])?.first)
+        #expect(asked.url?.path == "/v1/responses")
+        #expect(json["store"] as? Bool == false && json["stream"] as? Bool == true)
+        #expect(parts.map { $0["type"] as? String } == ["input_text", "input_image"])
+        #expect(parts.last?["image_url"] as? String == "data:image/jpeg;base64,QUJD")
+        #expect(tool["name"] as? String == "web_search" && tool["strict"] as? Bool == false && tool["parameters"] != nil)
+        #expect(read.map(\.delta) == ["Hi", nil, nil, nil])
+        #expect(read[1].item == OpenAIResponsesItemDTO(type: "function_call", name: "web_search", arguments: "{}"))
+        #expect(read.last?.response?.usage == OpenAIResponsesUsageDTO(inputTokens: 9, outputTokens: 2))
+    }
+
+    @Test func `a failure in the middle of a Responses reply is thrown as what it stands for`() async throws {
+        await #expect(throws: HTTPError.status(code: 402, body: "No")) {
+            try await events(#"{"type":"response.failed","response":{"error":{"code":"insufficient_quota","message":"No"}}}"#)
+        }
+        await #expect(throws: HTTPError.status(code: 429, body: "Slow")) {
+            try await events(#"{"type":"error","code":"rate_limit_exceeded","message":"Slow"}"#)
+        }
+        await #expect(throws: HTTPError.server(message: "Odd")) {
+            try await events(#"{"type":"error","error":{"code":"odd","message":"Odd"}}"#)
+        }
+    }
+
     @Test func `stopping a reply being written stops the request`() async throws {
         let subject = makeTestSubject(ProviderStandIn.Answer(pieces: [#"data: {"choices":[{"delta":{"content":"Hel"}}]}"# + "\n\n"], holdsOpen: true))
         let stream = subject.streamChat(endpoint: try endpoint(), request: request)

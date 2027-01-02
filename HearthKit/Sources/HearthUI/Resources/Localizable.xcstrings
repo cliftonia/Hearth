@@ -793,6 +793,17 @@
         }
       }
     },
+    "cloudFailure.outOfCredit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No API credit left, or spending limit reached. Add credit on the provider's website; a ChatGPT subscription does not count."
+          }
+        }
+      }
+    },
     "cloudFailure.providerTrouble": {
       "extractionState": "manual",
       "localizations": {

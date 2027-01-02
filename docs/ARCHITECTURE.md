@@ -320,7 +320,8 @@ chat carries it, and `ConversationStore.tags` reads the tags in use, each with i
   goes from under a finger. Each change is saved as it is made. At eight tags the field and the rows the chat
   does not carry are disabled. Done, Escape and a swipe down first add a tag that was typed and not entered
   (`closeAction`, `dismissedAction`). Done waits for every change still being saved, and if one cannot be the
-  sheet stays open with what was typed. A sheet
+  sheet stays open with what was typed. A swipe cannot be held back, so a sheet swiped away comes back the same way
+  (`tagsPresenterDidFailAfterDismissal`), unless another sheet has come up since. A sheet
   whose chat has gone, deleted on another device say, closes.
 - **In the chat list** (`SidebarView+Tags`, `SidebarPresenter+Tags`) the tags stand under a heading that folds and
   is remembered as the projects' is (`SidebarFoldKind.tags`), left out while no chat carries a tag and while a
@@ -412,9 +413,16 @@ Gemini, OpenRouter, Anthropic, or any service that speaks the OpenAI chat format
   why the last asking failed. `ModelStore.models` is the server's models followed by the providers'. The lists are
   asked for when the settings open, when the page is pulled and by Test; the chat asks only providers that have not
   answered yet.
-- **What a cloud model is not given.** No tools are offered, so such a model does not search the web or change the
-  memories by itself (the search toggle still searches before a reply, and memories are still read into the
-  prompt). Ollama's own options are not sent. Pictures are still made by the picture server, and scheduled tasks
+- **Tools.** A provider's model known to call tools (`ChatModel.canUseTools`) is offered the same ones as a server's:
+  it searches by itself and keeps memories, under the same rules. Known are OpenAI's, Gemini's and Anthropic's own,
+  and those OpenRouter lists so. The custom provider's are not, and keep the search toggle. OpenAI is asked through
+  its Responses API (`ChatTransport+OpenAIResponses.swift`), since its newest models call no tools through chat
+  completions. A result goes back in plain words as the user's message, saying that the user did not write it
+  (`PromptMessage.forCloud`), and not as each provider's own signed form of call and result.
+- **Effort.** OpenRouter's and Anthropic's lists say which models think. OpenAI's and Gemini's do not, so
+  `CloudEffort` knows them by name, and which levels each family takes: one it lacks is refused. Off is sent as
+  `none` where a model can stop, and as the least level it has where it cannot.
+- **What a cloud model is not given.** Ollama's own options are not sent. Pictures are still made by the picture server, and scheduled tasks
   still run on the hub with the server's models.
 - **What a cloud model is given** is everything a reply is built from: the messages, the instructions, the
   profile, the memories, the persona, attached files and pictures, a project's files, search results and research

@@ -13,19 +13,32 @@ public struct OpenAIChatRequestDTO: Encodable, Sendable, Equatable {
     public let streamOptions: OpenAIStreamOptionsDTO?
     /// OpenRouter's way of saying how hard a model should think. Left out for services that do not have it.
     public let reasoning: OpenAIReasoningDTO?
+    /// Gemini's way of saying the same.
+    public let reasoningEffort: String?
+    /// The tools offered, in the form Ollama took from this format.
+    public let tools: [OllamaToolDTO]?
 
     enum CodingKeys: String, CodingKey {
-        case model, messages, stream, reasoning
+        case model, messages, stream, reasoning, tools
         case streamOptions = "stream_options"
+        case reasoningEffort = "reasoning_effort"
     }
 
     /// A reply is always asked for as a stream, with its token counts in the last piece.
-    public init(model: String, messages: [OpenAIMessageDTO], reasoning: OpenAIReasoningDTO? = nil) {
+    public init(
+        model: String,
+        messages: [OpenAIMessageDTO],
+        reasoning: OpenAIReasoningDTO? = nil,
+        reasoningEffort: String? = nil,
+        tools: [OllamaToolDTO]? = nil
+    ) {
         self.model = model
         self.messages = messages
         self.stream = true
         self.streamOptions = OpenAIStreamOptionsDTO(includeUsage: true)
         self.reasoning = reasoning
+        self.reasoningEffort = reasoningEffort
+        self.tools = tools
     }
 }
 
@@ -121,16 +134,20 @@ public struct OpenAIDeltaDTO: Decodable, Sendable, Equatable {
     public let content: String?
     /// The thinking, whichever name the service gave it.
     public let reasoning: String?
+    /// Pieces of the tool calls the model is making.
+    public let toolCalls: [OpenAIToolCallPieceDTO]
 
     enum CodingKeys: String, CodingKey {
         case content, reasoning
+        case toolCalls = "tool_calls"
         case reasoningContent = "reasoning_content"
         case reasoningDetails = "reasoning_details"
     }
 
-    public init(content: String? = nil, reasoning: String? = nil) {
+    public init(content: String? = nil, reasoning: String? = nil, toolCalls: [OpenAIToolCallPieceDTO] = []) {
         self.content = content
         self.reasoning = reasoning
+        self.toolCalls = toolCalls
     }
 
     /// Each field is read if it is text and passed over if it is anything else, so that a service's own way with
@@ -144,6 +161,22 @@ public struct OpenAIDeltaDTO: Decodable, Sendable, Equatable {
         let details = (try? container.decode([OpenAIReasoningDetailDTO].self, forKey: .reasoningDetails)) ?? []
         let detailed = details.compactMap(\.text).joined()
         reasoning = plain ?? (detailed.isEmpty ? nil : detailed)
+        toolCalls = (try? container.decode([OpenAIToolCallPieceDTO].self, forKey: .toolCalls)) ?? []
+    }
+}
+
+/// A piece of a tool call. The first names the tool, and it and those after it each add to the arguments, which are
+/// JSON written as text.
+public struct OpenAIToolCallPieceDTO: Decodable, Sendable, Equatable {
+    public struct FunctionDTO: Decodable, Sendable, Equatable {
+        public let name: String?
+        public let arguments: String?
+    }
+
+    public let function: FunctionDTO?
+
+    public init(name: String?, arguments: String?) {
+        function = FunctionDTO(name: name, arguments: arguments)
     }
 }
 
