@@ -26,8 +26,10 @@ extension ChatPresenter {
     }
 
     /// The user does not agree: what was waiting is given up, and the message is still in the composer.
+    /// So it is when the chat or the message changes while the question stands: only what was seen may be sent.
     func refuseConsentAction() {
         actionAwaitingConsent = nil
+        viewModel.isAskingConsent = false
     }
 
     /// Whom the chat would go to, by the name it has elsewhere in the app.

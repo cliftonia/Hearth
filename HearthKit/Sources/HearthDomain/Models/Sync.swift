@@ -147,7 +147,7 @@ public struct SyncSettings: Codable, Sendable, Hashable {
         self.isEnabled = isEnabled
     }
 
-    /// The hub's address in usable form; `nil` when it is blank or not an address. It is read as the servers' addresses are.
+    /// The hub's address in usable form; `nil` when it is blank or not an address. A bare host is HTTPS: a token goes there.
     public var hubURL: URL? { ServerSettings.url(from: hubAddress) }
 
     /// Whether sync runs: it is switched on and has a usable hub address.

@@ -19,6 +19,12 @@ struct ServerSettingsTests {
         #expect(ServerSettings(ollamaAddress: address).ollamaURL?.absoluteString == expected)
     }
 
+    @Test func `an address a key or token goes to is HTTPS unless plain HTTP is typed`() {
+        #expect(SyncSettings(hubAddress: "192.168.1.20:8765").hubURL?.absoluteString == "https://192.168.1.20:8765")
+        #expect(CustomProvider(name: "Mine", address: "192.168.1.20:1234").url?.absoluteString == "https://192.168.1.20:1234")
+        #expect(SyncSettings(hubAddress: "http://192.168.1.20:8765").hubURL?.absoluteString == "http://192.168.1.20:8765")
+    }
+
     @Test(arguments: ["", "   ", "https://"])
     func `an address with no host is no address`(address: String) {
         #expect(ServerSettings(ollamaAddress: address).ollamaURL == nil)

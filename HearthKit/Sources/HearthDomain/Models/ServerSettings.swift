@@ -151,10 +151,10 @@ public struct ServerSettings: Hashable, Codable, Sendable {
     }
 
     /// The chat server's address in usable form; `nil` when it is blank or not an address. Likewise the two below.
-    public var ollamaURL: URL? { Self.url(from: ollamaAddress) }
-    public var searchURL: URL? { Self.url(from: searchAddress) }
-    public var speechURL: URL? { Self.url(from: speechAddress) }
-    public var imageURL: URL? { Self.url(from: imageAddress) }
+    public var ollamaURL: URL? { Self.url(from: ollamaAddress, isPlainAtHome: true) }
+    public var searchURL: URL? { Self.url(from: searchAddress, isPlainAtHome: true) }
+    public var speechURL: URL? { Self.url(from: speechAddress, isPlainAtHome: true) }
+    public var imageURL: URL? { Self.url(from: imageAddress, isPlainAtHome: true) }
 
     /// The host of the chat server, for display.
     public var ollamaHost: String? { ollamaURL?.host() }
@@ -232,9 +232,11 @@ public struct ServerSettings: Hashable, Codable, Sendable {
         isMemoryEnabled && !conversation.isPrivate
     }
 
-    /// Accepts an address typed with or without a scheme. Without one, a machine on the user's own network is taken
-    /// to be HTTP, since it seldom has a certificate, and anything else HTTPS. So is a tailnet name, which can have one.
-    static func url(from address: String) -> URL? {
+    /// Accepts an address typed with or without a scheme; without one it is taken to be HTTPS.
+    ///
+    /// - Parameter isPlainAtHome: Takes a machine on the user's own network to be HTTP instead, since it seldom has a
+    ///   certificate. A tailnet name can have one. Never for an address that a key or a token is sent to.
+    static func url(from address: String, isPlainAtHome: Bool = false) -> URL? {
         let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return nil
@@ -245,7 +247,7 @@ public struct ServerSettings: Hashable, Codable, Sendable {
         guard let url = URL(string: "https://" + trimmed), let host = url.host()?.lowercased() else {
             return nil
         }
-        let isPlain = !host.hasSuffix(".ts.net") && URL(string: "http://" + trimmed).map(CloudAddressPolicy.verdict(for:)) == .plainLocal
+        let isPlain = isPlainAtHome && !host.hasSuffix(".ts.net") && URL(string: "http://" + trimmed).map(CloudAddressPolicy.verdict(for:)) == .plainLocal
         return isPlain ? URL(string: "http://" + trimmed) : url
     }
 }

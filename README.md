@@ -148,6 +148,7 @@ address empty and the app asks for it; every address can be changed later in Set
 iOS allows plain `http://` only to hosts on the local network and, in this app, to `*.ts.net` names (Tailscale
 already encrypts that traffic). Anything else must be `https://`. An address typed without either is
 taken to be `http://` for a machine on your own network, such as `192.168.1.20:11434`, and `https://` otherwise.
+The sync hub and a custom cloud provider are always taken to be `https://`, since a key or token is sent to them.
 Address a tailnet machine by its MagicDNS name, not by its IP address.
 
 | Service | Example | On the server |

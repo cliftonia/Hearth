@@ -230,6 +230,7 @@ final class ChatPresenter {
     ///
     /// What was being written stays with the chat it was written in, and comes back when that chat is opened again.
     private func show(_ conversation: Conversation) async {
+        refuseConsentAction()
         await stopAction()
         await stopSpeaking()
         keepDraftOfOpenChat()

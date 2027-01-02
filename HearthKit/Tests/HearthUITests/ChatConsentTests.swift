@@ -64,6 +64,20 @@ struct ChatConsentTests {
         #expect(recorder.voiceRequestCount == 1)
     }
 
+    @Test func `what is shared into the message, or another chat, takes the question back`() async {
+        let subject = await makeTestSubject(model: Self.cloud)
+
+        await subject.sendAction()
+        subject.receiveSharedAction(SharedContent(text: "Shared"))
+        await subject.giveConsentAction()
+        #expect(!subject.viewModel.isAskingConsent && subject.viewModel.draft == "Hello\nShared")
+
+        await subject.sendAction()
+        await subject.newChatAction()
+        await subject.giveConsentAction()
+        #expect(!subject.viewModel.isAskingConsent && subject.viewModel.conversation.messages.isEmpty)
+    }
+
     @Test func `refusing keeps the message in the composer, and the next send asks again`() async {
         let subject = await makeTestSubject(model: Self.cloud)
 
