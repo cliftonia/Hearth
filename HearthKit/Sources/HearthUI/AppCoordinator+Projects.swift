@@ -27,6 +27,14 @@ extension AppCoordinator: TagsPresenterDelegate {
             router.projectSheet = nil
         }
     }
+
+    func tagsPresenterDidFailAfterDismissal(_ presenter: TagsPresenter) {
+        // The sheet as it was left, with what was typed and the word that it was not saved. It never takes the
+        // place of another that has come up since.
+        if router.projectSheet == nil {
+            router.projectSheet = .tags
+        }
+    }
 }
 
 // MARK: - ProjectPickerPresenterDelegate

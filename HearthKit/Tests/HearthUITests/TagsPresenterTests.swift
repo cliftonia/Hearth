@@ -10,9 +10,14 @@ struct TagsPresenterTests {
     @MainActor
     final class Closer: TagsPresenterDelegate {
         private(set) var isClosed = false
+        private(set) var isAskedBack = false
 
         func tagsPresenterDidFinish(_ presenter: TagsPresenter) {
             isClosed = true
+        }
+
+        func tagsPresenterDidFailAfterDismissal(_ presenter: TagsPresenter) {
+            isAskedBack = true
         }
     }
 
@@ -170,6 +175,34 @@ struct TagsPresenterTests {
         #expect(!closer.isClosed && subject.viewModel.isShowingSaveFailure)
         #expect(subject.viewModel.draft == "seeds")
         #expect(store.conversation(for: Self.garden.id)?.tags == ["to do", "Plants"])
+    }
+
+    @Test(arguments: [true, false])
+    func `a sheet swiped away comes back only when the tag typed could not be saved`(failsWrites: Bool) async throws {
+        let (subject, _) = try await makeTestSubject(failsWrites: failsWrites)
+        let closer = Closer()
+        subject.delegate = closer
+
+        subject.viewModel.draft = "seeds"
+        await subject.dismissedAction()
+
+        #expect(closer.isAskedBack == failsWrites)
+        #expect(subject.viewModel.isShowingSaveFailure == failsWrites)
+        #expect(subject.viewModel.draft.isEmpty != failsWrites)
+    }
+
+    @Test func `a sheet swiped away while a tick is being saved comes back if it could not be`() async throws {
+        let (subject, _) = try await makeTestSubject(failsWrites: true)
+        let closer = Closer()
+        subject.delegate = closer
+
+        let row = try #require(subject.rows.first)
+        async let toggled: Void = subject.toggleAction(row)
+        await Task.yield()
+        await subject.dismissedAction()
+        await toggled
+
+        #expect(closer.isAskedBack)
     }
 
     @Test func `the sheet closes once its chat has gone, and changes nothing`() async throws {

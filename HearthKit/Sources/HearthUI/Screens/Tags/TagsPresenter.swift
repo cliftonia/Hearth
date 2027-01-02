@@ -3,10 +3,12 @@ import HearthCore
 import HearthDomain
 import os
 
-/// What the tags sheet tells the coordinator: that it should close.
+/// What the tags sheet tells the coordinator: that it should close, or come back.
 @MainActor
 protocol TagsPresenterDelegate: AnyObject {
     func tagsPresenterDidFinish(_ presenter: TagsPresenter)
+    /// The sheet was put away by a swipe and a change could not be saved: it should be shown again, to say so.
+    func tagsPresenterDidFailAfterDismissal(_ presenter: TagsPresenter)
 }
 
 /// Adds tags to one chat and takes them from it. Every change is saved as it is made; there is nothing to confirm.
@@ -176,11 +178,7 @@ final class TagsPresenter {
             return
         }
         closingOpening = opening
-        let isSaved = if let pending = submitAction() {
-            await addAction(pending)
-        } else {
-            await lastChange?.value ?? true
-        }
+        let isSaved = await finishSaving()
         guard opening == openings else {
             return
         }
@@ -190,11 +188,24 @@ final class TagsPresenter {
         }
     }
 
-    /// The sheet has been put away by a swipe: a tag typed but not yet entered is added all the same.
+    /// The sheet has been put away by a swipe: a tag typed but not yet entered is added all the same. If that, or a
+    /// change still being saved, cannot be saved the sheet is asked back, unless it has been opened again since.
     func dismissedAction() async {
-        if let pending = submitAction() {
-            await addAction(pending)
+        let opening = openings
+        let isSaved = await finishSaving()
+        if !isSaved, opening == openings {
+            delegate?.tagsPresenterDidFailAfterDismissal(self)
         }
+    }
+
+    /// Adds a tag typed but not yet entered, and waits for every change still being saved.
+    ///
+    /// - Returns: Whether all of them were saved.
+    private func finishSaving() async -> Bool {
+        if let pending = submitAction() {
+            return await addAction(pending)
+        }
+        return await lastChange?.value ?? true
     }
 
     /// The chats have changed, as the view tells: a sheet whose chat has gone closes.
