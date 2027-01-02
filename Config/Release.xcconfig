@@ -1,0 +1,11 @@
+// A release, which is the version for the store. It is built like any other (Base.xcconfig, then Local.xcconfig), but
+// starts with no addresses and no model: those of whoever builds it are private. Tools/check_release.py sees to it.
+
+#include "Base.xcconfig"
+
+HEARTH_OLLAMA_ADDRESS =
+HEARTH_SEARCH_ADDRESS =
+HEARTH_SPEECH_ADDRESS =
+HEARTH_IMAGE_ADDRESS =
+HEARTH_HUB_ADDRESS =
+HEARTH_DEFAULT_MODEL =

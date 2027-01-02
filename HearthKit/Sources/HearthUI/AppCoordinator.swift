@@ -249,7 +249,7 @@ public final class AppCoordinator {
             return
         }
         router.closeOverlays()
-        router.isVoicePresented = true
+        chatPresenter.voiceAction()
     }
 
     /// The settings sheet has gone, by Close or by a swipe: what was being typed in it is kept.

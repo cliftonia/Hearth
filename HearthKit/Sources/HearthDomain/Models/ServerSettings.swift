@@ -1,4 +1,5 @@
 import Foundation
+import HearthData
 
 /// Whether the app follows the phone's light or dark appearance, or keeps to one.
 public enum AppearanceKind: String, Codable, Sendable, CaseIterable {
@@ -231,16 +232,20 @@ public struct ServerSettings: Hashable, Codable, Sendable {
         isMemoryEnabled && !conversation.isPrivate
     }
 
-    /// Accepts an address typed with or without a scheme; a bare host is taken to be HTTPS.
+    /// Accepts an address typed with or without a scheme. Without one, a machine on the user's own network is taken
+    /// to be HTTP, since it seldom has a certificate, and anything else HTTPS. So is a tailnet name, which can have one.
     static func url(from address: String) -> URL? {
         let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return nil
         }
-        let withScheme = trimmed.contains("://") ? trimmed : "https://" + trimmed
-        guard let url = URL(string: withScheme), url.host() != nil else {
+        guard !trimmed.contains("://") else {
+            return URL(string: trimmed).flatMap { $0.host() == nil ? nil : $0 }
+        }
+        guard let url = URL(string: "https://" + trimmed), let host = url.host()?.lowercased() else {
             return nil
         }
-        return url
+        let isPlain = !host.hasSuffix(".ts.net") && URL(string: "http://" + trimmed).map(CloudAddressPolicy.verdict(for:)) == .plainLocal
+        return isPlain ? URL(string: "http://" + trimmed) : url
     }
 }

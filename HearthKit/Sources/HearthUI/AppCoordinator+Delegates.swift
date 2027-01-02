@@ -30,7 +30,10 @@ extension AppCoordinator: ChatPresenterDelegate {
         router.isVoicePresented = true
     }
 
-    func chatPresenterDidRequestSettings(_ presenter: ChatPresenter) {
+    func chatPresenterDidRequestSettings(_ presenter: ChatPresenter, page: SettingsPageKind?) {
+        if let page {
+            settingsPresenter.showPage(page)
+        }
         router.isSettingsPresented = true
     }
 

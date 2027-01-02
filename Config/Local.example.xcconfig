@@ -10,3 +10,6 @@ HEARTH_SEARCH_ADDRESS = https:/$()/my-server.example.ts.net:8888
 HEARTH_SPEECH_ADDRESS = http:/$()/my-server.example.ts.net:8880
 HEARTH_IMAGE_ADDRESS = http:/$()/my-server.example.ts.net:8188
 HEARTH_HUB_ADDRESS = https:/$()/my-server.example.ts.net:8765
+
+// Where your privacy policy is published. The stores ask for one.
+HEARTH_PRIVACY_POLICY_URL = https:/$()/example.com/hearth/privacy

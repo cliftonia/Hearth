@@ -40,7 +40,8 @@ struct ChatView: View {
                     isServerConfigured: presenter.isServerConfigured,
                     greeting: presenter.greeting,
                     isPrivate: viewModel.conversation.isPrivate,
-                    settingsAction: presenter.settingsAction
+                    settingsAction: presenter.settingsAction,
+                    cloudProvidersAction: presenter.cloudProvidersAction
                 )
                     .opacity(viewModel.conversation.messages.isEmpty ? 1 : 0)
                     .allowsHitTesting(viewModel.conversation.messages.isEmpty)
@@ -80,6 +81,12 @@ struct ChatView: View {
             Button(Strings.cancel, role: .cancel) {}
         } message: {
             Text(presenter.deleteChatDetail)
+        }
+        .alert(Strings.consentTitle(recipient: presenter.consentRecipientName), isPresented: Bindable(viewModel).isAskingConsent) {
+            Button(Strings.consentAllow) { Task { await presenter.giveConsentAction() } }
+            Button(Strings.consentRefuse, role: .cancel, action: presenter.refuseConsentAction)
+        } message: {
+            Text(Strings.consentMessage(recipient: presenter.consentRecipientName))
         }
         // On a Mac the model picker is a popover that hangs from the model chip, so no sheet is presented for it.
         .sheet(isPresented: MacWindow.isUsed ? .constant(false) : Bindable(viewModel).isModelPickerPresented) {

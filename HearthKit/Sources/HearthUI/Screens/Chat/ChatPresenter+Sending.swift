@@ -16,7 +16,10 @@ extension ChatPresenter {
         }
         // Checked before anything is cleared, so that what was written is still there once a model can be chosen.
         guard viewModel.isPictureMode || viewModel.selectedModel != nil else {
-            showError(ErrorViewConfiguration(from: ChatError.noModelSelected))
+            showNoModelError()
+            return
+        }
+        if !viewModel.isPictureMode, let model = viewModel.selectedModel, asksConsent(for: model, before: { [weak self] in await self?.sendAction() }) {
             return
         }
         let text = viewModel.draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,7 +50,7 @@ extension ChatPresenter {
     /// is being written, is stopped first and what arrived of it kept.
     func submit(_ message: Message, style: ReplyStyle = .chat, onDelta: (@MainActor (String) -> Void)? = nil) async {
         guard let model = viewModel.selectedModel else {
-            showError(ErrorViewConfiguration(from: ChatError.noModelSelected))
+            showNoModelError()
             return
         }
         await stopAction()
@@ -71,6 +74,17 @@ extension ChatPresenter {
             summariseIfLong(model: model)
             await suggestFollowUps(model: model)
         }
+    }
+
+    /// Says why there is no model to send to: none is chosen, or the server was reached and has none.
+    func showNoModelError() {
+        showError(noModelsError ?? ErrorViewConfiguration(from: ChatError.noModelSelected))
+    }
+
+    /// What to say when the server was reached and has no models, and no provider has any either; `nil` otherwise.
+    var noModelsError: ErrorViewConfiguration? {
+        let isServerEmpty = models.isEmpty && dependencies.modelStore.reachability == .reachable
+        return isServerEmpty ? ErrorViewConfiguration(message: Strings.errorNoModelsOnServer) : nil
     }
 
     /// Stops a reply on its way, and with it any reading of that reply aloud.
@@ -102,6 +116,15 @@ extension ChatPresenter {
         await regenerateAction()
     }
 
+    /// Goes on with asking again, once the user has agreed to where the model is.
+    private func askAgainAction(_ other: ChatModel?) async {
+        if let other {
+            await askAnotherModelAction(other)
+        } else {
+            await regenerateAction()
+        }
+    }
+
     /// Asks for another reply to the same message. The last reply is kept behind the new one as an earlier version.
     ///
     /// - Parameter other: A model to ask in place of the chat's own, which stays chosen (`askAnotherModelAction`).
@@ -123,6 +146,9 @@ extension ChatPresenter {
             viewModel.conversation = viewModel.conversation.updating(messages: Array(messages.dropLast()))
             await submitPicture(asked, replacing: previous)
             await restore(previous, in: id)
+            return
+        }
+        if asksConsent(for: model, before: { [weak self] in await self?.askAgainAction(other) }) {
             return
         }
         viewModel.conversation = viewModel.conversation.updating(messages: messages)

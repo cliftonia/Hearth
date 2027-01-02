@@ -16,4 +16,7 @@ HEARTH_HUB_ADDRESS =
 // The model the app starts with, by its name on the server. Left empty, the first model is used.
 HEARTH_DEFAULT_MODEL =
 
+// Where the privacy policy can be read, shown in Settings. Left empty, Settings has no such row.
+HEARTH_PRIVACY_POLICY_URL =
+
 #include? "Local.xcconfig"

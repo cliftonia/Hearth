@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// What an empty chat shows: an invitation to talk, or, with no server set, the way to Settings.
+/// What an empty chat shows: an invitation to talk, or, with nothing to chat with, the ways to set something up: a
+/// server of the user's own, or a key for a cloud provider, either of which is enough.
 ///
 /// On a Mac the mark and the words share one line.
 struct EmptyChatSection: View {
@@ -14,6 +15,7 @@ struct EmptyChatSection: View {
     let greeting: String
     let isPrivate: Bool
     let settingsAction: () -> Void
+    let cloudProvidersAction: () -> Void
 
     var body: some View {
         // With little room, as above a keyboard on a short screen, it sheds the mark and then the detail rather than
@@ -63,6 +65,14 @@ struct EmptyChatSection: View {
                     .padding(.vertical, HearthSpacing.s10)
                     .background(HearthColor.pine, in: Capsule())
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Strings.openSettings)
+                Button(Strings.connectCloud, action: cloudProvidersAction)
+                    .font(.hearth(.subheadline).weight(.medium))
+                    .foregroundStyle(HearthColor.pine)
+                    .frame(minHeight: HearthSize.minimumHitTarget)
+                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Strings.connectCloud)
             }
         }
         .padding(padding)

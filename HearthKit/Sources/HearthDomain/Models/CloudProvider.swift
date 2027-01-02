@@ -39,7 +39,7 @@ public struct CustomProvider: Codable, Sendable, Equatable {
         self.address = address
     }
 
-    /// The address as a URL; a bare host is taken to be HTTPS.
+    /// The address as a URL, read as the servers' addresses are (`ServerSettings.url(from:)`).
     public var url: URL? {
         ServerSettings.url(from: address)
     }

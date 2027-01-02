@@ -8,7 +8,8 @@ import os
 protocol ChatPresenterDelegate: AnyObject {
     func chatPresenterDidRequestSidebar(_ presenter: ChatPresenter)
     func chatPresenterDidRequestVoice(_ presenter: ChatPresenter)
-    func chatPresenterDidRequestSettings(_ presenter: ChatPresenter)
+    /// Opens the settings, on the given page or on their main list.
+    func chatPresenterDidRequestSettings(_ presenter: ChatPresenter, page: SettingsPageKind?)
     /// A project is to be chosen for the chat.
     func chatPresenter(_ presenter: ChatPresenter, didRequestProjectFor id: Conversation.ID)
     /// A piece of a reply is to be opened in the canvas.
@@ -99,6 +100,8 @@ final class ChatPresenter {
     var learnTasks: [Conversation.ID: Task<Void, Never>] = [:]
     /// The file of the open chat being made to share, kept so that it can be given up when another chat is opened.
     var chatFileTask: Task<Void, Never>?
+    /// What goes on once the user agrees to have the chat sent to a cloud model's service.
+    var actionAwaitingConsent: (@MainActor () async -> Void)?
 
     init(dependencies: Dependencies) {
         self.dependencies = dependencies
@@ -173,7 +176,7 @@ final class ChatPresenter {
                 selectAvailableModel()
                 standIn = before == nil ? viewModel.selectedModel : nil
             }
-            viewModel.error = nil
+            viewModel.error = noModelsError
             isModelRefreshOwed = false
         } catch ChatError.serverNotConfigured {
             // The empty state invites the user to add a server; no error is shown for it.
@@ -273,11 +276,19 @@ final class ChatPresenter {
         delegate?.chatPresenterDidRequestSidebar(self)
     }
 
+    /// What is said is sent as messages are, so the user is asked first here too: a voice conversation has no place to ask.
     func voiceAction() {
+        if let model = viewModel.selectedModel, asksConsent(for: model, before: { [weak self] in self?.voiceAction() }) {
+            return
+        }
         delegate?.chatPresenterDidRequestVoice(self)
     }
 
     func settingsAction() {
-        delegate?.chatPresenterDidRequestSettings(self)
+        delegate?.chatPresenterDidRequestSettings(self, page: nil)
+    }
+
+    func cloudProvidersAction() {
+        delegate?.chatPresenterDidRequestSettings(self, page: .cloudProviders)
     }
 }

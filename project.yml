@@ -6,7 +6,8 @@ options:
   createIntermediateGroups: true
 configFiles:
   Debug: Config/Base.xcconfig
-  Release: Config/Base.xcconfig
+  # The version for the store: no address and no model of whoever built it.
+  Release: Config/Release.xcconfig
 packages:
   HearthKit:
     path: HearthKit
@@ -26,6 +27,13 @@ targets:
       # The watch app rides inside the iPhone app, and is installed on the watch paired with it.
       - target: HearthWatch
         platformFilter: iOS
+    postBuildScripts:
+      - name: Check that a release holds nothing private
+        script: |
+          if [ "$CONFIGURATION" = Release ]; then python3 "$SRCROOT/Tools/check_release.py" "$TARGET_BUILD_DIR/$WRAPPER_NAME"; fi
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(HEARTH_BUNDLE_ID)
@@ -70,7 +78,9 @@ targets:
         # The camera is on only while a photo is being taken for a message, or while it is turned on in a voice conversation.
         NSCameraUsageDescription: >-
           Hearth uses the camera when you take a photo to attach to a message, and only while you turn the camera on
-          in a voice conversation. Pictures go to your own server.
+          in a voice conversation. Pictures go to the AI model you choose, on your own server or with a cloud provider.
+        # Asked by the system the first time the app reaches for a server at home.
+        NSLocalNetworkUsageDescription: Hearth connects to the AI server you run on your own network.
         NSMicrophoneUsageDescription: Hearth listens when you dictate a message or hold a voice conversation.
         NSSpeechRecognitionUsageDescription: Hearth turns what you say into text for your message.
         NSAppTransportSecurity:
@@ -85,6 +95,7 @@ targets:
         HearthDefaultImageAddress: $(HEARTH_IMAGE_ADDRESS)
         HearthDefaultHubAddress: $(HEARTH_HUB_ADDRESS)
         HearthDefaultModel: $(HEARTH_DEFAULT_MODEL)
+        HearthPrivacyPolicyURL: $(HEARTH_PRIVACY_POLICY_URL)
         HearthAppGroup: $(HEARTH_APP_GROUP)
         # A background refresh runs one sync now and then, so that the answers to scheduled tasks arrive while the
         # app is away (BackgroundRefresh in HearthUI). The identifier is the bundle identifier with `.sync` after it.

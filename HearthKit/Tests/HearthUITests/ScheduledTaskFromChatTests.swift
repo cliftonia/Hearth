@@ -87,10 +87,14 @@ struct ChatScheduleTaskTests {
     @MainActor
     final class Recorder: ChatPresenterDelegate {
         private(set) var prompts: [String] = []
+        private(set) var voiceRequestCount = 0
 
         func chatPresenterDidRequestSidebar(_ presenter: ChatPresenter) {}
-        func chatPresenterDidRequestVoice(_ presenter: ChatPresenter) {}
-        func chatPresenterDidRequestSettings(_ presenter: ChatPresenter) {}
+        func chatPresenterDidRequestVoice(_ presenter: ChatPresenter) {
+            voiceRequestCount += 1
+        }
+
+        func chatPresenterDidRequestSettings(_ presenter: ChatPresenter, page: SettingsPageKind?) {}
         func chatPresenter(_ presenter: ChatPresenter, didRequestProjectFor id: Conversation.ID) {}
         func chatPresenter(_ presenter: ChatPresenter, didRequestCanvasFor reference: CanvasReference) {}
         func chatPresenterDidRequestNewProject(_ presenter: ChatPresenter) {}

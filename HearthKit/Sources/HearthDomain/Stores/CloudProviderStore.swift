@@ -105,6 +105,16 @@ public final class CloudProviderStore {
         CloudProviderKind.allCases.contains(where: isSetUp)
     }
 
+    /// Who must be agreed to before the model is sent anything; `nil` when nobody must, or they have been already.
+    public func consentNeeded(for model: ChatModel) -> CloudRecipientKind? {
+        CloudRecipientKind(of: model).flatMap { provider.consent.isGiven($0) ? nil : $0 }
+    }
+
+    /// The user agrees to have chats sent to the recipient, until its key is removed or everything is erased.
+    public func allow(_ recipient: CloudRecipientKind) {
+        provider.consent.give(recipient)
+    }
+
     /// Asks every provider that is set up for its models, all at once.
     ///
     /// - Parameter onlyMissing: Leaves alone the providers that have answered already, as when the chat asks:
@@ -163,6 +173,7 @@ public final class CloudProviderStore {
     /// Forgets the provider's key and its models. A failure to forget it is thrown.
     public func removeKey(for kind: CloudProviderKind) throws {
         try provider.keys.remove(kind)
+        provider.consent.withdraw(.provider(kind))
         forget(kind)
     }
 
@@ -194,6 +205,8 @@ public final class CloudProviderStore {
         let previous = custom?.url
         if previous == nil || previous?.host() != url.host() || previous?.scheme != url.scheme || previous?.port != url.port {
             try provider.keys.remove(.custom)
+            // What was agreed to was the old address.
+            provider.consent.withdraw(.provider(.custom))
             statuses[.custom]?.keyHint = nil
         }
         if let typed {
@@ -210,6 +223,7 @@ public final class CloudProviderStore {
     /// Forgets the custom provider: its name, its address, its key and its models.
     public func removeCustom() throws {
         try provider.keys.remove(.custom)
+        provider.consent.withdraw(.provider(.custom))
         provider.saveCustom(nil)
         custom = nil
         forget(.custom)
@@ -218,6 +232,7 @@ public final class CloudProviderStore {
     /// Forgets every key and the custom provider, as when everything is erased. Whatever can be forgotten is, even
     /// if a key cannot; that failure is thrown afterwards.
     public func reset() throws {
+        provider.consent.withdrawAll()
         provider.saveCustom(nil)
         custom = nil
         defer { CloudProviderKind.allCases.forEach(forget) }

@@ -14,19 +14,23 @@ public struct CloudProviderDataProvider: Sendable {
     public let transport: @Sendable (CloudProviderKind) -> ChatTransport
     /// Tells whether the keys in the vault were saved by this install of the app.
     public let install: CloudInstallMarker
+    /// Whom the user has agreed to have chats sent to.
+    public let consent: CloudConsent
 
     public init(
         keys: CloudKeyVault,
         loadCustom: @escaping @Sendable () -> CustomProvider?,
         saveCustom: @escaping @Sendable (CustomProvider?) -> Void,
         transport: @escaping @Sendable (CloudProviderKind) -> ChatTransport,
-        install: CloudInstallMarker = .settled
+        install: CloudInstallMarker = .settled,
+        consent: CloudConsent = .inMemory()
     ) {
         self.keys = keys
         self.loadCustom = loadCustom
         self.saveCustom = saveCustom
         self.transport = transport
         self.install = install
+        self.consent = consent
     }
 
     /// Where the provider is reached and the key it is sent. Thrown as `ChatError.cloud` when the provider is not
@@ -105,7 +109,8 @@ public extension CloudProviderDataProvider {
                 }
             },
             transport: { transports[$0] ?? .openAICompatible($0) },
-            install: .live()
+            install: .live(),
+            consent: .live()
         )
     }
 

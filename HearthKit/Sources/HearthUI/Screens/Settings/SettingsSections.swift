@@ -84,6 +84,11 @@ struct SettingsAppearancePrivacySection: View {
                 .font(.hearth(.body))
                 .onChange(of: viewModel.isLockEnabled) { Task { await presenter.lockAction() } }
                 .accessibilityLabel(viewModel.unlockWording.requireTitle)
+            if let url = PrivacyPolicy.url {
+                Link(Strings.privacyPolicy, destination: url)
+                    .font(.hearth(.body))
+                    .accessibilityLabel(Strings.privacyPolicy)
+            }
         } header: {
             SettingsSectionHeader(title: Strings.settingsAppearancePrivacy)
         } footer: {

@@ -75,6 +75,9 @@ extension ChatPresenter {
         guard !viewModel.isStreaming else {
             return
         }
+        if let model = viewModel.selectedModel, asksConsent(for: model, before: { [weak self] in await self?.followUpAction(question) }) {
+            return
+        }
         // While research is chosen for the chat, a suggested question is researched like a typed one.
         if isResearchChosen {
             await submitResearch(Message(role: .user, text: question))

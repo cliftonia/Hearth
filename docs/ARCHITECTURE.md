@@ -363,6 +363,21 @@ plan is used, and opens a sheet with the rest.
 - **`UsageWording`** writes moments, shares, money and counts for the sheet, and is pure, so it is tested without a
   screen.
 
+## Searching for news
+
+A search server's news engines are often out of order, and answer with stories years old. So for a question about the
+news `SearchDataProvider.news` asks the news category and, at the same time, the general web for the last week.
+`NewsSelector` keeps only dated stories of the last two weeks that share a word with the question, and takes one from
+each list in turn. Either may fail; the web at any time is asked only when both found nothing.
+
+## A release build
+
+`Release` is built from `Config/Release.xcconfig`, which blanks every server address and the default model whatever
+`Local.xcconfig` holds. The app target's last build phase runs `Tools/check_release.py` on a release: it fails if an
+address or model is set, if a private value from `Local.xcconfig` is found in any file of the app, if there is no
+privacy policy address, or if the app or an extension lacks its `PrivacyInfo.xcprivacy`. A debug build, as installed on
+one's own devices, keeps the addresses.
+
 ## Cloud providers
 
 Beside the user's own server, a model can be reached at a cloud provider with the user's own key: OpenAI, Google
@@ -385,6 +400,12 @@ Gemini, OpenRouter, Anthropic, or any service that speaks the OpenAI chat format
   model chosen at that moment, then the default if it is the server's, then the server's first. With no server
   model, no model is chosen, the usual error shows, and sending says "no model". With no model ever chosen, the
   server's first is taken, and a provider's first only when no chat server is set at all.
+- **Nothing leaves before the user agrees.** `CloudConsent` keeps, on the device only, which recipients
+  (`CloudRecipientKind`: each provider, and the service behind the server's own cloud models) chats may be sent to.
+  `ChatRouter.route` is the one way to any model, and throws `ChatError.consentNeeded` for a recipient not agreed to,
+  whoever asks: a chat, voice, the watch, or a request made beside a chat. The chat asks first (`asksConsent`), before
+  anything is cleared, and goes on with what was asked once the user allows it. It is asked once for each recipient,
+  and again after a key is removed, the custom provider moves, or everything is erased.
 - **The keys** are kept in the Keychain only, one item for each provider (`CloudKeyVault` over `KeychainService`:
   this device only, never synchronised), and held in code as an `APIKey`, which shows nothing of itself when
   printed, described or reflected and cannot be encoded. A key is sent in the provider's own header and nowhere

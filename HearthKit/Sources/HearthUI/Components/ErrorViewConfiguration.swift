@@ -78,6 +78,8 @@ struct ErrorViewConfiguration: Hashable {
             self.init(message: Strings.errorNoModel, retryActionLabel: nil)
         case .unreachable:
             self.init(message: Strings.errorUnreachable)
+        case .consentNeeded:
+            self.init(message: Strings.errorConsentNeeded, retryActionLabel: nil)
         case .server(let message):
             self.init(message: message)
         case .cloud(let failure):

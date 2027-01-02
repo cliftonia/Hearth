@@ -37,15 +37,46 @@ public struct SearchDataProvider: Sendable {
 
 public extension SearchDataProvider {
     /// Backed by a SearXNG server, with pages fetched by the phone itself.
-    static func live(service: SearchService = SearchService(), pages: PageService = PageService()) -> SearchDataProvider {
+    static func live(
+        service: SearchService = SearchService(),
+        pages: PageService = PageService(),
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) -> SearchDataProvider {
         SearchDataProvider(
             fetchPage: { url in try await pages.fetchHTML(url: url) },
             search: { baseURL, request in
-                let category = request.kind == .news ? OllamaToolDTO.newsCategory : nil
-                return try await service.search(baseURL: baseURL, query: request.query, category: category)
-                    .compactMap(SearchSource.init(from:))
+                let results = switch request.kind {
+                case .general:
+                    try await service.search(baseURL: baseURL, query: request.query)
+                case .news:
+                    try await news(for: request.query, now: now()) { category, timeRange in
+                        try await service.search(baseURL: baseURL, query: request.query, category: category, timeRange: timeRange)
+                    }
+                }
+                return results.compactMap(SearchSource.init(from:))
             }
         )
+    }
+}
+
+extension SearchDataProvider {
+    /// The news on a subject. A search server's news engines are often out of order, and then answer with stories
+    /// years old, so the general web is asked as well for what is new this week, and the two are taken in turn.
+    /// The web at any time is asked only when neither found anything. One that fails is done
+    /// without; where both do, that last search says what is wrong.
+    ///
+    /// - Parameter search: Searches a category, `nil` for the general web, over a range of time.
+    static func news(
+        for query: String,
+        now: Date,
+        search: @escaping @Sendable (_ category: String?, _ timeRange: String?) async throws -> [SearchResultDTO]
+    ) async throws -> [SearchResultDTO] {
+        async let stories = search(OllamaToolDTO.newsCategory, nil)
+        async let pages = search(nil, "week")
+        let fresh = try? await NewsSelector(query: query, now: now).fresh(stories)
+        let recent = try? await pages
+        let found = NewsSelector.alternating(fresh ?? [], recent ?? [])
+        return found.isEmpty ? try await search(nil, nil) : found
     }
 }
 

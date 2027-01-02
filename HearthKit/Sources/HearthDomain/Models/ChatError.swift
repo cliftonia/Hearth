@@ -10,6 +10,8 @@ public enum ChatError: Error, Sendable, Equatable {
     case unreachable
     /// The server answered with an error of its own.
     case server(message: String)
+    /// The model is not on the user's own server, and they have not agreed to have chats sent where it is.
+    case consentNeeded
     /// A cloud provider could not be used, for a reason the app can put in its own words.
     case cloud(CloudFailureKind)
 }

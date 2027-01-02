@@ -80,20 +80,28 @@ public struct ChatRouter: Sendable {
     public let cloud: @Sendable (CloudProviderKind) -> ChatTransport
     /// Where a provider is reached and the key it asks for. Throws when the provider is not set up.
     public let endpoint: @Sendable (CloudProviderKind) throws -> ChatEndpoint
+    /// Whether the user has agreed to have chats sent to a recipient that is not their own server.
+    public let isAllowed: @Sendable (CloudRecipientKind) -> Bool
 
     public init(
         server: ChatTransport,
         cloud: @escaping @Sendable (CloudProviderKind) -> ChatTransport,
-        endpoint: @escaping @Sendable (CloudProviderKind) throws -> ChatEndpoint
+        endpoint: @escaping @Sendable (CloudProviderKind) throws -> ChatEndpoint,
+        isAllowed: @escaping @Sendable (CloudRecipientKind) -> Bool
     ) {
         self.server = server
         self.cloud = cloud
         self.endpoint = endpoint
+        self.isAllowed = isAllowed
     }
 
     /// The transport for the model and where it is to reach. `serverURL` is the user's chat server's address, which
-    /// only a model of the server's needs. A model of a provider this app does not know has nowhere to go.
+    /// only a model of the server's needs. A model of a provider this app does not know has nowhere to go, and one
+    /// whose recipient the user has not agreed to goes nowhere either (`ChatError.consentNeeded`).
     public func route(for model: ChatModel, serverURL: URL?) throws -> (transport: ChatTransport, endpoint: ChatEndpoint) {
+        if let recipient = CloudRecipientKind(of: model), !isAllowed(recipient) {
+            throw ChatError.consentNeeded
+        }
         switch ModelAddress(id: model.id).source {
         case .server:
             guard let serverURL else {
@@ -138,7 +146,12 @@ public extension ChatDataProvider {
 
     /// The user's Ollama server for its own models, and the cloud providers for theirs.
     static func live(service: OllamaService = OllamaService(), cloud: CloudProviderDataProvider = .live()) -> ChatDataProvider {
-        .routed(by: ChatRouter(server: .ollama(service: service), cloud: cloud.transport, endpoint: { try cloud.endpoint(for: $0) }))
+        .routed(by: ChatRouter(
+            server: .ollama(service: service),
+            cloud: cloud.transport,
+            endpoint: { try cloud.endpoint(for: $0) },
+            isAllowed: cloud.consent.isGiven
+        ))
     }
 }
 

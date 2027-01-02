@@ -13,7 +13,7 @@ struct ChatRouterTests {
         let requests = Recorder<ChatRequest>()
         let cloud: CloudProviderDataProvider
 
-        init(custom: CustomProvider? = nil) {
+        init(custom: CustomProvider? = nil, consent: CloudConsent = .inMemory()) {
             let calls = calls
             let endpoints = endpoints
             let requests = requests
@@ -21,14 +21,15 @@ struct ChatRouterTests {
                 keys: .inMemory(),
                 loadCustom: { custom },
                 saveCustom: { _ in },
-                transport: { provider in Self.transport(named: provider.rawValue, calls: calls, endpoints: endpoints, requests: requests) }
+                transport: { provider in Self.transport(named: provider.rawValue, calls: calls, endpoints: endpoints, requests: requests) },
+                consent: consent
             )
         }
 
         var router: ChatRouter {
             let cloud = cloud
             let server = Self.transport(named: "server", calls: calls, endpoints: endpoints, requests: requests)
-            return ChatRouter(server: server, cloud: cloud.transport, endpoint: { try cloud.endpoint(for: $0) })
+            return ChatRouter(server: server, cloud: cloud.transport, endpoint: { try cloud.endpoint(for: $0) }, isAllowed: cloud.consent.isGiven)
         }
 
         private static func transport(

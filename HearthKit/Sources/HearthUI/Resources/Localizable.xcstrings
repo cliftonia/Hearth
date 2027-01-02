@@ -496,13 +496,24 @@
         }
       }
     },
+    "chat.connectCloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a cloud provider key"
+          }
+        }
+      }
+    },
     "chat.connectMessage": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add the address of your Ollama server to begin."
+            "value": "Add the address of your own Ollama server, or a key for a cloud provider such as OpenAI. Either one is enough."
           }
         }
       }
@@ -513,7 +524,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to your server"
+            "value": "Connect a model"
           }
         }
       }
@@ -1850,6 +1861,72 @@
         }
       }
     },
+    "consent.allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        }
+      }
+    },
+    "consent.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This model does not run on your own server. Your messages, attached files and pictures, and any instructions, memories, project files and search results used in the reply will go to %@, under its own terms and privacy policy. Hearth asks once for each service."
+          }
+        }
+      }
+    },
+    "consent.needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have not yet allowed chats to go to this model's service. Type a message to it in a chat, and Hearth will ask."
+          }
+        }
+      }
+    },
+    "consent.refuse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "consent.serverCloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama Cloud"
+          }
+        }
+      }
+    },
+    "consent.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send this chat to %@?"
+          }
+        }
+      }
+    },
     "editor.discard": {
       "extractionState": "manual",
       "localizations": {
@@ -1989,6 +2066,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a model first."
+          }
+        }
+      }
+    },
+    "error.noModelsOnServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your server has no models yet. Download one on the server with Ollama, then try again. Or add a cloud provider key in Settings."
           }
         }
       }
@@ -2175,7 +2263,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not reach the server. Check that your VPN is connected."
+            "value": "Could not reach the server. Check that it is on, and that you are on its network or VPN."
           }
         }
       }
@@ -5881,6 +5969,17 @@
         }
       }
     },
+    "settings.privacyPolicy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy policy"
+          }
+        }
+      }
+    },
     "settings.prompts.none": {
       "extractionState": "manual",
       "localizations": {
@@ -6063,7 +6162,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only the chat server is required."
+            "value": "Only the chat server is required, and not even that if you use a cloud provider key. For a server at home, an address such as 192.168.1.20:11434 is enough."
           }
         }
       }

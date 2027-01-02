@@ -7,7 +7,13 @@ struct ServerSettingsTests {
     @Test(arguments: [
         ("https://server.example.ts.net", "https://server.example.ts.net"),
         ("server.example.ts.net:8888", "https://server.example.ts.net:8888"),
-        ("  http://100.64.0.1:8880  ", "http://100.64.0.1:8880")
+        ("  http://100.64.0.1:8880  ", "http://100.64.0.1:8880"),
+        ("192.168.1.20:11434", "http://192.168.1.20:11434"),
+        ("localhost:11434", "http://localhost:11434"),
+        ("my-mac.local:11434", "http://my-mac.local:11434"),
+        ("https://192.168.1.20", "https://192.168.1.20"),
+        ("8.8.8.8:11434", "https://8.8.8.8:11434"),
+        ("ai.example.com", "https://ai.example.com")
     ])
     func `an address is read with or without a scheme`(address: String, expected: String) {
         #expect(ServerSettings(ollamaAddress: address).ollamaURL?.absoluteString == expected)

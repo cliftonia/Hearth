@@ -137,14 +137,18 @@ open Hearth.xcodeproj
 | `HEARTH_IMAGE_ADDRESS` | ComfyUI, for pictures (optional) |
 | `HEARTH_HUB_ADDRESS` | Your Hearth Hub, offered on the Sync page (optional) |
 
+A release build never has any of these addresses: `Tools/check_release.py` fails it otherwise. It does need
+`HEARTH_PRIVACY_POLICY_URL`, your privacy policy, which Settings links to ([docs/PRIVACY.md](docs/PRIVACY.md) is a draft).
+
 An xcconfig treats `//` as a comment, so write the slashes of a URL as `/$()/`, as the example file does. Leave an
 address empty and the app asks for it; every address can be changed later in Settings → Servers or Settings → Sync.
 
 ### Addresses and HTTPS
 
 iOS allows plain `http://` only to hosts on the local network and, in this app, to `*.ts.net` names (Tailscale
-already encrypts that traffic). Anything else must be `https://`. A bare IP address over plain HTTP is refused, so
-address a tailnet machine by its MagicDNS name.
+already encrypts that traffic). Anything else must be `https://`. An address typed without either is
+taken to be `http://` for a machine on your own network, such as `192.168.1.20:11434`, and `https://` otherwise.
+Address a tailnet machine by its MagicDNS name, not by its IP address.
 
 | Service | Example | On the server |
 |---|---|---|
@@ -202,6 +206,7 @@ components.
   folder, and reach your hub only if you turn sync on. Choosing a cloud model sends that chat to the cloud host your
   Ollama server forwards it to. Choosing a model of a cloud provider you added a key for sends that chat straight
   from the device to that provider; the key is kept in the Keychain of that device only and is never synced.
+  Hearth asks before it first sends a chat to any of them.
 - **Never synced**: private chats, settings, server addresses, your profile and photo, and the access key, which stays
   in the Keychain.
 - **Web pages are read by the device.** The top results of a search are fetched by your phone, so those sites see its

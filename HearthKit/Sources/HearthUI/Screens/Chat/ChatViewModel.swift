@@ -26,6 +26,10 @@ final class ChatViewModel {
     }
 
     var selectedModel: ChatModel?
+    /// Whether the user is being asked to agree to have the chat sent to `consentRecipient`.
+    var isAskingConsent = false
+    /// Whom the user was last asked about. It outlasts the question, whose words must not change as it closes.
+    var consentRecipient: CloudRecipientKind?
 
     // MARK: Composer
 
